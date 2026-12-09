@@ -30,12 +30,12 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __table_args__ = {"schema": "identity"}
 
     email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False, index=True)
-    display_name: Mapped[str | None] = mapped_column(String(200))
+    display_name: Mapped[str] = mapped_column(String(200), nullable=False)
     password_hash: Mapped[str | None] = mapped_column(String(255))
     external_subject: Mapped[str] = mapped_column(String(255), unique=True)
     # DBI-001 Part 4.1: founder, client_user or authorized_external_reviewer.
     user_type: Mapped[str] = mapped_column(String(30), nullable=False, default="client_user")
-    identity_provider: Mapped[str | None] = mapped_column(String(100), default="local")
+    identity_provider: Mapped[str] = mapped_column(String(100), nullable=False, default="local")
     status: Mapped[UserStatus] = mapped_column(
         enum_column(UserStatus, "user_status"), nullable=False, default=UserStatus.ACTIVE
     )
@@ -142,6 +142,14 @@ class UserSession(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     """
 
     __tablename__ = "user_sessions"
+
+    # The shared tenant mixin declares this required; the database allows a
+    # session with no tenant, which is what a founder session issued before any
+    # client exists looks like. The model follows the database here, so reading
+    # such a row works instead of failing.
+    tenant_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), index=True
+    )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("identity.users.id", ondelete="CASCADE"), nullable=False, index=True

@@ -135,4 +135,4 @@ class AgentSessionMetadata(Base):
     tool_calls: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     content_purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
-    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

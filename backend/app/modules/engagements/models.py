@@ -40,8 +40,8 @@ class Contract(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     client_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    contract_number: Mapped[str] = mapped_column(String(120), nullable=False)
-    contract_status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
+    contract_number: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    contract_status: Mapped[str | None] = mapped_column(String(32), nullable=True, default="draft")
     signed_date: Mapped[date | None] = mapped_column(Date)
     start_date: Mapped[date | None] = mapped_column(Date)
     end_date: Mapped[date | None] = mapped_column(Date)
@@ -54,13 +54,13 @@ class Engagement(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     client_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    engagement_code: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
+    engagement_code: Mapped[str | None] = mapped_column(String(32), nullable=True, unique=True)
     # Composite tenant-safe FK: the contract must belong to the same client.
     contract_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     service_package_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("core.service_packages.id", ondelete="SET NULL")
     )
-    name: Mapped[str | None] = mapped_column(String(200))
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
     start_date: Mapped[date | None] = mapped_column(Date)
     end_date: Mapped[date | None] = mapped_column(Date)

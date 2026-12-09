@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import uuid
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
+from app.core.risk import effective_risk_level
 from app.shared.schemas import TimestampedOut
 
 
@@ -11,8 +12,16 @@ class PermissionOut(TimestampedOut):
     permission_code: str
     resource: str
     action: str
-    risk_level: str | None = None
+    # Never null on the way out: a caller that receives null has no way to tell a
+    # missing level from a harmless one, and this is the field that gates
+    # approvals. An unknown level is reported as the restrictive one.
+    risk_level: str = "unclassified"
     description: str | None
+
+    @field_validator("risk_level", mode="before")
+    @classmethod
+    def _never_permissive_by_default(cls, value: str | None) -> str:
+        return effective_risk_level(value)
 
 
 class RoleCreate(BaseModel):

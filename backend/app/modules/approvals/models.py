@@ -68,7 +68,6 @@ class ApprovalRequest(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     currency: Mapped[str | None] = mapped_column(String(3))
     beneficiary: Mapped[str | None] = mapped_column(String(300))
     risk_level: Mapped[str | None] = mapped_column(String(64))
-    requested_action: Mapped[str | None] = mapped_column(Text)
     evidence: Mapped[dict | None] = mapped_column(JSONB)
     status: Mapped[ApprovalStatus] = mapped_column(
         enum_column(ApprovalStatus, "approval_status"), nullable=False, default=ApprovalStatus.PENDING
@@ -120,4 +119,4 @@ class ApprovalDecision(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     decided_by_label: Mapped[str | None] = mapped_column(String(200))
     decision_reason: Mapped[str | None] = mapped_column(Text)
     evidence_reference: Mapped[str | None] = mapped_column(String(300))
-    authenticated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    authenticated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

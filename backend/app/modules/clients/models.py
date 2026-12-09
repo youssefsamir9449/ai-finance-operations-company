@@ -69,8 +69,8 @@ class ServicePackage(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "service_packages"
     __table_args__ = {"schema": "core"}
 
-    package_code: Mapped[str] = mapped_column(String(60), nullable=False, unique=True)
-    package_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    package_code: Mapped[str | None] = mapped_column(String(60), nullable=True, unique=True)
+    package_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     description: Mapped[str | None] = mapped_column(Text)
     market: Mapped[str | None] = mapped_column(String(30))
     currency: Mapped[str | None] = mapped_column(String(3))

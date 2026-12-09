@@ -78,3 +78,21 @@ def test_every_unique_constraint_a_model_declares_is_enforced():
             if not any(candidate <= columns for candidate in enforced):
                 unenforced.append(f"{table.schema}.{table.name}: {sorted(columns)}")
     assert unenforced == [], unenforced
+
+
+def test_no_nullability_disagreement_remains():
+    """A model that permits what the database refuses is a 500 where 422 belongs."""
+    inspector = _inspector()
+    disagreements = []
+    for table in Base.metadata.sorted_tables:
+        live = {
+            c["name"]: c["nullable"]
+            for c in inspector.get_columns(table.name, schema=table.schema)
+        }
+        for column in table.columns:
+            if column.name in live and bool(column.nullable) != bool(live[column.name]):
+                disagreements.append(
+                    f"{table.schema}.{table.name}.{column.name}: model nullable={column.nullable}, "
+                    f"database nullable={live[column.name]}"
+                )
+    assert disagreements == [], disagreements

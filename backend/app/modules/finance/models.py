@@ -183,7 +183,7 @@ class ClientAccount(Base, UUIDPrimaryKeyMixin):
     source_reference: Mapped[str | None] = mapped_column(String(200))
     # Required: a chart row nobody recorded is not evidence of anything.
     created_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
-    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class AccountCodeMapping(Base, UUIDPrimaryKeyMixin):
@@ -208,7 +208,7 @@ class AccountCodeMapping(Base, UUIDPrimaryKeyMixin):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
     source_reference: Mapped[str | None] = mapped_column(String(200))
     created_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
-    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     approved_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Retirement is recorded on the row as well as in the audit log, and is

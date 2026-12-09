@@ -52,15 +52,15 @@ class CostRecord(Base, UUIDPrimaryKeyMixin):
     __tablename__ = "cost_records"
     __table_args__ = {"schema": "monitoring"}
 
-    client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
-    agent_instance_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    agent_instance_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     workflow_run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
-    cost_category: Mapped[str | None] = mapped_column(String(100))
-    provider: Mapped[str | None] = mapped_column(String(100))
+    cost_category: Mapped[str] = mapped_column(String(100), nullable=False)
+    provider: Mapped[str] = mapped_column(String(100), nullable=False)
     # Code-only addition (Founder decision 2026-12-09): cost is attributed per
     # model as well as per agent, client and workflow.
-    model_name: Mapped[str | None] = mapped_column(String(100))
-    amount: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
-    currency: Mapped[str | None] = mapped_column(CHAR(3))
+    model_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
+    currency: Mapped[str] = mapped_column(CHAR(3), nullable=False)
     usage_record_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     recorded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

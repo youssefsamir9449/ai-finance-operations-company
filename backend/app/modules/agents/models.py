@@ -42,8 +42,8 @@ class AgentRole(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     job_title: Mapped[str] = mapped_column(String(200), nullable=False)
     role_version: Mapped[str] = mapped_column(String(32), nullable=False, default="1.0")
-    role_status: Mapped[AgentStatus] = mapped_column(
-        enum_column(AgentStatus, "agent_status"), nullable=False, default=AgentStatus.PROPOSED
+    role_status: Mapped[AgentStatus | None] = mapped_column(
+        enum_column(AgentStatus, "agent_status"), nullable=True, default=AgentStatus.PROPOSED
     )
 
     @property
@@ -102,7 +102,7 @@ class AgentVersion(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     input_schema: Mapped[dict | None] = mapped_column(JSONB)
     output_schema: Mapped[dict | None] = mapped_column(JSONB)
     configuration: Mapped[dict | None] = mapped_column(JSONB)
-    status: Mapped[str] = mapped_column(String(30), nullable=False, default="draft")
+    status: Mapped[str | None] = mapped_column(String(30), nullable=True, default="draft")
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     agent_role: Mapped[AgentRole] = relationship(back_populates="versions")
