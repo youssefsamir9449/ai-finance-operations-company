@@ -23,6 +23,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.modules.audit import service as audit
+from app.modules.sessions.content_store import get_content_store
 from app.modules.sessions.crypto import get_cipher
 from app.modules.sessions.models import AgentSession, AgentSessionMetadata, AgentSessionTurn
 
@@ -39,6 +40,7 @@ class PurgeResult:
     sessions: list[uuid.UUID] = field(default_factory=list)
     turns_deleted: int = 0
     metadata_written: int = 0
+    objects_destroyed: int = 0
 
 
 def content_due_at(session: AgentSession) -> datetime:
@@ -104,6 +106,16 @@ def purge_session(db: Session, session: AgentSession, *, now: datetime | None = 
         )
         result.metadata_written = 1
 
+    # With a content store configured, the purge deletes the object and destroys
+    # its key in one call, before the rows that reference it go. A reference left
+    # behind would be a dangling pointer; an object left behind would be the
+    # content surviving its own retention.
+    store = get_content_store()
+    if store is not None:
+        for turn in turns:
+            if turn.content_ref and store.destroy(session.id, turn.content_ref):
+                result.objects_destroyed += 1
+
     deleted = db.execute(
         delete(AgentSessionTurn).where(AgentSessionTurn.session_id == session.id)
     ).rowcount or 0
@@ -132,6 +144,7 @@ def purge_session(db: Session, session: AgentSession, *, now: datetime | None = 
             "opened_at": (session.opened_at or session.created_at or now).isoformat(),
             "purged_at": now.isoformat(),
             "key_destroyed": key_destroyed,
+            "objects_destroyed": result.objects_destroyed,
         },
     )
     result.sessions.append(session.id)
@@ -161,6 +174,7 @@ def purge_due(db: Session, *, now: datetime | None = None, limit: int = 500) -> 
         total.sessions.extend(result.sessions)
         total.turns_deleted += result.turns_deleted
         total.metadata_written += result.metadata_written
+        total.objects_destroyed += result.objects_destroyed
     return total
 
 

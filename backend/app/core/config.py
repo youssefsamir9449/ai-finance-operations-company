@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     # app/modules/sessions/crypto.py is what exists. "local" is tests only.
     session_content_encryption: bool = False
     session_key_provider: str = "none"
+    # none | memory. A separate encrypted store is the chosen design
+    # (option b); none is the default until one is provisioned.
+    session_content_store: str = "none"
 
     # --- identity ----------------------------------------------------------
     # "local" = password + JWT issued by this service.

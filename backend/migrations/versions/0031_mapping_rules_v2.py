@@ -333,6 +333,11 @@ def downgrade() -> None:
     # A schema reversal for an empty database. With rows in either table this
     # refuses: dropping them would delete chart data and rule history, and a
     # restore or a corrective migration is the honest way back from that.
+    #
+    # The scope is switched on first because row level security is FORCEd on both
+    # tables: without it the guard's own EXISTS queries see nothing, and a guard
+    # that cannot see the rows it protects is worse than no guard at all.
+    op.execute("SELECT set_config('app.corporate_scope', 'on', true)")
     op.execute(REFUSE_DOWNGRADE_WITH_DATA)
 
     op.drop_constraint("ck_transaction_staging_confidence", "transaction_staging", schema="finance")

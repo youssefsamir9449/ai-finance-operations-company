@@ -86,7 +86,11 @@ class AgentSessionTurn(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     sequence: Mapped[int] = mapped_column(Integer, nullable=False)
     speaker: Mapped[str] = mapped_column(String(20), nullable=False)
-    content: Mapped[str] = mapped_column(Text, nullable=False)
+    # Exactly one of these two is set, which the check constraint in migration
+    # 0033 enforces. With a content store configured the text lives there and this
+    # row keeps only the reference, so a database backup never holds the content.
+    content: Mapped[str | None] = mapped_column(Text)
+    content_ref: Mapped[str | None] = mapped_column(Text)
     # What survives the content: the tool's name, how the call ended, and its
     # error code. Never the arguments and never the result.
     tool_name: Mapped[str | None] = mapped_column(String(100))

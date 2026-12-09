@@ -21,6 +21,7 @@ from app.modules.audit import service as audit
 from app.modules.identity.provider import Principal
 from app.modules.sessions.models import AgentSession, AgentSessionTurn
 from app.modules.sessions import retention
+from app.modules.sessions.content_store import ContentUnavailable, get_content_store
 from app.modules.sessions.crypto import DecryptionFailed, get_cipher
 from app.modules.sessions.sanitize import sanitize
 from app.modules.sessions.schemas import (
@@ -42,14 +43,40 @@ def _get(db: Session, principal: Principal, session_id: uuid.UUID) -> AgentSessi
     return record
 
 
-def _stored_content(session_id, text: str) -> str:
-    """Encrypt before write, when a key provider is configured. Off by default."""
+def _stored_content(session_id, text: str) -> tuple[str | None, str | None]:
+    """What the row keeps: the text, ciphertext, or a store reference.
+
+    A content store wins when one is configured, because then the bytes never
+    enter the database at all. Without one, the older seam still encrypts in the
+    row when a key provider is set, and with neither the text is stored as it
+    always was. Off by default in both cases.
+    """
+    store = get_content_store()
+    if store is not None:
+        return None, store.put(session_id, text)
     cipher = get_cipher()
-    return cipher.encrypt(session_id, text) if cipher is not None else text
+    if cipher is not None:
+        return cipher.encrypt(session_id, text), None
+    return text, None
 
 
 def _readable_content(turn: AgentSessionTurn) -> str:
-    """Decrypt on read. A destroyed key is a stated failure, not a silent blank."""
+    """Read the content back from wherever the row says it is.
+
+    A missing object, a destroyed key or a store that is no longer configured is
+    a stated failure, not a silent blank: the reader is told the content is
+    unavailable and why.
+    """
+    if turn.content_ref:
+        store = get_content_store()
+        if store is None:
+            return "[unavailable: this turn's content is in a store this deployment is not configured for]"
+        try:
+            return store.get(turn.session_id, turn.content_ref)
+        except ContentUnavailable:
+            return "[unavailable: this turn's content is no longer in the store]"
+    if turn.content is None:
+        return ""
     cipher = get_cipher()
     if cipher is None or not turn.content.startswith("v1:AES-256-GCM:"):
         return turn.content
@@ -220,11 +247,13 @@ def append_turn(
             "the content could not be sanitized, so it was not stored; nothing was written",
             details={"session_id": str(record.id)},
         ) from None
+    stored_content, stored_ref = _stored_content(record.id, sanitized.text)
     turn = AgentSessionTurn(
         session_id=record.id,
         sequence=int(highest) + 1,
         speaker=payload.speaker,
-        content=_stored_content(record.id, sanitized.text),
+        content=stored_content,
+        content_ref=stored_ref,
         # The tool fields outlive the content, so they are sanitized the same way.
         tool_name=payload.tool_name,
         outcome_summary=(sanitize(payload.outcome_summary).text if payload.outcome_summary else None),
