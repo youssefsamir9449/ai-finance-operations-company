@@ -36,6 +36,7 @@ COPIES = {
     "workforce-views.tsx": "workforce-views.tsx",
     "App.tsx": "deck-app.tsx",
     "api/types.ts": "api/types.ts",
+    "api/client.ts": "api/client.ts",
 }
 
 # The live app's screens, copied and then adapted for the Files renderer.
@@ -50,6 +51,11 @@ LIVE = (
     "views.tsx",
     "live.css",
 )
+
+# Prepended to a copy after its patches: the import a patch relies on.
+PREPEND = {
+    "api/client.ts": "import { API_BASE_URL } from './config';\n",
+}
 
 # name -> [(source text, replacement, why)]
 PATCHES: dict[str, list[tuple[str, str, str]]] = {
@@ -105,36 +111,11 @@ const DEV_HINT_ENABLED = ENV.DEV === true && Boolean(DEV_EMAIL && DEV_PASSWORD);
             "no import.meta.env in a static bundle",
         ),
     ],
-    "views.tsx": [
+    "api/client.ts": [
         (
-            'hint="قراءة مباشرة من ops.tasks"',
-            'hint="بيانات ديمو من الملف، مش من ops.tasks"',
-            "the File reads a stub, not ops.tasks",
-        ),
-        (
-            'hint="قراءة مباشرة من core.agent_roles"',
-            'hint="بيانات ديمو من الملف، مش من core.agent_roles"',
-            "the File reads a stub, not core.agent_roles",
-        ),
-        (
-            "مهمة من ops.tasks. الفلتر",
-            "مهمة ديمو من الملف (مش من ops.tasks). الفلتر",
-            "the File reads a stub, not ops.tasks",
-        ),
-        (
-            "التشغيل والكلفة من monitoring.",
-            "التشغيل والكلفة بيانات ديمو من الملف، مش من monitoring.",
-            "the File reads a stub, not monitoring",
-        ),
-        (
-            "استثناء من ops.exceptions، الأحدث الأول.",
-            "استثناء ديمو من الملف (مش من ops.exceptions)، الأحدث الأول.",
-            "the File reads a stub, not ops.exceptions",
-        ),
-        (
-            "الحدود كبيانات في monitoring.budgets، والإنفاق مقروء من monitoring.cost_records وقت الطلب.",
-            "الحدود والإنفاق بيانات ديمو من الملف، مش من monitoring.budgets ولا monitoring.cost_records.",
-            "the File reads a stub, not monitoring",
+            "const BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? '/api/v1';",
+            "const BASE: string = API_BASE_URL;",
+            "the File has no import.meta.env; its base URL is one constant in api/config.ts",
         ),
     ],
 }
@@ -144,7 +125,16 @@ def wanted() -> dict[pathlib.Path, str]:
     """Every file the sync writes, as target path -> expected text."""
     out: dict[pathlib.Path, str] = {}
     for source, target in COPIES.items():
-        out[FILE / target] = (APP / source).read_text(encoding="utf-8")
+        text = (APP / source).read_text(encoding="utf-8")
+        for old, new, why in PATCHES.get(source, []):
+            if old not in text:
+                raise SystemExit(
+                    f"sync_file_sources: {source} no longer contains the text the adaptation "
+                    f"replaces ({old.splitlines()[0][:60]!r}) for {why}. Fix the adaptation, "
+                    "do not edit the copy."
+                )
+            text = text.replace(old, new, 1)
+        out[FILE / target] = PREPEND.get(source, "") + text
     for name in LIVE:
         text = (APP / "live" / name).read_text(encoding="utf-8")
         for old, new, _why in PATCHES.get(name, []):

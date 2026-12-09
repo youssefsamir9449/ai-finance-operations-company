@@ -66,10 +66,10 @@ export function OverviewView() {
       </div>
 
       <div className="lv-grid">
-        <Panel title="المهام حسب الحالة" hint="بيانات ديمو من الملف، مش من ops.tasks">
+        <Panel title="المهام حسب الحالة" hint="قراءة مباشرة من ops.tasks">
           <BreakdownTable rows={data.tasks.by_status} total={data.tasks.total} />
         </Panel>
-        <Panel title="الوكلاء حسب الحالة" hint="بيانات ديمو من الملف، مش من core.agent_roles">
+        <Panel title="الوكلاء حسب الحالة" hint="قراءة مباشرة من core.agent_roles">
           <BreakdownTable rows={data.agents.by_status} total={data.agents.total} />
         </Panel>
         <Panel title="الموافقات" hint="TIS-001 Part 8.3 شاشة F-07">
@@ -305,7 +305,7 @@ export function TasksView() {
       <div className="lv-view-head">
         <div>
           <h2 className="lv-h2">مركز المهام</h2>
-          <p className="lv-hint">{num(state.data?.length ?? 0)} مهمة ديمو من الملف (مش من ops.tasks). الفلتر بيعمل على نفس البيانات المسحوبة من الـ API.</p>
+          <p className="lv-hint">{num(state.data?.length ?? 0)} مهمة من ops.tasks. الفلتر بيعمل على نفس البيانات المسحوبة من الـ API.</p>
         </div>
         <button type="button" className="lv-btn" onClick={state.reload} disabled={state.loading}>
           تحديث
@@ -374,7 +374,7 @@ export function AgentsView() {
       <div className="lv-view-head">
         <div>
           <h2 className="lv-h2">مراقبة الوكلاء</h2>
-          <p className="lv-hint">{num(rows.length)} دور منطقي في السجل. التشغيل والكلفة بيانات ديمو من الملف، مش من monitoring.</p>
+          <p className="lv-hint">{num(rows.length)} دور منطقي في السجل. التشغيل والكلفة من monitoring.</p>
         </div>
         <button
           type="button"
@@ -473,7 +473,7 @@ export function ExceptionsView() {
       <div className="lv-view-head">
         <div>
           <h2 className="lv-h2">مركز الاستثناءات</h2>
-          <p className="lv-hint">{num(rows.length)} استثناء ديمو من الملف (مش من ops.exceptions)، الأحدث الأول.</p>
+          <p className="lv-hint">{num(rows.length)} استثناء من ops.exceptions، الأحدث الأول.</p>
         </div>
         <button type="button" className="lv-btn" onClick={state.reload} disabled={state.loading}>
           تحديث
@@ -653,7 +653,7 @@ export function BudgetsView() {
         <div>
           <h2 className="lv-h2">الميزانيات</h2>
           <p className="lv-hint">
-            الحدود والإنفاق بيانات ديمو من الملف، مش من monitoring.budgets ولا monitoring.cost_records. 70% تحذير، 85%
+            الحدود كبيانات في monitoring.budgets، والإنفاق مقروء من monitoring.cost_records وقت الطلب. 70% تحذير، 85%
             تقييد، 100% وقف. رفع أي سقف محتاج موافقة مؤسس تانية.
           </p>
         </div>

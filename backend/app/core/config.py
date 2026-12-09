@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+import re
+
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -24,6 +26,11 @@ class Settings(BaseSettings):
     redis_url: str | None = None
     api_prefix: str = "/api/v1"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # Browsers enforce CORS on the exact origin, so a host whose page origin
+    # changes per build (the Files host mints a new subdomain on every publish)
+    # cannot be allow-listed as a fixed string. This pattern is matched in
+    # addition to `cors_origins`; empty means no pattern.
+    cors_origin_regex: str = ""
 
     # --- database ----------------------------------------------------------
     # No defaults: a missing connection string is a configuration error, not a
@@ -116,6 +123,18 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def cors_origin_regex_value(self) -> str | None:
+        """The allow-list pattern, or None when unset or unusable."""
+        pattern = self.cors_origin_regex.strip()
+        if not pattern:
+            return None
+        try:
+            re.compile(pattern)
+        except re.error as error:
+            raise ValueError(f"cors_origin_regex is not a valid pattern: {error}") from error
+        return pattern
 
     @property
     def is_production(self) -> bool:

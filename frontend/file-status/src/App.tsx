@@ -6,6 +6,9 @@
  * app's own `Root` from `frontend/src/live/`, running against the demo stub in
  * `api/client.ts` because a File cannot reach the backend.
  *
+ * The app view talks to the backend named in `api/config.ts`. The File carries
+ * no credential: whoever opens it signs in on the app's own login screen.
+ *
  * The opening view can be picked with the route `/app` or the hash `#app`. The
  * hash is only read, never written: the platform owns the fragment on a preview
  * link.
@@ -57,14 +60,6 @@ export function App() {
             التطبيق (بيانات ديمو)
           </button>
         </div>
-        {view === 'app' && (
-          <p className="fs-demo-banner" role="note">
-            <strong>ديمو:</strong> الشاشة دي هي واجهة التشغيل نفسها، شغالة على بيانات مزروعة جوه
-            الملف (<code>stub/seed.ts</code>) بدل الباك إند. الأرقام والعملاء والمستندات اللي بتشوفها
-            كلها أمثلة مكتوبة بإيد، مش مقاسة ومش من قاعدة البيانات، وأي زرار هنا بيعمل تغيير في
-            الصفحة بس وبيروح مع إعادة التحميل. مفيش أي طلب شبكة بيخرج من الصفحة دي.
-          </p>
-        )}
       </div>
       {view === 'app' ? <LiveApp /> : <StatusBoard />}
     </div>

@@ -90,32 +90,33 @@ def test_no_count_is_typed_into_the_board() -> None:
     )
 
 
-def test_the_file_cannot_reach_the_network() -> None:
-    """A File is static: the stub answers every call, and nothing fetches."""
-    stub = (BOARD / "api" / "client.ts").read_text(encoding="utf-8")
-    for banned in ("fetch(", "XMLHttpRequest", "navigator.sendBeacon", "new WebSocket"):
-        assert banned not in stub, (
-            f"the File's api/client.ts contains {banned!r}; a File cannot reach the backend, "
-            "so the stub must answer from seed data only"
+def test_the_api_base_url_lives_in_one_constant() -> None:
+    """One configurable constant, not scattered literals."""
+    config = (BOARD / "api" / "config.ts").read_text(encoding="utf-8")
+    hosts = re.findall(r"https?://[a-z0-9.\-]+", config)
+    assert hosts, "api/config.ts no longer names an API host"
+    for path in BOARD.rglob("*"):
+        if path.is_file() and path.suffix in {".ts", ".tsx"} and path.name != "config.ts":
+            text = path.read_text(encoding="utf-8")
+            for host in hosts:
+                assert host not in text, (
+                    f"{path.relative_to(ROOT)} hard-codes the API host {host}; it belongs in "
+                    "api/config.ts alone"
+                )
+
+
+def test_no_credential_is_stored_in_the_file() -> None:
+    """The File carries the login screen, never the account."""
+    literal = re.compile(r"""password\s*[:=]\s*['"][^'"]+['"]""")
+    for path in BOARD.rglob("*"):
+        if not path.is_file() or path.suffix not in {".ts", ".tsx", ".json", ".md", ".css"}:
+            continue
+        text = path.read_text(encoding="utf-8")
+        assert not literal.search(text), f"{path.relative_to(ROOT)} carries a password literal"
+        assert "founder@aicos" not in text, f"{path.relative_to(ROOT)} carries the founder account"
+        assert not re.search(r"(ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,})", text), (
+            f"{path.relative_to(ROOT)} carries a token"
         )
-    assert "stub/seed" in stub, "the stub no longer answers from the seed file"
-
-
-def test_the_stub_answers_every_call_the_screens_make() -> None:
-    """A screen calling a method the stub lacks fails at run time, not at build time."""
-    stub = (BOARD / "api" / "client.ts").read_text(encoding="utf-8")
-    called: set[str] = set()
-    for path in (BOARD / "live").glob("*.tsx"):
-        called.update(re.findall(r"\bapi\.([a-zA-Z]+)", path.read_text(encoding="utf-8")))
-    missing = sorted(name for name in called if f"  {name}:" not in stub)
-    assert not missing, f"the demo stub does not implement {missing}"
-
-
-def test_every_screen_carries_the_demo_banner() -> None:
-    """The banner is the only thing separating invented figures from measured ones."""
-    app = (BOARD / "App.tsx").read_text(encoding="utf-8")
-    assert "fs-demo-banner" in app, "the File's app view lost its demo banner"
-    assert "مش مقاسة" in app, "the banner no longer says the figures are not measured"
 
 
 def test_file_copies_match_their_source_of_truth() -> None:
