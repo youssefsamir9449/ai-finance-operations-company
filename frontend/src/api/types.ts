@@ -337,3 +337,28 @@ export interface SupportRequestRow {
   created_at: string | null;
   updated_at: string | null;
 }
+
+export interface ReconciliationRow {
+  id: string;
+  client_id: string | null;
+  reconciliation_type: string | null;
+  account_reference: string | null;
+  period_start: string | null;
+  period_end: string | null;
+  source_balance: string | null;
+  book_balance: string | null;
+  difference: string | null;
+  currency: string | null;
+  status: string | null;
+  completed_at: string | null;
+}
+
+export interface ContractRow {
+  id: string;
+  client_id: string;
+  contract_number: string;
+  contract_status: string;
+  signed_date: string | null;
+  start_date: string | null;
+  end_date: string | null;
+}

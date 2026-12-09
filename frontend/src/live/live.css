@@ -742,3 +742,7 @@
 }
 .pt-error { color: #ff9b9b; font-size: 13px; }
 .pt-queue h3 { font-size: 15px; margin: 10px 0 6px; color: #bfe6ff; }
+.pt-check {
+  margin-block-start: 10px; padding: 8px 12px; border-radius: 8px;
+  border: 1px solid #2b6f8f; background: #0d2431; color: #b7f0ff; font-size: 13px;
+}

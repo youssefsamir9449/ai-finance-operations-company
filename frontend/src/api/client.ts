@@ -31,6 +31,8 @@ import type {
   ExceptionSummary,
   LoginResult,
   Principal,
+  ContractRow,
+  ReconciliationRow,
   SecurityControl,
   SupportRequestRow,
   SystemHealth,
@@ -297,6 +299,11 @@ export const api = {
     request<JournalEvidenceRow[]>(`/journal-drafts/${draftId}/evidence`, { signal }),
   accountCodeMappings: (signal?: AbortSignal) =>
     request<AccountCodeMappingRow[]>('/account-code-mappings', { signal }),
+
+  reconciliations: (clientId: string, signal?: AbortSignal) =>
+    request<ReconciliationRow[]>(`/clients/${clientId}/reconciliations`, { signal }),
+  contracts: (clientId: string, signal?: AbortSignal) =>
+    request<ContractRow[]>(`/clients/${clientId}/contracts`, { signal }),
 
   supportRequests: (clientId: string, signal?: AbortSignal) =>
     request<SupportRequestRow[]>(`/clients/${clientId}/support-requests`, { signal }),
