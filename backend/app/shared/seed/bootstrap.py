@@ -32,7 +32,7 @@ from app.core.permissions import ApprovalType, AuthorityLevel, build_catalog
 from app.core.security import hash_password
 from app.core.database import get_admin_engine, session_factory
 from app.core.database import apply_scope
-from app.modules.agents.models import AgentRole, AgentStatus
+from app.modules.agents.models import AgentVersion, AgentRole, AgentStatus
 from app.modules.approvals.models import ApprovalPolicy
 from app.modules.clients.models import ServicePackage  # noqa: F401  (table created by migration)
 from app.modules.identity.models import Permission, Role, RolePermission, User, UserRole
@@ -381,6 +381,8 @@ def seed_all(session: Session) -> dict[str, int]:
     lines = seed_reporting_lines(session, roles)
     policies = seed_approval_policies(session)
     founder = seed_founder(session)
+    versions = seed_agent_versions(session)
+    packages = seed_service_packages(session)
     counts = {
         "permissions_created": permissions,
         "organizations": session.query(Organization).count(),
@@ -391,6 +393,9 @@ def seed_all(session: Session) -> dict[str, int]:
         "reporting_relationships_created": lines,
         "approval_policies": session.query(ApprovalPolicy).count(),
         "approval_policies_created": policies,
+        "agent_versions_created": versions,
+        "service_packages_created": packages["created"],
+        "service_packages_skipped": packages["skipped"],
         "roles": session.query(Role).count(),
         "users": session.query(User).count(),
         "founder_account": 1 if founder else 0,
@@ -414,3 +419,111 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+# DBI-001 Part 9 requires every commercial column on a package; the blueprint
+# states none of them. A package is only written once the founder states them.
+PACKAGE_REQUIRED_FIELDS = (
+    "package_code",
+    "market",
+    "currency",
+    "starting_price",
+    "included_transactions",
+    "included_bank_accounts",
+)
+
+
+def seed_service_packages(session: Session) -> dict:
+    """Create the Master Blueprint Part 20.2 packages that are fully stated.
+
+    Returns the rows created and, for each package the blueprint does not state
+    completely, the fields that are missing. Nothing is invented to fill them.
+    """
+    payload = _load("service_packages.json")
+    created = 0
+    skipped: list[dict] = []
+    for entry in payload["packages"]:
+        missing = [field for field in PACKAGE_REQUIRED_FIELDS if entry.get(field) is None]
+        if missing:
+            skipped.append({"package_name": entry["package_name"], "missing": missing})
+            continue
+        existing = session.execute(
+            select(ServicePackage).where(ServicePackage.package_code == entry["package_code"])
+        ).scalar_one_or_none()
+        if existing is not None:
+            continue
+        session.add(
+            ServicePackage(
+                package_code=entry["package_code"],
+                package_name=entry["package_name"],
+                market=entry["market"],
+                currency=entry["currency"],
+                starting_price=entry["starting_price"],
+                included_transactions=entry["included_transactions"],
+                included_bank_accounts=entry["included_bank_accounts"],
+                package_configuration={
+                    "includes": entry["includes"],
+                    "designed_for": entry.get("designed_for"),
+                    "source": payload["source"],
+                },
+                status=entry.get("status") or "active",
+            )
+        )
+        created += 1
+    session.flush()
+    return {"created": created, "skipped": skipped}
+
+
+def _compose_system_prompt(role: AgentRole) -> str:
+    """The draft prompt, built only from what the workforce spec states."""
+    lines = [f"You are {role.agent_name}, {role.job_title}."]
+    if role.mission:
+        lines.append(f"Mission: {role.mission}")
+    if role.responsibilities:
+        lines.append("Responsibilities:")
+        lines.extend(f"- {item}" for item in role.responsibilities)
+    if role.prohibitions:
+        lines.append(f"Prohibitions: {role.prohibitions}")
+    if role.restrictions:
+        lines.append(f"Restrictions: {role.restrictions}")
+    if role.escalation:
+        lines.append(f"Escalation: {role.escalation}")
+    if role.outputs:
+        lines.append("Outputs:")
+        lines.extend(f"- {item}" for item in role.outputs)
+    return "\n".join(lines)
+
+
+def seed_agent_versions(session: Session) -> int:
+    """One draft version per role, seeded from the workforce specification."""
+    roles = session.execute(select(AgentRole)).scalars().all()
+    created = 0
+    for role in roles:
+        existing = session.execute(
+            select(AgentVersion).where(AgentVersion.agent_role_id == role.id)
+        ).scalars().first()
+        if existing is not None:
+            continue
+        session.add(
+            AgentVersion(
+                agent_role_id=role.id,
+                version_number=1,
+                system_prompt=_compose_system_prompt(role),
+                input_schema={"inputs": role.inputs} if role.inputs else None,
+                output_schema={"outputs": role.outputs} if role.outputs else None,
+                configuration={
+                    "kpis": role.kpis,
+                    "tools": role.tools,
+                    "authority": role.authority,
+                    "prohibitions": role.prohibitions,
+                    "restrictions": role.restrictions,
+                    "escalation": role.escalation,
+                    "source_document": role.source_document,
+                    "source_section": role.source_section,
+                },
+                status="draft",
+            )
+        )
+        created += 1
+    session.flush()
+    return created

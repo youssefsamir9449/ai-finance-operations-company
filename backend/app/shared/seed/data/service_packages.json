@@ -1,0 +1,59 @@
+{
+  "source": "Master Blueprint Part 20.2, Service Packaging",
+  "note": "The blueprint names the three packages and lists what each includes. It states no package code, market, currency, starting price, transaction limit or bank account allowance, and DBI-001 requires every one of those columns. They are left empty here on purpose: the seeder refuses to write a package row until the founder states them.",
+  "packages": [
+    {
+      "package_code": null,
+      "package_name": "Essential Finance Operations",
+      "designed_for": "small businesses",
+      "includes": [
+        "Bookkeeping",
+        "AP and AR recording",
+        "Bank Reconciliation",
+        "Basic Monthly Financial Summary"
+      ],
+      "market": null,
+      "currency": null,
+      "starting_price": null,
+      "included_transactions": null,
+      "included_bank_accounts": null
+    },
+    {
+      "package_code": null,
+      "package_name": "Business Finance Operations",
+      "designed_for": "growing businesses",
+      "includes": [
+        "Everything in Essential",
+        "Vendor Reconciliations",
+        "Customer Reconciliations",
+        "Monthly Closing",
+        "Financial Statements",
+        "Management Reporting"
+      ],
+      "market": null,
+      "currency": null,
+      "starting_price": null,
+      "included_transactions": null,
+      "included_bank_accounts": null
+    },
+    {
+      "package_code": null,
+      "package_name": "Finance Intelligence",
+      "designed_for": "businesses requiring financial decision support",
+      "includes": [
+        "Everything in Business Finance Operations",
+        "Budgeting",
+        "Financial Forecasting",
+        "Variance Analysis",
+        "Profitability Analysis",
+        "Cash Flow Forecasting",
+        "Management Insights"
+      ],
+      "market": null,
+      "currency": null,
+      "starting_price": null,
+      "included_transactions": null,
+      "included_bank_accounts": null
+    }
+  ]
+}

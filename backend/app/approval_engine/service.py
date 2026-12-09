@@ -204,3 +204,44 @@ def pending_requests(session: Session) -> list[ApprovalRequest]:
             .order_by(ApprovalRequest.created_at.desc())
         ).scalars()
     )
+
+
+BANK_TRANSFER_ACTION = "bank_transfer.execute"
+
+
+def require_bank_transfer_approval(
+    session: Session,
+    *,
+    request_id: uuid.UUID | None,
+    amount: Decimal | float | None = None,
+    currency: str | None = None,
+    beneficiary: str | None = None,
+    target_type: str = "bank_account",
+    target_id: str = "bank_transfer",
+) -> ApprovalRequest:
+    """A bank transfer is blocked for every agent until a founder approves it.
+
+    Decision taken on the founder's behalf on 9 December 2026. The document's
+    matrix (Master Blueprint Part 11.2) gives a bank transfer a client approver;
+    this guard is deliberately stricter, so an agent can never move money on a
+    client approval alone.
+    """
+    request = require_approved(
+        session,
+        request_id=request_id,
+        requested_action=BANK_TRANSFER_ACTION,
+        target_type=target_type,
+        target_id=target_id,
+        amount=amount,
+        currency=currency,
+        beneficiary=beneficiary,
+    )
+    if request.approval_type is not ApprovalType.FOUNDER:
+        raise ApprovalRequired(
+            "only an explicit founder approval opens a bank transfer",
+            details={
+                "approval_request_id": str(request.id),
+                "approval_type": request.approval_type.value,
+            },
+        )
+    return request
