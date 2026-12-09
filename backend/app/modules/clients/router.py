@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.deps import ensure_tenant_access, effective_tenant_filter, require
-from app.core.exceptions import Conflict, NotFound, RuleViolation
+from app.core.exceptions import Conflict, NotFound, RuleViolation, ValidationFailure
 from app.modules.identity.provider import Principal
 from app.core.database import get_db
 from app.modules.engagements.models import (
@@ -368,6 +368,13 @@ def create_engagement(
     principal: Principal = Depends(require("client:controlled_write")),
 ) -> Engagement:
     _get_client(db, client_id, principal)
+    if payload.contract_id is not None:
+        contract = db.get(Contract, payload.contract_id)
+        if contract is None or contract.client_id != client_id:
+            raise ValidationFailure(
+                "the contract does not belong to this client",
+                details={"contract_id": str(payload.contract_id)},
+            )
     engagement = Engagement(tenant_id=client_id, client_id=client_id, **payload.model_dump())
     db.add(engagement)
     db.flush()
@@ -415,7 +422,7 @@ def create_contract(
         entity_id=contract.id,
         tenant_id=client_id,
         actor_user_id=principal.user_id,
-        summary=f"contract {contract.reference} created",
+        summary=f"contract {contract.contract_number} created",
     )
     return contract
 
@@ -443,6 +450,13 @@ def create_service_scope(
     principal: Principal = Depends(require("client:controlled_write")),
 ) -> ServiceScope:
     _get_client(db, client_id, principal)
+    if payload.engagement_id is not None:
+        engagement = db.get(Engagement, payload.engagement_id)
+        if engagement is None or engagement.client_id != client_id:
+            raise ValidationFailure(
+                "the engagement does not belong to this client",
+                details={"engagement_id": str(payload.engagement_id)},
+            )
     scope = ServiceScope(tenant_id=client_id, client_id=client_id, **payload.model_dump())
     db.add(scope)
     db.flush()

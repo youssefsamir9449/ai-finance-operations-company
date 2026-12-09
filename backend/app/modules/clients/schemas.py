@@ -116,23 +116,23 @@ class EngagementOut(TimestampedOut):
 
 
 class ContractCreate(BaseModel):
-    reference: str = Field(min_length=1, max_length=120)
-    status: str = Field(default="draft", max_length=32)
-    signed_on: date | None = None
-    effective_from: date | None = None
-    effective_to: date | None = None
-    document_reference: str | None = Field(default=None, max_length=300)
+    contract_number: str = Field(min_length=1, max_length=120)
+    contract_status: str = Field(default="draft", max_length=32)
+    signed_date: date | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    contract_document_id: str | None = Field(default=None, max_length=300)
 
 
 class ContractOut(TimestampedOut):
     tenant_id: uuid.UUID
     client_id: uuid.UUID
-    reference: str
-    status: str
-    signed_on: date | None
-    effective_from: date | None
-    effective_to: date | None
-    document_reference: str | None
+    contract_number: str
+    contract_status: str
+    signed_date: date | None
+    start_date: date | None
+    end_date: date | None
+    contract_document_id: str | None
 
 
 class ServiceScopeCreate(BaseModel):
