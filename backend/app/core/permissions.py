@@ -57,6 +57,9 @@ class Resource(str, enum.Enum):
     APPROVAL = "approval"
     DOCUMENT = "document"
     REPORTING = "reporting"
+    # DBI-001 Part 24 lists security.read and security.emergency.suspend as
+    # permission codes, so security is a resource in the same cross product.
+    SECURITY = "security"
 
 
 RESOURCES: tuple[str, ...] = tuple(resource.value for resource in Resource)
@@ -69,7 +72,7 @@ def permission_code(resource: str, action: ActionCategory | str) -> str:
 
 
 def build_catalog() -> list[dict[str, str]]:
-    """The 36 permissions: nine API groups x four action categories."""
+    """The 40 permissions: ten resources x four action categories."""
     catalog: list[dict[str, str]] = []
     for resource in RESOURCES:
         for category in ActionCategory:

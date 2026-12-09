@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.core.exceptions import DomainError
+from app.core.exceptions import DomainError, Forbidden, Unauthorized
 
 UNWRAPPED_PATHS = {"/openapi.json", "/docs", "/redoc", "/docs/oauth2-redirect"}
 
@@ -111,6 +111,40 @@ class ResponseEnvelopeMiddleware(BaseHTTPMiddleware):
 
 
 def install_error_handlers(app: FastAPI) -> None:
+    def _audit_denial(request: Request, exc: DomainError) -> None:
+        """TIS-001 Part 14.5: failed access attempts and permission changes are recorded."""
+        from app.modules.audit import service as audit_service
+
+        principal = getattr(request.state, "principal", None)
+        audit_service.record_security_event(
+            event_type="security.access_denied",
+            summary=f"{request.method} {request.url.path} refused: {exc.message}",
+            payload={
+                "method": request.method,
+                "path": request.url.path,
+                "code": exc.code,
+                "details": exc.details,
+            },
+            actor_user_id=getattr(principal, "user_id", None),
+            tenant_id=getattr(principal, "tenant_id", None),
+        )
+
+    @app.exception_handler(Forbidden)
+    async def _forbidden(request: Request, exc: Forbidden) -> JSONResponse:
+        _audit_denial(request, exc)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=error_envelope(request, exc.code.upper(), exc.message, exc.details),
+        )
+
+    @app.exception_handler(Unauthorized)
+    async def _unauthorized(request: Request, exc: Unauthorized) -> JSONResponse:
+        _audit_denial(request, exc)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=error_envelope(request, exc.code.upper(), exc.message, exc.details),
+        )
+
     @app.exception_handler(DomainError)
     async def _domain_error(request: Request, exc: DomainError) -> JSONResponse:
         return JSONResponse(

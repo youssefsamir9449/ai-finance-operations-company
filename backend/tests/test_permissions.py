@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 
-def test_permission_catalog_is_four_categories_by_nine_resources(client, founder_headers):
+def test_permission_catalog_is_four_categories_by_ten_resources(client, founder_headers):
     response = client.get("/api/v1/permissions", headers=founder_headers)
     assert response.status_code == 200
     permissions = response.json()
-    assert len(permissions) == 36
+    assert len(permissions) == 40
     categories = {permission["action"] for permission in permissions}
     assert categories == {"read", "prepare", "controlled_write", "restricted_action"}
     resources = {permission["resource"] for permission in permissions}
@@ -19,6 +19,7 @@ def test_permission_catalog_is_four_categories_by_nine_resources(client, founder
         "approval",
         "document",
         "reporting",
+        "security",
     }
 
 
@@ -34,7 +35,7 @@ def test_system_roles_are_seeded(client, founder_headers):
         "client_document_contributor",
         "client_report_viewer",
     }
-    assert len(roles["founder"]["permissions"]) == 36
+    assert len(roles["founder"]["permissions"]) == 40
     assert roles["client_report_viewer"]["permissions"]
 
 

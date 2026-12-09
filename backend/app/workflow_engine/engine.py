@@ -37,6 +37,7 @@ from app.modules.workflows.models import (
 )
 from app.workflow_engine import outbox
 from app.workflow_engine.retry import FailureCategory, RateLimited, StepError, TransientError, decide
+from app.security_engine import kill_switch
 
 DEFAULT_LEASE_SECONDS = 120
 
@@ -132,6 +133,9 @@ def start_run(
     steps = definition.get("steps") or []
     if not steps:
         raise ValueError("workflow version has no steps")
+    if client_id is not None:
+        # TIS-001 Part 14.6: CLIENT_OPERATIONS_PAUSED suspends customer workflows.
+        kill_switch.assert_clear(db, kill_switch.Control.CLIENT_OPERATIONS_PAUSED)
 
     run = WorkflowRun(
         tenant_id=client_id,

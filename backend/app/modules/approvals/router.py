@@ -22,6 +22,7 @@ from app.modules.approvals.models import (
 )
 from app.modules.approvals.schemas import (
     ApprovalAction,
+    ApprovalQueueOut,
     ApprovalDecisionOut,
     ApprovalPolicyOut,
     ApprovalRequestCreate,
@@ -109,6 +110,53 @@ def list_approvals(
     if not principal.corporate_scope:
         statement = statement.where(ApprovalRequest.tenant_id == principal.tenant_id)
     return list(db.execute(statement).scalars())
+
+
+QUEUES: dict[str, dict] = {
+    # TIS-001 Part 8.3 Screen F-07 names five approval queues. Three map onto the
+    # stated approval types; the last two use target_type, whose vocabulary no
+    # document fixes, so the codes below are this project's convention.
+    "founder_decisions": {"approval_types": ["founder"], "requires_amount": False},
+    "corporate_financial_commitments": {"approval_types": ["founder"], "requires_amount": True},
+    "client_approval_requests": {
+        "approval_types": ["client", "external_professional"],
+        "requires_amount": False,
+    },
+    "agent_activation_approvals": {"target_types": ["agent_version"]},
+    "production_change_approvals": {"target_types": ["production_change"]},
+}
+
+
+@router.get("/approvals/queues", response_model=list[ApprovalQueueOut])
+def approval_queues(
+    status: ApprovalStatus = Query(default=ApprovalStatus.PENDING),
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("approval:read")),
+) -> list[ApprovalQueueOut]:
+    """The Founder's approval queues (TIS-001 Part 8.3 Screen F-07)."""
+    if not principal.corporate_scope:
+        raise Forbidden("the approval queues are the founder's view")
+    statement = select(ApprovalRequest).where(ApprovalRequest.status == status)
+    requests = list(db.execute(statement.order_by(ApprovalRequest.created_at.desc())).scalars())
+    queues: list[ApprovalQueueOut] = []
+    for name, rule in QUEUES.items():
+        if "target_types" in rule:
+            items = [r for r in requests if r.target_type in rule["target_types"]]
+        else:
+            items = [
+                r
+                for r in requests
+                if r.approval_type.value in rule["approval_types"]
+                and (not rule["requires_amount"] or r.amount is not None)
+            ]
+        queues.append(
+            ApprovalQueueOut(
+                queue=name,
+                count=len(items),
+                requests=[ApprovalRequestOut.model_validate(r) for r in items],
+            )
+        )
+    return queues
 
 
 @router.get("/approvals/{request_id}", response_model=ApprovalRequestOut)

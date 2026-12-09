@@ -58,6 +58,15 @@ class Settings(BaseSettings):
     model_input_cost_per_million: float = 0.15
     model_output_cost_per_million: float = 0.60
 
+    # --- emergency kill switch (TIS-001 Part 14.6) -------------------------
+    # Each flag can only engage a control. Releasing one is a Founder action in
+    # the application, recorded with an audit event.
+    kill_switch_global_external_actions_disabled: bool = False
+    kill_switch_financial_posting_disabled: bool = False
+    kill_switch_client_operations_paused: bool = False
+    kill_switch_agent_runtime_paused: bool = False
+    kill_switch_integrations_disabled: bool = False
+
     # --- bootstrap founder -------------------------------------------------
     bootstrap_founder_email: str = ""
     bootstrap_founder_password: str = ""

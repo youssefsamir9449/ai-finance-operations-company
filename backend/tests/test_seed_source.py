@@ -67,7 +67,7 @@ def test_approval_matrix_matches_the_master_blueprint(admin_session):
 
 def test_permission_catalog_size(admin_session):
     permissions = admin_session.execute(select(Permission)).scalars().all()
-    assert len(permissions) == 36
+    assert len(permissions) == 40
     assert {permission.action for permission in permissions} == {
         "read",
         "prepare",

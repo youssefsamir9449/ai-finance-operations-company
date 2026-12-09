@@ -16,7 +16,7 @@ def test_login_returns_bearer_token(client):
     assert body["access_token"]
     assert body["principal"]["user_type"] == "founder"
     assert body["principal"]["corporate_scope"] is True
-    assert len(body["principal"]["permissions"]) == 36
+    assert len(body["principal"]["permissions"]) == 40
 
 
 def test_login_rejects_wrong_password(client):

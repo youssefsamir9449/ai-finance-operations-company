@@ -43,3 +43,39 @@ def record(
     session.add(event)
     session.flush()
     return event
+
+
+def record_security_event(
+    *,
+    event_type: str,
+    summary: str,
+    payload: dict | None = None,
+    actor_user_id: uuid.UUID | None = None,
+    tenant_id: uuid.UUID | None = None,
+) -> None:
+    """Record a security event on its own transaction (TIS-001 Part 14.5).
+
+    A refused request rolls the request transaction back, so a denial has to
+    commit independently or the record disappears with the failure it describes.
+    Nothing here may raise into the caller: a failed audit write must not change
+    the response the caller already earned.
+    """
+    from app.core.database import apply_scope, get_engine, session_factory
+
+    session = session_factory(get_engine())()
+    try:
+        apply_scope(session, tenant_id, tenant_id is None)
+        record(
+            session,
+            event_type=event_type,
+            entity_type="security",
+            tenant_id=tenant_id,
+            actor_user_id=actor_user_id,
+            summary=summary,
+            payload=payload,
+        )
+        session.commit()
+    except Exception:  # noqa: BLE001 - the audit trail must never mask the response
+        session.rollback()
+    finally:
+        session.close()

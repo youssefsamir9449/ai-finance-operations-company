@@ -10,6 +10,7 @@ from app.modules.finance import router as finance
 from app.modules.identity import router as auth
 from app.modules.organization import router as organization
 from app.modules.permissions import router as permissions
+from app.modules.security import router as security
 from app.modules.tasks import router as tasks
 from app.modules.tasks import run_router
 from app.modules.workflows import router as workflows
@@ -23,6 +24,7 @@ for _module in (
     agents,
     clients,
     permissions,
+    security,
     approvals,
     tasks,
     workflows,

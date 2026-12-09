@@ -89,3 +89,11 @@ class ApprovalAction(BaseModel):
     decision_reason: str | None = Field(default=None, max_length=2000)
     evidence_reference: str | None = Field(default=None, max_length=300)
     payload_hash: str | None = Field(default=None, min_length=16, max_length=64)
+
+
+class ApprovalQueueOut(BaseModel):
+    """One Screen F-07 queue: its name, size and the requests in it."""
+
+    queue: str
+    count: int
+    requests: list[ApprovalRequestOut] = []

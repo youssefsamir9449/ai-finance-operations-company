@@ -15,6 +15,7 @@ from app.modules.identity.provider import Principal
 from app.modules.tasks.models import Task, TaskEvent, TaskStatus
 from app.modules.tasks.schemas import TaskAssign, TaskCreate, TaskEventOut, TaskOut, TaskUpdate
 from app.modules.workflows.models import WorkflowDefinition, WorkflowStatus, WorkflowVersion
+from app.security_engine import kill_switch
 
 router = APIRouter(tags=["task"])
 
@@ -66,6 +67,8 @@ def create_task(
     """
     if payload.client_id is not None:
         ensure_tenant_access(principal, payload.client_id)
+        # TIS-001 Part 14.6: CLIENT_OPERATIONS_PAUSED suspends customer workflows.
+        kill_switch.assert_clear(db, kill_switch.Control.CLIENT_OPERATIONS_PAUSED)
     if payload.idempotency_key:
         existing = db.execute(
             select(Task).where(Task.idempotency_key == payload.idempotency_key)

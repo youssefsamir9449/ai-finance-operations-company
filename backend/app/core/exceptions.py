@@ -53,6 +53,13 @@ class RuleViolation(DomainError):
     code = "rule_violation"
 
 
+class KillSwitchEngaged(DomainError):
+    """A Founder-held kill switch suspends this operation (TIS-001 Part 14.6)."""
+
+    status_code = 409
+    code = "kill_switch_engaged"
+
+
 class Unavailable(DomainError):
     """A dependency the request needs is not configured or not reachable."""
 

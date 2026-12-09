@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.deps import get_principal, token_id_of
 from app.core.config import settings
 from app.core.exceptions import Forbidden, NotFound, Unauthorized
+from app.modules.audit import service as audit
 from app.modules.identity.provider import Principal, LocalPasswordProvider, build_principal
 from app.core.security import create_access_token
 from app.core.database import apply_scope, get_db
@@ -26,8 +27,23 @@ def _issue(db: Session, email: str, password: str, request: Request | None = Non
     if settings.auth_provider != "local":
         raise Forbidden("password authentication is disabled; present an OIDC bearer token")
     provider = LocalPasswordProvider()
-    user = provider.authenticate(db, email, password)
+    try:
+        user = provider.authenticate(db, email, password)
+    except Unauthorized:
+        # The failed attempt is a security event (TIS-001 Part 14.5); the request
+        # transaction rolls back, so it is written on its own.
+        audit.record_security_event(
+            event_type="auth.login.failed",
+            summary=f"failed login for {email}",
+            payload={"email": email},
+        )
+        raise
     if user.status.value != "active":
+        audit.record_security_event(
+            event_type="auth.login.failed",
+            summary=f"inactive user login attempt: {email}",
+            payload={"email": email, "status": user.status.value},
+        )
         raise Unauthorized("user is not active")
     principal = build_principal(db, user, provider.name)
     user.last_login_at = datetime.now(timezone.utc)
@@ -56,6 +72,16 @@ def _issue(db: Session, email: str, password: str, request: Request | None = Non
         )
     )
     db.flush()
+    audit.record(
+        db,
+        event_type="auth.login.succeeded",
+        entity_type="user",
+        entity_id=user.id,
+        tenant_id=user.tenant_id,
+        actor_user_id=user.id,
+        summary=f"login: {user.email}",
+        payload={"provider": provider.name},
+    )
     return TokenOut(
         access_token=token,
         expires_in=settings.access_token_ttl_minutes * 60,
