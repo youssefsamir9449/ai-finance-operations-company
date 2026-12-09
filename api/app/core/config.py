@@ -25,10 +25,12 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     # --- database ----------------------------------------------------------
+    # No defaults: a missing connection string is a configuration error, not a
+    # silent connection to a guessed host.
     # Runtime role: not the table owner, no BYPASSRLS (ACOS-001 Part 7.3).
-    database_url: str = "postgresql+psycopg2://acos_app:acos_app@localhost:5432/acos"
+    database_url: str = ""
     # Owner role: migrations and seeding only, never used to serve requests.
-    database_admin_url: str = "postgresql+psycopg2://acos_owner:acos_owner@localhost:5432/acos"
+    database_admin_url: str = ""
 
     # --- identity ----------------------------------------------------------
     # "local" = password + JWT issued by this service.

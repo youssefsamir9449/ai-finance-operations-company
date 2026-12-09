@@ -23,6 +23,8 @@ _admin_engine: Engine | None = None
 def get_engine() -> Engine:
     global _runtime_engine
     if _runtime_engine is None:
+        if not settings.database_url:
+            raise RuntimeError("DATABASE_URL is not set; copy api/.env.example to api/.env")
         _runtime_engine = create_engine(settings.database_url, pool_pre_ping=True, future=True)
     return _runtime_engine
 
@@ -31,6 +33,10 @@ def get_admin_engine() -> Engine:
     global _admin_engine
     if _admin_engine is None:
         url = settings.database_admin_url or settings.database_url
+        if not url:
+            raise RuntimeError(
+                "DATABASE_ADMIN_URL is not set; migrations and seeding need the owner role"
+            )
         _admin_engine = create_engine(url, pool_pre_ping=True, future=True)
     return _admin_engine
 
