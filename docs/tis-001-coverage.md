@@ -86,8 +86,22 @@ is running.
 
 ## Part 13 - integrations
 
-**Not built:** accounting adapters (the interface exists, no provider does),
-banking feeds, email, n8n. Every one needs a provider account and credentials.
+The adapter framework exists: the normalized interface of 13.2 (one structured
+result carrying external system, external record id, local reference, execution
+status, error information and synchronization timestamp), the capability set 13.1
+lists, and a registry keyed by provider code. Part 13.1 says capabilities vary by
+provider, so an adapter declares what it supports and refuses the rest with a typed
+`UnsupportedOperation` rather than returning an empty success; the registry answers
+"which providers can do this" from those declarations. Adapters talk through a
+`Transport` seam, so their behaviour is tested against a stub transport with canned
+responses and no socket is opened. Tests: `backend/tests/test_integration_adapters.py`
+(8 passed).
+
+**Not built:** every provider adapter. No QuickBooks Online, Xero, Zoho Books or Odoo
+adapter is written, no real transport is implemented, and no connection to any external
+system exists or has been attempted. Banking feeds, email sending and the n8n endpoint
+are not built either. Each needs a provider account, credentials and a provider's own
+API contract, and none of those exist yet.
 
 ## Part 14 - security
 
@@ -256,7 +270,8 @@ posting.
 2. The remaining actions on F-03 (create version, version approval, execution
    history) and the unrecorded fields and status sources on F-03, F-04, F-06 and
    F-10 (see the table under Part 15).
-3. All four integration families: accounting, banking, email, n8n.
+3. All four integration families. The adapter framework and its tests exist; no
+   provider adapter, transport or connection does: accounting, banking, email, n8n.
 4. Workload identity and a secrets manager (14.3, 14.4).
 5. CI pipeline, images, and a non-local environment (19.4).
 6. Invoice ingestion and client offboarding (18.2 scenarios 4 and 12).
