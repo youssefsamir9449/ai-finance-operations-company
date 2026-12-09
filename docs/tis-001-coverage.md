@@ -97,6 +97,14 @@ provider, so an adapter declares what it supports and refuses the rest with a ty
 responses and no socket is opened. Tests: `backend/tests/test_integration_adapters.py`
 (8 passed).
 
+Banking (13.3) has its first half: a CSV statement upload is normalized into rows
+(posted date, description, amount, optional currency and reference) with the column
+mapping supplied by the caller, so no bank is hard-coded. A row it cannot read is
+refused with its line number instead of being dropped, and an upload that mixes
+currencies is refused. Nothing here stores a banking password and nothing can move
+money, which is what 13.3 requires. Tests: `backend/tests/test_banking_statements.py`
+(9 passed). Read-only feeds are not built.
+
 **Not built:** every provider adapter. No QuickBooks Online, Xero, Zoho Books or Odoo
 adapter is written, no real transport is implemented, and no connection to any external
 system exists or has been attempted. Banking feeds, email sending and the n8n endpoint
