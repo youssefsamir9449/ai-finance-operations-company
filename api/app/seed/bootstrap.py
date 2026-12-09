@@ -1,0 +1,374 @@
+"""Seed the Phase 1 foundation from the reference documents.
+
+Run with ``python -m app.seed.bootstrap`` (uses DATABASE_ADMIN_URL, never the
+runtime role).
+
+Everything written here comes from a document. Where a document does not state
+a value the field stays NULL rather than being filled in:
+
+* role fields come from ``data/roles.json``, parsed from the Agent Workforce
+  Specification v1.0 (81 roles);
+* departments come from ``data/departments.json``, from Master Blueprint Part 2;
+* the approval matrix comes from ``data/approval_matrix.json``, from Master
+  Blueprint Part 11.2;
+* permissions are the four action categories (ACOS-001 Part 8.2) crossed with
+  the nine API groups (Part 11.1);
+* system roles and their permission sets are derived and documented in
+  ``data/SOURCES.md``.
+
+Idempotent: re-running updates nothing that already exists.
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.permissions import ApprovalType, AuthorityLevel, build_catalog
+from app.core.security import hash_password
+from app.db.session import get_admin_engine, session_factory
+from app.db.tenancy import apply_scope
+from app.models.agent import AgentRole, AgentStatus
+from app.models.approval import ApprovalPolicy
+from app.models.client import ServicePackage  # noqa: F401  (table created by migration)
+from app.models.identity import Permission, Role, RolePermission, User, UserRole
+from app.models.org import Department, Organization, Position, RelationshipType, ReportingRelationship
+
+DATA_DIR = pathlib.Path(__file__).parent / "data"
+ORGANIZATION_NAME = "AI Finance Operations Agency"
+SOURCE_MASTER = "docs/master-blueprint.md"
+SOURCE_WORKFORCE = "docs/agent-workforce-specification.md"
+
+# Master Blueprint Part 13.3 names these client roles. The blueprint does not
+# assign permission codes to them, so each set below is a derivation from the
+# client portal functions in Part 13.2. Recorded in data/SOURCES.md.
+CLIENT_ROLES: dict[str, tuple[str, list[str]]] = {
+    "client_owner": (
+        "Client Owner",
+        [
+            "client:read",
+            "approval:read",
+            "approval:prepare",
+            "approval:controlled_write",
+            "document:read",
+            "reporting:read",
+        ],
+    ),
+    "client_finance_manager": ("Finance Manager", ["client:read", "document:read", "reporting:read"]),
+    "client_authorized_approver": (
+        "Authorized Approver",
+        ["client:read", "approval:read", "approval:controlled_write"],
+    ),
+    "client_document_contributor": (
+        "Document Contributor",
+        ["client:read", "document:read", "document:prepare"],
+    ),
+    "client_report_viewer": ("Report Viewer", ["client:read", "reporting:read"]),
+}
+
+# Master Blueprint Part 11.2 -> approval type / authority level.
+# The matrix states an authority as text; only rows naming a decider get a type.
+DECIDER_ROWS = {
+    "Payment proposal": (ApprovalType.CLIENT, AuthorityLevel.HUMAN_APPROVAL),
+    "Bank transfer": (ApprovalType.CLIENT, AuthorityLevel.HUMAN_ONLY),
+    "Monthly reporting": (ApprovalType.CLIENT, AuthorityLevel.HUMAN_APPROVAL),
+    "Pricing proposal": (ApprovalType.FOUNDER, AuthorityLevel.HUMAN_APPROVAL),
+    "Commercial contract": (ApprovalType.FOUNDER, AuthorityLevel.HUMAN_APPROVAL),
+    "Major system changes": (ApprovalType.FOUNDER, AuthorityLevel.HUMAN_APPROVAL),
+}
+
+
+def _load(name: str) -> list[dict]:
+    return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
+
+
+def seed_permissions(session: Session) -> int:
+    existing = {code for code in session.execute(select(Permission.code)).scalars()}
+    created = 0
+    for entry in build_catalog():
+        if entry["code"] in existing:
+            continue
+        session.add(Permission(**entry))
+        created += 1
+    session.flush()
+    return created
+
+
+def seed_roles(session: Session) -> None:
+    permissions = {p.code: p for p in session.execute(select(Permission)).scalars()}
+    founder_codes = sorted(permissions)
+
+    def upsert(code: str, name: str, description: str, codes: list[str]) -> Role:
+        role = session.execute(select(Role).where(Role.code == code)).scalar_one_or_none()
+        if role is None:
+            role = Role(code=code, name=name, description=description, is_system=True)
+            session.add(role)
+            session.flush()
+        current = {
+            link.permission_id
+            for link in session.execute(
+                select(RolePermission).where(RolePermission.role_id == role.id)
+            ).scalars()
+        }
+        for permission_code in codes:
+            permission = permissions.get(permission_code)
+            if permission is None or permission.id in current:
+                continue
+            session.add(RolePermission(role_id=role.id, permission_id=permission.id))
+        session.flush()
+        return role
+
+    upsert(
+        "founder",
+        "Founder",
+        "Founder & CEO: ultimate human authority (Master Blueprint Part 2, ACOS-001 Part 20.6)",
+        founder_codes,
+    )
+    for code, (name, codes) in CLIENT_ROLES.items():
+        upsert(code, name, f"Client portal role (ACOS-001 Part 13.3): {name}", codes)
+
+
+def seed_organization(session: Session) -> Organization:
+    organization = session.execute(
+        select(Organization).where(Organization.name == ORGANIZATION_NAME)
+    ).scalar_one_or_none()
+    if organization is None:
+        organization = Organization(
+            name=ORGANIZATION_NAME,
+            legal_name=ORGANIZATION_NAME,
+            source_reference=SOURCE_MASTER,
+        )
+        session.add(organization)
+        session.flush()
+    return organization
+
+
+def seed_departments(session: Session, organization: Organization) -> dict[str, Department]:
+    departments: dict[str, Department] = {}
+    for entry in _load("departments.json"):
+        department = session.execute(
+            select(Department).where(Department.code == entry["code"])
+        ).scalar_one_or_none()
+        if department is None:
+            department = Department(
+                organization_id=organization.id,
+                code=entry["code"],
+                name=entry["name"],
+                source_reference=entry["source_reference"],
+            )
+            session.add(department)
+            session.flush()
+        departments[entry["code"]] = department
+    return departments
+
+
+def seed_agent_roles(session: Session, departments: dict[str, Department]) -> dict[str, AgentRole]:
+    roles: dict[str, AgentRole] = {}
+    for entry in _load("roles.json"):
+        role = session.execute(
+            select(AgentRole).where(AgentRole.code == entry["code"])
+        ).scalar_one_or_none()
+        if role is None:
+            role = AgentRole(
+                code=entry["code"],
+                name=entry["name"],
+                department_id=departments[_dept_code(entry)].id,
+                job_title=entry["job_title"],
+                reports_to_code=entry.get("reports_to_code"),
+                reports_to_label=entry.get("reports_to"),
+                coordinates_with=entry.get("coordinates_with"),
+                direct_reports=entry.get("direct_reports"),
+                mission=entry.get("mission"),
+                responsibilities=entry.get("responsibilities"),
+                inputs=entry.get("inputs"),
+                outputs=entry.get("outputs"),
+                tools=entry.get("tools"),
+                authority=entry.get("authority"),
+                prohibitions=entry.get("prohibitions"),
+                restrictions=entry.get("restrictions"),
+                escalation=entry.get("escalation"),
+                kpis=entry.get("kpis"),
+                priority=entry.get("priority"),
+                functional_independence=entry.get("functional_independence"),
+                independent_oversight=entry.get("independent_oversight"),
+                source_document=SOURCE_WORKFORCE,
+                source_section=f"{entry['code']}: {entry['title_heading']}",
+                # The documents do not state an activation status for any role;
+                # Part 4.2 lists Proposed first, so roles start there.
+                status=AgentStatus.PROPOSED,
+            )
+            session.add(role)
+            session.flush()
+        roles[entry["code"]] = role
+
+    # Resolve manager references now that every role exists.
+    for role in roles.values():
+        if role.reports_to_code and role.reports_to_code in roles:
+            role.reports_to_role_id = roles[role.reports_to_code].id
+    session.flush()
+    return roles
+
+
+def _dept_code(entry: dict) -> str:
+    prefix = entry["code"].split("-")[0]
+    return prefix
+
+
+def seed_department_heads(session: Session, departments: dict[str, Department], roles: dict[str, AgentRole]) -> None:
+    for entry in _load("departments.json"):
+        head = roles.get(entry["head"])
+        department = departments[entry["code"]]
+        if head is not None and department.head_agent_role_id != head.id:
+            department.head_agent_role_id = head.id
+    session.flush()
+
+
+def seed_positions(session: Session, departments: dict[str, Department], roles: dict[str, AgentRole]) -> dict[str, Position]:
+    positions: dict[str, Position] = {}
+    for entry in _load("roles.json"):
+        position = session.execute(
+            select(Position).where(Position.code == entry["code"])
+        ).scalar_one_or_none()
+        if position is None:
+            position = Position(
+                department_id=departments[_dept_code(entry)].id,
+                code=entry["code"],
+                title=entry["job_title"],
+                is_department_head=entry["code"].endswith("-01"),
+                source_reference=f"{SOURCE_WORKFORCE}#{entry['code']}",
+            )
+            session.add(position)
+            session.flush()
+        positions[entry["code"]] = position
+    return positions
+
+
+def seed_reporting_lines(session: Session, positions: dict[str, Position], roles: dict[str, AgentRole]) -> int:
+    existing = {
+        (link.subordinate_position_id, link.manager_position_id)
+        for link in session.execute(select(ReportingRelationship)).scalars()
+    }
+    created = 0
+    for code, role in roles.items():
+        subordinate = positions.get(code)
+        if subordinate is None:
+            continue
+        manager = positions.get(role.reports_to_code) if role.reports_to_code else None
+        key = (subordinate.id, manager.id if manager else None)
+        if key in existing:
+            continue
+        session.add(
+            ReportingRelationship(
+                subordinate_position_id=subordinate.id,
+                manager_position_id=manager.id if manager else None,
+                manager_label=None if manager else role.reports_to_label,
+                relationship_type=RelationshipType.LINE,
+                source_reference=f"{SOURCE_WORKFORCE}#{code}",
+            )
+        )
+        created += 1
+    session.flush()
+    return created
+
+
+def seed_approval_policies(session: Session) -> int:
+    created = 0
+    for row in _load("approval_matrix.json"):
+        policy = session.execute(
+            select(ApprovalPolicy).where(ApprovalPolicy.activity == row["activity"])
+        ).scalar_one_or_none()
+        if policy is not None:
+            continue
+        approval_type, level = DECIDER_ROWS.get(
+            row["activity"], (None, AuthorityLevel.CONTROLLED)
+        )
+        session.add(
+            ApprovalPolicy(
+                activity=row["activity"],
+                preparing_agent=row["preparing_agent"],
+                reviewing_agent=row["reviewing_agent"],
+                approval_authority=row["approval_authority"],
+                approval_type=approval_type,
+                authority_level=level,
+                source_reference=f"{SOURCE_MASTER}#112-approval-matrix",
+            )
+        )
+        created += 1
+    session.flush()
+    return created
+
+
+def seed_founder(session: Session) -> User | None:
+    if not settings.bootstrap_founder_email or not settings.bootstrap_founder_password:
+        print("bootstrap: BOOTSTRAP_FOUNDER_EMAIL/PASSWORD not set, skipping founder account")
+        return None
+    email = settings.bootstrap_founder_email.lower()
+    user = session.execute(select(User).where(User.email == email)).scalar_one_or_none()
+    if user is None:
+        user = User(
+            email=email,
+            full_name=settings.bootstrap_founder_name,
+            password_hash=hash_password(settings.bootstrap_founder_password),
+            is_founder=True,
+        )
+        session.add(user)
+        session.flush()
+    role = session.execute(select(Role).where(Role.code == "founder")).scalar_one_or_none()
+    if role is not None:
+        link = session.execute(
+            select(UserRole).where(UserRole.user_id == user.id, UserRole.role_id == role.id)
+        ).scalar_one_or_none()
+        if link is None:
+            session.add(UserRole(user_id=user.id, role_id=role.id))
+    session.flush()
+    return user
+
+
+def seed_all(session: Session) -> dict[str, int]:
+    permissions = seed_permissions(session)
+    seed_roles(session)
+    organization = seed_organization(session)
+    departments = seed_departments(session, organization)
+    roles = seed_agent_roles(session, departments)
+    seed_department_heads(session, departments, roles)
+    positions = seed_positions(session, departments, roles)
+    lines = seed_reporting_lines(session, positions, roles)
+    policies = seed_approval_policies(session)
+    founder = seed_founder(session)
+    counts = {
+        "permissions_created": permissions,
+        "organizations": session.query(Organization).count(),
+        "departments": session.query(Department).count(),
+        "positions": session.query(Position).count(),
+        "agent_roles": session.query(AgentRole).count(),
+        "reporting_relationships": session.query(ReportingRelationship).count(),
+        "reporting_relationships_created": lines,
+        "approval_policies": session.query(ApprovalPolicy).count(),
+        "approval_policies_created": policies,
+        "roles": session.query(Role).count(),
+        "users": session.query(User).count(),
+        "founder_account": 1 if founder else 0,
+    }
+    return counts
+
+
+def main() -> int:
+    engine = get_admin_engine()
+    factory = session_factory(engine)
+    with factory() as session:
+        # RLS is FORCEd even for the owner; seeding runs with corporate scope.
+        apply_scope(session, None, True)
+        counts = seed_all(session)
+        session.commit()
+    print("seed complete:")
+    for key, value in counts.items():
+        print(f"  {key}: {value}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

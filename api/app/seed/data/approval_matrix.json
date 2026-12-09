@@ -1,0 +1,68 @@
+[
+ {
+  "activity": "Invoice extraction",
+  "preparing_agent": "Document Agent",
+  "reviewing_agent": "Validation Agent",
+  "approval_authority": "Defined workflow rules"
+ },
+ {
+  "activity": "Expense classification",
+  "preparing_agent": "Classification Agent",
+  "reviewing_agent": "QA Agent",
+  "approval_authority": "Authorized client policy"
+ },
+ {
+  "activity": "Journal preparation",
+  "preparing_agent": "Journal Agent",
+  "reviewing_agent": "Accounting QA Agent",
+  "approval_authority": "Client-approved posting policy"
+ },
+ {
+  "activity": "Bank reconciliation",
+  "preparing_agent": "Bank Agent",
+  "reviewing_agent": "Reconciliation Reviewer",
+  "approval_authority": "Finance control policy"
+ },
+ {
+  "activity": "Payment proposal",
+  "preparing_agent": "AP Agent",
+  "reviewing_agent": "Control Agent",
+  "approval_authority": "Client representative"
+ },
+ {
+  "activity": "Bank transfer",
+  "preparing_agent": "Not authorized",
+  "reviewing_agent": "Not authorized",
+  "approval_authority": "Client human signatory"
+ },
+ {
+  "activity": "Monthly reporting",
+  "preparing_agent": "Reporting Agent",
+  "reviewing_agent": "Reporting Reviewer",
+  "approval_authority": "Client-authorized recipient"
+ },
+ {
+  "activity": "Pricing proposal",
+  "preparing_agent": "Proposal Agent",
+  "reviewing_agent": "Growth Agent",
+  "approval_authority": "Founder"
+ },
+ {
+  "activity": "Commercial contract",
+  "preparing_agent": "Contract Agent",
+  "reviewing_agent": "Risk Agent",
+  "approval_authority": "Founder and authorized signatories"
+ },
+ {
+  "activity": "Agent permissions",
+  "preparing_agent": "Workforce Manager",
+  "reviewing_agent": "Security/Risk Agents",
+  "approval_authority": "Authorized technical governance"
+ },
+ {
+  "activity": "Major system changes",
+  "preparing_agent": "Engineering Agents",
+  "reviewing_agent": "Security/Evaluation Agents",
+  "approval_authority": "Founder or approved release policy"
+ }
+]

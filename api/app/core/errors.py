@@ -1,0 +1,51 @@
+"""Domain errors mapped to HTTP responses by the API layer."""
+from __future__ import annotations
+
+
+class DomainError(Exception):
+    status_code = 400
+    code = "domain_error"
+
+    def __init__(self, message: str, *, details: dict | None = None) -> None:
+        super().__init__(message)
+        self.message = message
+        self.details = details or {}
+
+
+class NotFound(DomainError):
+    status_code = 404
+    code = "not_found"
+
+
+class Conflict(DomainError):
+    status_code = 409
+    code = "conflict"
+
+
+class Forbidden(DomainError):
+    status_code = 403
+    code = "forbidden"
+
+
+class Unauthorized(DomainError):
+    status_code = 401
+    code = "unauthorized"
+
+
+class ValidationFailure(DomainError):
+    status_code = 422
+    code = "validation_failed"
+
+
+class ApprovalRequired(DomainError):
+    """A restricted action was attempted without an approved approval request."""
+
+    status_code = 409
+    code = "approval_required"
+
+
+class RuleViolation(DomainError):
+    """A stated business rule blocks the change."""
+
+    status_code = 409
+    code = "rule_violation"

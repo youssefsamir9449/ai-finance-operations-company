@@ -1,0 +1,9 @@
+[
+  {"code": "EX", "name": "Executive Office", "head": "EX-01", "source_reference": "docs/master-blueprint.md#part-3-executive-office"},
+  {"code": "CG", "name": "Commercial & Growth", "head": "CG-01", "source_reference": "docs/master-blueprint.md#part-4-commercial--growth-division"},
+  {"code": "CX", "name": "Client Experience", "head": "CX-01", "source_reference": "docs/master-blueprint.md#part-5-client-experience-division"},
+  {"code": "FO", "name": "Finance Operations", "head": "FO-01", "source_reference": "docs/master-blueprint.md#part-6-finance-operations-division"},
+  {"code": "RC", "name": "Risk, Quality & Compliance", "head": "RC-01", "source_reference": "docs/master-blueprint.md#part-7-risk-quality--compliance-division"},
+  {"code": "TA", "name": "Technology & AI", "head": "TA-01", "source_reference": "docs/master-blueprint.md#part-8-technology--ai-division"},
+  {"code": "CS", "name": "Corporate Services", "head": "CS-01", "source_reference": "docs/master-blueprint.md#part-9-corporate-services-division"}
+]

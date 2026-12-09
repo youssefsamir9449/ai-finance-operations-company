@@ -1,0 +1,58 @@
+from __future__ import annotations
+
+import uuid
+
+from pydantic import BaseModel, Field
+
+from app.schemas.common import TimestampedOut
+
+
+class PermissionOut(TimestampedOut):
+    code: str
+    resource: str
+    action_category: str
+    description: str | None
+
+
+class RoleCreate(BaseModel):
+    code: str = Field(min_length=2, max_length=64)
+    name: str = Field(min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=500)
+
+
+class RoleOut(TimestampedOut):
+    code: str
+    name: str
+    description: str | None
+    is_system: bool
+    permissions: list[PermissionOut] = []
+
+
+class RolePermissionsSet(BaseModel):
+    """Changing a role's permissions is a restricted action (ACOS-001 8.2 D)."""
+
+    permission_codes: list[str]
+    approval_request_id: uuid.UUID | None = None
+
+
+class UserCreate(BaseModel):
+    email: str = Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    full_name: str | None = Field(default=None, max_length=200)
+    password: str | None = Field(default=None, min_length=12, max_length=256)
+    is_founder: bool = False
+    tenant_id: uuid.UUID | None = None
+    role_codes: list[str] = []
+
+
+class UserOut(TimestampedOut):
+    email: str
+    full_name: str | None
+    is_founder: bool
+    status: str
+    tenant_id: uuid.UUID | None
+    roles: list[str] = []
+
+
+class UserRolesSet(BaseModel):
+    role_codes: list[str]
+    approval_request_id: uuid.UUID | None = None

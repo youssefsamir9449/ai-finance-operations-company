@@ -1,0 +1,93 @@
+"""Identity, roles and permissions (ACOS-001 Part 8.1, Part 11.1, Part 15)."""
+from __future__ import annotations
+
+import enum
+import uuid
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, enum_column
+
+
+class UserStatus(str, enum.Enum):
+    ACTIVE = "active"
+    SUSPENDED = "suspended"
+    RETIRED = "retired"
+
+
+class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "users"
+
+    email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False, index=True)
+    full_name: Mapped[str | None] = mapped_column(String(200))
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    external_subject: Mapped[str | None] = mapped_column(String(255), unique=True)
+    is_founder: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    status: Mapped[UserStatus] = mapped_column(
+        enum_column(UserStatus, "user_status"), nullable=False, default=UserStatus.ACTIVE
+    )
+    # Client portal users belong to one tenant. Corporate users have none.
+    tenant_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="SET NULL"), index=True
+    )
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    roles: Mapped[list["Role"]] = relationship(
+        secondary="user_roles", back_populates="users", lazy="selectin"
+    )
+
+
+class Role(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "roles"
+
+    code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(500))
+    is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+    permissions: Mapped[list["Permission"]] = relationship(
+        secondary="role_permissions", back_populates="roles", lazy="selectin"
+    )
+    users: Mapped[list[User]] = relationship(
+        secondary="user_roles", back_populates="roles", lazy="selectin"
+    )
+
+
+class Permission(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "permissions"
+
+    code: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    resource: Mapped[str] = mapped_column(String(64), nullable=False)
+    action_category: Mapped[str] = mapped_column(String(48), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(500))
+
+    roles: Mapped[list[Role]] = relationship(
+        secondary="role_permissions", back_populates="permissions"
+    )
+
+
+class RolePermission(Base):
+    __tablename__ = "role_permissions"
+    __table_args__ = (UniqueConstraint("role_id", "permission_id", name="uq_role_permission"),)
+
+    role_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True
+    )
+    permission_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("permissions.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+class UserRole(Base):
+    __tablename__ = "user_roles"
+    __table_args__ = (UniqueConstraint("user_id", "role_id", name="uq_user_role"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    role_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True
+    )

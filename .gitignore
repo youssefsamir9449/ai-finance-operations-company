@@ -8,3 +8,12 @@ build/
 .idea/
 .vscode/
 npm-debug.log*
+
+# Python backend
+api/.env
+!api/.env.example
+api/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+api/*.db

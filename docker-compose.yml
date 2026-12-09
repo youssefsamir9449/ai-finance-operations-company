@@ -1,0 +1,45 @@
+# Local stack: PostgreSQL 16 + the AI-COS API.
+#
+#   cp api/.env.example api/.env   # then edit the passwords and JWT_SECRET
+#   docker compose up --build
+#
+# The API container runs migrations as the owner role before serving, then
+# serves as the unprivileged runtime role.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: acos_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?set POSTGRES_OWNER_PASSWORD}
+      POSTGRES_DB: acos
+      ACOS_APP_PASSWORD: ${ACOS_APP_PASSWORD:?set ACOS_APP_PASSWORD}
+    volumes:
+      - acos-pgdata:/var/lib/postgresql/data
+      - ./api/docker/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U acos_owner -d acos"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: ./api
+    env_file:
+      - ./api/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://acos_app:${ACOS_APP_PASSWORD}@db:5432/acos
+      DATABASE_ADMIN_URL: postgresql+psycopg2://acos_owner:${POSTGRES_OWNER_PASSWORD}@db:5432/acos
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    command: >
+      sh -c "python -m alembic upgrade head &&
+             python -m app.seed.bootstrap &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+volumes:
+  acos-pgdata:
