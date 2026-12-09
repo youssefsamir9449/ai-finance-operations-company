@@ -194,3 +194,31 @@ NULL, and a CHECK keeps the amount from going negative. A run that used no token
 records a zero amount, which is a fact about the run rather than a missing value.
 The migration refuses to run if any existing row would be left unattributed,
 because inventing an owner is worse than stopping.
+
+## Migration 0028: core.agent_sessions and core.agent_session_turns
+
+TIS-001 Part 11.5 allows agent conversation sessions "where multi-turn context is
+necessary" and states what they are not the primary storage for: tasks, workflow
+status, client accounting policies, approval decisions, financial transactions,
+audit evidence. It gives no columns and DBI-001 does not carry the tables.
+
+The columns are the minimum a multi-turn record needs. `agent_sessions`: `id`,
+`client_id` (NULL means an internal session), `agent_role_id`, `agent_version_id`,
+`agent_instance_id`, `task_id` and `workflow_run_id` (references only, for
+tracing per Part 11.6), `status` (open / closed, CHECK, with `closed_at` tied to
+it by a CHECK), `turn_count`, `opened_by`, `opened_at`, `closed_at`,
+`created_at`, `updated_at`. `agent_session_turns`: `id`, `session_id`,
+`sequence` (unique per session), `speaker` (agent / user / system / tool, CHECK),
+`content`, `created_at`, `updated_at`.
+
+The exclusion list is enforced by absence: there is no task status, approval
+outcome, amount, currency, transaction or policy column, so a session cannot
+become the place a decision lives. `tests/test_agent_sessions.py` asserts that
+those names are not in the tables. Row-level security is forced on both tables;
+the turn policy resolves the owner through its session rather than duplicating
+the client id, and the runtime role holds the four DML grants on both.
+
+Two things this record does not have, because no document sets them: a retention
+period (Part 11.6 asks for "appropriate retention policies" without stating one)
+and redaction rules for stored turn content. Both are open questions for the
+founder, and until they are answered nothing deletes or redacts a turn.

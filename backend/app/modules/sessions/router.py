@@ -1,0 +1,204 @@
+"""Agent conversation sessions (TIS-001 Part 11.5).
+
+A session is multi-turn context and nothing else: it does not carry a task's
+status, an approval's outcome or a transaction. Closing is forward only, and a
+closed session takes no new turns, so a conversation cannot be extended after
+the record says it ended.
+"""
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.deps import ensure_tenant_access, require
+from app.core.exceptions import Conflict, NotFound, ValidationFailure
+from app.modules.audit import service as audit
+from app.modules.identity.provider import Principal
+from app.modules.sessions.models import AgentSession, AgentSessionTurn
+from app.modules.sessions.schemas import (
+    AgentSessionCreate,
+    AgentSessionDetailOut,
+    AgentSessionOut,
+    AgentSessionTurnCreate,
+    AgentSessionTurnOut,
+)
+
+router = APIRouter(tags=["sessions"])
+
+
+def _get(db: Session, principal: Principal, session_id: uuid.UUID) -> AgentSession:
+    record = db.get(AgentSession, session_id)
+    if record is None:
+        raise NotFound("agent session not found")
+    ensure_tenant_access(principal, record.client_id)
+    return record
+
+
+def _turn_out(turn: AgentSessionTurn) -> AgentSessionTurnOut:
+    return AgentSessionTurnOut(
+        id=turn.id,
+        session_id=turn.session_id,
+        sequence=turn.sequence,
+        speaker=turn.speaker,
+        content=turn.content,
+        created_at=turn.created_at,
+        updated_at=turn.created_at,
+    )
+
+
+def _out(record: AgentSession) -> AgentSessionOut:
+    return AgentSessionOut(
+        id=record.id,
+        client_id=record.client_id,
+        agent_role_id=record.agent_role_id,
+        agent_version_id=record.agent_version_id,
+        agent_instance_id=record.agent_instance_id,
+        task_id=record.task_id,
+        workflow_run_id=record.workflow_run_id,
+        status=record.status,
+        turn_count=record.turn_count,
+        opened_by=record.opened_by,
+        opened_at=record.opened_at,
+        closed_at=record.closed_at,
+        created_at=record.created_at,
+        updated_at=record.updated_at,
+    )
+
+
+@router.post("/agent-sessions", response_model=AgentSessionOut, status_code=201)
+def open_session(
+    payload: AgentSessionCreate,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("agent:controlled_write")),
+) -> AgentSessionOut:
+    from app.modules.agents.models import AgentRole, AgentVersion
+    from app.modules.clients.models import Client
+
+    if db.get(AgentRole, payload.agent_role_id) is None:
+        raise NotFound("agent role not found")
+    if payload.client_id is not None and db.get(Client, payload.client_id) is None:
+        raise NotFound("client not found")
+    if payload.agent_version_id is not None:
+        version = db.get(AgentVersion, payload.agent_version_id)
+        if version is None or version.agent_role_id != payload.agent_role_id:
+            raise ValidationFailure("agent version does not belong to that agent role")
+    ensure_tenant_access(principal, payload.client_id)
+
+    record = AgentSession(
+        client_id=payload.client_id,
+        agent_role_id=payload.agent_role_id,
+        agent_version_id=payload.agent_version_id,
+        agent_instance_id=payload.agent_instance_id,
+        task_id=payload.task_id,
+        workflow_run_id=payload.workflow_run_id,
+        status="open",
+        turn_count=0,
+        opened_by=principal.user_id,
+    )
+    db.add(record)
+    db.flush()
+    audit.record(
+        db,
+        event_type="agent_session.opened",
+        entity_type="agent_session",
+        entity_id=record.id,
+        tenant_id=payload.client_id,
+        actor_user_id=principal.user_id,
+        summary="agent session opened",
+    )
+    return _out(record)
+
+
+@router.get("/agent-sessions", response_model=list[AgentSessionOut])
+def list_sessions(
+    client_id: uuid.UUID | None = Query(default=None),
+    agent_role_id: uuid.UUID | None = Query(default=None),
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("agent:read")),
+) -> list[AgentSessionOut]:
+    statement = select(AgentSession).order_by(AgentSession.created_at.desc())
+    if client_id is not None:
+        ensure_tenant_access(principal, client_id)
+        statement = statement.where(AgentSession.client_id == client_id)
+    if agent_role_id is not None:
+        statement = statement.where(AgentSession.agent_role_id == agent_role_id)
+    return [_out(row) for row in db.execute(statement).scalars()]
+
+
+@router.get("/agent-sessions/{session_id}", response_model=AgentSessionDetailOut)
+def get_session(
+    session_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("agent:read")),
+) -> AgentSessionDetailOut:
+    record = _get(db, principal, session_id)
+    turns = db.execute(
+        select(AgentSessionTurn)
+        .where(AgentSessionTurn.session_id == record.id)
+        .order_by(AgentSessionTurn.sequence)
+    ).scalars()
+    detail = AgentSessionDetailOut(**_out(record).model_dump(), turns=[_turn_out(t) for t in turns])
+    return detail
+
+
+@router.post("/agent-sessions/{session_id}/turns", response_model=AgentSessionTurnOut, status_code=201)
+def append_turn(
+    session_id: uuid.UUID,
+    payload: AgentSessionTurnCreate,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("agent:controlled_write")),
+) -> AgentSessionTurnOut:
+    # The row lock keeps two writers from claiming the same sequence number.
+    record = db.execute(
+        select(AgentSession).where(AgentSession.id == session_id).with_for_update()
+    ).scalar_one_or_none()
+    if record is None:
+        raise NotFound("agent session not found")
+    ensure_tenant_access(principal, record.client_id)
+    if record.status != "open":
+        raise Conflict("session is closed; a closed session takes no new turns")
+
+    highest = db.execute(
+        select(func.coalesce(func.max(AgentSessionTurn.sequence), 0)).where(
+            AgentSessionTurn.session_id == record.id
+        )
+    ).scalar_one()
+    turn = AgentSessionTurn(
+        session_id=record.id,
+        sequence=int(highest) + 1,
+        speaker=payload.speaker,
+        content=payload.content,
+    )
+    db.add(turn)
+    record.turn_count = int(highest) + 1
+    db.flush()
+    return _turn_out(turn)
+
+
+@router.post("/agent-sessions/{session_id}/close", response_model=AgentSessionOut)
+def close_session(
+    session_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("agent:controlled_write")),
+) -> AgentSessionOut:
+    record = _get(db, principal, session_id)
+    if record.status == "closed":
+        raise Conflict("session is already closed")
+    record.status = "closed"
+    record.closed_at = datetime.now(timezone.utc)
+    db.flush()
+    audit.record(
+        db,
+        event_type="agent_session.closed",
+        entity_type="agent_session",
+        entity_id=record.id,
+        tenant_id=record.client_id,
+        actor_user_id=principal.user_id,
+        summary="agent session closed",
+    )
+    return _out(record)

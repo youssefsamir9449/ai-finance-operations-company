@@ -37,9 +37,14 @@ matrix from the blueprint.
 ## Part 11 - agent runtime
 
 Built: configuration loader, context builder, runner, structured-output
-validation, trace reference, usage and cost records.
-**Not built:** agent sessions as a first-class record (Part 11.5) - a run exists,
-a resumable multi-turn session does not.
+validation, trace reference, usage and cost records, and agent sessions as a
+first-class record (Part 11.5): open, append a turn, read with turns in order,
+close, tenant-scoped by row level security, with the Part 11.5 exclusion list
+enforced by what the tables do not contain.
+**Not built:** a retention period and redaction rules for stored turn content -
+Part 11.6 asks for both without stating either, so they are open questions and
+nothing deletes or redacts a turn yet. A session is not yet resumed by the
+runtime: the record exists, the runner does not read it back.
 
 ## Part 12 - workflow engine
 
@@ -140,7 +145,9 @@ posting.
 
 ## The shortest list of what is genuinely missing
 
-1. Agent sessions (11.5) and real-time frontend updates (15.3).
+1. Real-time frontend updates (15.3). Agent sessions (11.5) are built as a
+   first-class record with no retention period or redaction rule set, which are
+   open questions.
 2. The actions and the unrecorded fields on F-03, F-04, F-06 and F-10 (see the
    table under Part 15).
 3. All four integration families: accounting, banking, email, n8n.
