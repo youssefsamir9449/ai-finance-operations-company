@@ -92,6 +92,41 @@ def _migrate_and_seed() -> None:
 
 _migrate_and_seed()
 
+# --- a skipped test has to be one we chose to skip ---------------------------
+# The suite has exactly one legitimate skip: the live model call, which cannot
+# run without an OPENAI_API_KEY in the process. Anything else that skips is a
+# test that silently stopped checking something, so the session fails instead of
+# reporting green.
+_SKIPPED: list[str] = []
+ALLOWED_SKIPS = tuple(
+    entry.strip()
+    for entry in os.environ.get("ACOS_ALLOWED_SKIPS", "tests/test_agent_runtime_live.py").split(",")
+    if entry.strip()
+)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):  # noqa: ARG001
+    outcome = yield
+    report = outcome.get_result()
+    if report.skipped:
+        _SKIPPED.append(item.nodeid)
+
+
+def pytest_sessionfinish(session, exitstatus):  # noqa: ARG001
+    unexpected = [
+        nodeid for nodeid in _SKIPPED if not any(nodeid.startswith(ok) for ok in ALLOWED_SKIPS)
+    ]
+    if unexpected:
+        print(
+            "\nunexpected skip(s): "
+            + ", ".join(unexpected)
+            + "\nOnly these may skip: "
+            + ", ".join(ALLOWED_SKIPS)
+            + "\nSet ACOS_ALLOWED_SKIPS to allow another deliberately skipped test."
+        )
+        session.exitstatus = 1
+
 
 class ApiResponse:
     """Test view of the TIS-001 Part 6.2 envelope.
