@@ -20,6 +20,7 @@ from app.core.exceptions import Conflict, NotFound, ValidationFailure
 from app.modules.audit import service as audit
 from app.modules.identity.provider import Principal
 from app.modules.sessions.models import AgentSession, AgentSessionTurn
+from app.modules.sessions.sanitize import sanitize
 from app.modules.sessions.schemas import (
     AgentSessionCreate,
     AgentSessionDetailOut,
@@ -170,15 +171,30 @@ def append_turn(
             AgentSessionTurn.session_id == record.id
         )
     ).scalar_one()
+    # Central write-time sanitization (founder decision 2026-12-09): nothing is
+    # stored in a transcript before it passes through here. An agent that skips
+    # this is not a policy problem to review later; there is no other door.
+    sanitized = sanitize(payload.content)
     turn = AgentSessionTurn(
         session_id=record.id,
         sequence=int(highest) + 1,
         speaker=payload.speaker,
-        content=payload.content,
+        content=sanitized.text,
     )
     db.add(turn)
     record.turn_count = int(highest) + 1
     db.flush()
+    if sanitized.changed:
+        audit.record(
+            db,
+            event_type="agent_session_turn.sanitized",
+            entity_type="agent_session_turn",
+            entity_id=turn.id,
+            tenant_id=record.client_id,
+            actor_user_id=principal.user_id,
+            summary="session turn content was redacted or truncated before storage",
+            payload={"findings": sanitized.findings, "truncated": sanitized.truncated},
+        )
     return _turn_out(turn)
 
 
