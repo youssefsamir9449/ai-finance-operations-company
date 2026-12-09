@@ -7,6 +7,6 @@ pydantic-settings==2.15.0
 psycopg2-binary==2.9.13
 PyJWT==2.15.1
 bcrypt==5.1.0
-python-multipart==0.0.20
+python-multipart==0.0.32
 jsonschema==4.26.0
 openai-agents==0.26.2
