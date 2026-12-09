@@ -190,6 +190,11 @@ export interface ClientRow {
   status: string;
   data_classification: string | null;
   reporting_currency: string | null;
+  country_code: string | null;
+  preferred_language: string | null;
+  timezone: string | null;
+  activated_at: string | null;
+  source_reference: string | null;
 }
 
 export interface ReportingRunRow {
@@ -361,4 +366,70 @@ export interface ContractRow {
   signed_date: string | null;
   start_date: string | null;
   end_date: string | null;
+}
+
+export interface DepartmentRow {
+  id: string;
+  organization_id: string;
+  department_code: string;
+  department_name: string;
+  description: string | null;
+  parent_department_id: string | null;
+  head_agent_role_id: string | null;
+  status: string;
+}
+
+export interface PositionRow {
+  id: string;
+  department_id: string;
+  code: string;
+  title: string;
+  is_department_head: boolean;
+  status: string;
+}
+
+export interface ReportingRelationshipRow {
+  id: string;
+  subordinate_role_id: string;
+  manager_role_id: string | null;
+  manager_label: string | null;
+  relationship_type: string;
+}
+
+export interface AgentVersionRow {
+  id: string;
+  agent_role_id: string;
+  version_number: number;
+  approval_status: string | null;
+  approved_at: string | null;
+}
+
+export interface AgentInstanceRow {
+  id: string;
+  agent_role_id: string;
+  agent_version_id: string | null;
+  tenant_id: string | null;
+  name: string;
+  status: string;
+}
+
+export interface WorkflowRow {
+  id: string;
+  workflow_code: string;
+  workflow_name: string;
+  owner_agent_role_id: string | null;
+  description: string | null;
+  status: string;
+}
+
+export interface WorkflowRunRow {
+  id: string;
+  workflow_version_id: string;
+  client_id: string | null;
+  engagement_id: string | null;
+  status: string;
+  started_at: string | null;
+  completed_at: string | null;
+  correlation_id: string;
+  failure_reason: string | null;
 }

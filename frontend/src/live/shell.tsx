@@ -16,6 +16,13 @@ import {
   TasksView,
 } from './views';
 import { DocumentsView, LedgerView, ReportsView } from './views-finance';
+import {
+  ClientsAdminView,
+  OrganizationView,
+  SystemHealthView,
+  WorkflowMonitorView,
+  WorkforceView,
+} from './views-foundation';
 
 type Tab =
   | 'overview'
@@ -28,6 +35,11 @@ type Tab =
   | 'exceptions'
   | 'budgets'
   | 'security'
+  | 'organization'
+  | 'workforce'
+  | 'clients'
+  | 'workflows'
+  | 'health'
   | 'blueprint';
 
 const TABS: { id: Tab; label: string; hint: string }[] = [
@@ -38,6 +50,11 @@ const TABS: { id: Tab; label: string; hint: string }[] = [
   { id: 'ledger', label: 'المعاملات والقيود', hint: '12' },
   { id: 'tasks', label: 'المهام', hint: 'F-05' },
   { id: 'agents', label: 'الوكلاء', hint: 'F-09' },
+  { id: 'organization', label: 'الهيكل', hint: 'F-02' },
+  { id: 'workforce', label: 'سجل الوكلاء', hint: 'F-03' },
+  { id: 'clients', label: 'العملاء', hint: 'F-04' },
+  { id: 'workflows', label: 'سير العمل', hint: 'F-06' },
+  { id: 'health', label: 'حالة النظام', hint: 'F-10' },
   { id: 'exceptions', label: 'الاستثناءات', hint: 'F-08' },
   { id: 'budgets', label: 'الميزانيات', hint: '16.3' },
   { id: 'security', label: 'الأمان', hint: '14.6' },
@@ -79,6 +96,7 @@ export function Shell() {
             <button
               key={item.id}
               type="button"
+              data-tab={item.id}
               className={`lv-nav-item${tab === item.id ? ' is-on' : ''}${
                 item.id === 'blueprint' ? ' lv-nav-ref' : ''
               }`}
@@ -111,6 +129,11 @@ export function Shell() {
         {tab === 'exceptions' && <ExceptionsView />}
         {tab === 'budgets' && <BudgetsView />}
         {tab === 'security' && <SecurityView />}
+        {tab === 'organization' && <OrganizationView />}
+        {tab === 'workforce' && <WorkforceView />}
+        {tab === 'clients' && <ClientsAdminView />}
+        {tab === 'workflows' && <WorkflowMonitorView />}
+        {tab === 'health' && <SystemHealthView />}
         {tab === 'blueprint' && (
           <div className="lv-view">
             <p className="lv-ref-banner" role="note">

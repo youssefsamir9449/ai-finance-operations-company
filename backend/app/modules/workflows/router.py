@@ -8,7 +8,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -230,6 +230,34 @@ def start_workflow_run(
         summary=f"workflow run for {definition.workflow_code} started",
     )
     return _run_out(db, run)
+
+
+@router.get("/workflow-runs", response_model=list[WorkflowRunOut])
+def list_workflow_runs(
+    workflow_definition_id: uuid.UUID | None = None,
+    status: RunStatus | None = None,
+    limit: int = Query(default=50, ge=1, le=200),
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("workflow:read")),
+) -> list[WorkflowRunOut]:
+    """Runs, newest first (TIS-001 Part 8.3 F-06 workflow monitor).
+
+    The monitor cannot show a run it cannot list, and until now only a single run
+    could be fetched by id. Scoped by tenant the same way every other read is.
+    """
+    statement = select(WorkflowRun).order_by(WorkflowRun.created_at.desc()).limit(limit)
+    tenant = effective_tenant_filter(principal)
+    if tenant is not None:
+        statement = statement.where(WorkflowRun.tenant_id == tenant)
+    if workflow_definition_id is not None:
+        versions = select(WorkflowVersion.id).where(
+            WorkflowVersion.workflow_definition_id == workflow_definition_id
+        )
+        statement = statement.where(WorkflowRun.workflow_version_id.in_(versions))
+    if status is not None:
+        statement = statement.where(WorkflowRun.status == status)
+    runs = list(db.execute(statement).scalars())
+    return [_run_out(db, run) for run in runs]
 
 
 @router.get("/workflow-runs/{run_id}", response_model=WorkflowRunOut)

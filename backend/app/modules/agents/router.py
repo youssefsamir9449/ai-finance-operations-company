@@ -269,6 +269,17 @@ def create_agent_version(
     """Register a new version. It starts as ``draft``: TIS-001 Part 4.3 B only
     allows an approved version to run in production."""
     _get_role(db, agent_id)
+    existing = db.execute(
+        select(AgentVersion).where(
+            AgentVersion.agent_role_id == agent_id,
+            AgentVersion.version_number == payload.version_number,
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        # A duplicate version number used to surface as a 500 from the unique
+        # constraint. The client asked for a state the registry already holds,
+        # so say that plainly.
+        raise Conflict(f"version {payload.version_number} already exists for this agent")
     version = AgentVersion(agent_role_id=agent_id, **payload.model_dump())
     db.add(version)
     db.flush()

@@ -113,3 +113,22 @@ def test_agent_versions(client, founder_headers):
     versions = client.get(f"/api/v1/agents/{agent_id}/versions", headers=founder_headers)
     assert versions.status_code == 200
     assert [version["version_number"] for version in versions.json()] == [1, 2]
+
+
+def test_duplicate_agent_version_is_a_conflict_not_a_crash(client, founder_headers):
+    """A version number the registry already holds is a 409.
+
+    It used to escape as a 500 from the unique constraint, which told the caller
+    nothing about what to do next.
+    """
+    roles = client.get("/api/v1/agents?q=EX-01", headers=founder_headers).json()
+    agent_id = roles[0]["id"]
+    duplicate = client.post(
+        f"/api/v1/agents/{agent_id}/versions",
+        json={"version_number": 1, "configuration": {"profile": "duplicate"}},
+        headers=founder_headers,
+    )
+    assert duplicate.status_code == 409, duplicate.text
+    versions = client.get(f"/api/v1/agents/{agent_id}/versions", headers=founder_headers).json()
+    assert [version["version_number"] for version in versions].count(1) == 1
+    assert all(version["configuration"] != {"profile": "duplicate"} for version in versions)

@@ -31,8 +31,15 @@ import type {
   ExceptionSummary,
   LoginResult,
   Principal,
+  AgentInstanceRow,
+  AgentVersionRow,
   ContractRow,
+  DepartmentRow,
+  PositionRow,
   ReconciliationRow,
+  ReportingRelationshipRow,
+  WorkflowRow,
+  WorkflowRunRow,
   SecurityControl,
   SupportRequestRow,
   SystemHealth,
@@ -311,6 +318,18 @@ export const api = {
     request<SupportRequestRow>(`/clients/${clientId}/support-requests`, { method: 'POST', body }),
   updateSupportRequest: (id: string, body: { status?: string; client_note?: string }) =>
     request<SupportRequestRow>(`/support-requests/${id}/update`, { method: 'POST', body }),
+
+  departments: (signal?: AbortSignal) => request<DepartmentRow[]>('/departments', { signal }),
+  positions: (signal?: AbortSignal) => request<PositionRow[]>('/positions', { signal }),
+  reportingRelationships: (signal?: AbortSignal) =>
+    request<ReportingRelationshipRow[]>('/reporting-relationships', { signal }),
+  agentVersions: (agentId: string, signal?: AbortSignal) =>
+    request<AgentVersionRow[]>(`/agents/${agentId}/versions`, { signal }),
+  agentInstances: (signal?: AbortSignal) =>
+    request<AgentInstanceRow[]>('/agent-instances', { signal }),
+  workflows: (signal?: AbortSignal) => request<WorkflowRow[]>('/workflows', { signal }),
+  workflowRuns: (status?: string, signal?: AbortSignal) =>
+    request<WorkflowRunRow[]>(`/workflow-runs${status ? `?status=${status}` : ''}`, { signal }),
 
   controls: (signal?: AbortSignal) => request<SecurityControl[]>('/security/controls', { signal }),
   engageControl: (code: string) =>

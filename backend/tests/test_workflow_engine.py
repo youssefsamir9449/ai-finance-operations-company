@@ -211,3 +211,48 @@ def test_duplicate_delivery_does_not_execute_twice(db):
     _commit(db)
     assert calls == ["A"]
     assert run.status is RunStatus.COMPLETED
+
+
+def test_workflow_runs_can_be_listed_for_the_monitor(
+    client, founder_headers, two_clients
+):
+    """TIS-001 F-06: the monitor lists runs, newest first, tenant-scoped."""
+    definition = client.post(
+        "/api/v1/workflows",
+        headers=founder_headers,
+        json={"workflow_code": f"WF-{uuid.uuid4().hex[:6]}", "workflow_name": "Month end",
+              "status": "draft"},
+    )
+    assert definition.status_code == 201, definition.text
+    definition_id = definition.json()["id"]
+    version = client.post(
+        f"/api/v1/workflows/{definition_id}/versions",
+        headers=founder_headers,
+        json={"definition": {"steps": [{"code": "A", "title": "Collect data",
+                                       "task_type": f"t{uuid.uuid4().hex[:8]}"}]}},
+    )
+    assert version.status_code == 201, version.text
+
+    activated = client.post(
+        f"/api/v1/workflows/{definition_id}/activate", headers=founder_headers
+    )
+    assert activated.status_code == 200, activated.text
+
+    created = client.post(
+        "/api/v1/workflow-runs",
+        headers=founder_headers,
+        json={"workflow_definition_id": definition_id, "client_id": two_clients["a"]},
+    )
+    assert created.status_code == 201, created.text
+
+    listed = client.get(
+        f"/api/v1/workflow-runs?workflow_definition_id={definition_id}", headers=founder_headers
+    )
+    assert listed.status_code == 200, listed.text
+    rows = listed.json()
+    assert [row["id"] for row in rows] == [created.json()["id"]]
+    assert rows[0]["status"] == created.json()["status"]
+
+    filtered = client.get("/api/v1/workflow-runs?status=cancelled", headers=founder_headers)
+    assert filtered.status_code == 200, filtered.text
+    assert filtered.json() == []
