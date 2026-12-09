@@ -121,9 +121,18 @@ larger than the fixture.
 
 ## Part 19 - deployment
 
-**Not built:** a CI pipeline (no workflow file in the repository), container
-images, and any environment beyond local development. `docs/deployment-config.md`
-describes the intended shape only.
+Built: a CI pipeline (`.github/workflows/ci.yml`) that runs the backend suite,
+the frontend typecheck and build, the migration chain from an empty database
+against a stock postgres:16 service through seed and the row-level-security
+check, a credential-shape scan, and a docker build of the API image. It fails
+when a test skips for a reason nobody chose. Green run on main:
+https://github.com/youssefsamir9449/ai-finance-operations-company/actions/runs/48314730388
+
+**Not built:** any environment beyond local development, a registry push, a
+frontend image (the API serves the built bundle today), and a run of
+`docker-compose.yml` itself: it pins `postgres:19`, which this sandbox does not
+have, so the compose stack has never been started and nothing here is evidence
+that it works. `docs/deployment-config.md` describes the intended shape only.
 
 ## Part 21 - MVP acceptance criteria
 
