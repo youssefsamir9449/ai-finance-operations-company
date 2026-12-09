@@ -25,6 +25,8 @@ class RunRequest(BaseModel):
     agent_role_id: uuid.UUID
     version_id: uuid.UUID | None = None
     instructions: str | None = Field(default=None, max_length=2000)
+    # Resume a conversation: the run reads this session's recent turns first.
+    session_id: uuid.UUID | None = None
 
 
 class RunOut(BaseModel):
@@ -43,6 +45,7 @@ class AgentRunOut(BaseModel):
     id: uuid.UUID
     agent_version_id: uuid.UUID
     task_id: uuid.UUID
+    session_id: uuid.UUID | None = None
     client_id: uuid.UUID | None
     model_name: str
     execution_status: str
@@ -77,6 +80,7 @@ def run_task(
             agent_role_id=payload.agent_role_id,
             version_id=payload.version_id,
             instructions=payload.instructions,
+            session_id=payload.session_id,
         )
     except (MissingApiKey, ModelCallFailed) as error:
         raise Unavailable(str(error)) from error

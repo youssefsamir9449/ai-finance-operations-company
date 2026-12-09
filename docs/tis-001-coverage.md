@@ -41,10 +41,15 @@ validation, trace reference, usage and cost records, and agent sessions as a
 first-class record (Part 11.5): open, append a turn, read with turns in order,
 close, tenant-scoped by row level security, with the Part 11.5 exclusion list
 enforced by what the tables do not contain.
+Resumption is built: a run takes an optional session, refuses one that is closed
+or belongs to another agent role or client, reads that session's most recent
+turns in order up to the session's own `context_turn_limit`, and puts them in
+front of the task. A truncated read says so in the prompt, and the run records
+how many turns it used out of how many the session holds.
+
 **Not built:** a retention period and redaction rules for stored turn content -
 Part 11.6 asks for both without stating either, so they are open questions and
-nothing deletes or redacts a turn yet. A session is not yet resumed by the
-runtime: the record exists, the runner does not read it back.
+nothing deletes or redacts a turn yet.
 
 ## Part 12 - workflow engine
 

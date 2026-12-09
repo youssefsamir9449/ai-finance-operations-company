@@ -101,6 +101,8 @@ class ToolContext:
     db: Session
     configuration: AgentConfiguration
     task_id: uuid.UUID | None = None
+    # The conversation the run belongs to, when it belongs to one (Part 11.5).
+    session_id: uuid.UUID | None = None
     client_id: uuid.UUID | None = None
     engagement_id: uuid.UUID | None = None
 

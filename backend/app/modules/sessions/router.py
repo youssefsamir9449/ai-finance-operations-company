@@ -62,6 +62,7 @@ def _out(record: AgentSession) -> AgentSessionOut:
         workflow_run_id=record.workflow_run_id,
         status=record.status,
         turn_count=record.turn_count,
+        context_turn_limit=record.context_turn_limit,
         opened_by=record.opened_by,
         opened_at=record.opened_at,
         closed_at=record.closed_at,
@@ -98,6 +99,7 @@ def open_session(
         workflow_run_id=payload.workflow_run_id,
         status="open",
         turn_count=0,
+        context_turn_limit=payload.context_turn_limit,
         opened_by=principal.user_id,
     )
     db.add(record)

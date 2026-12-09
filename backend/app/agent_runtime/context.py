@@ -8,9 +8,10 @@ from __future__ import annotations
 import uuid
 from dataclasses import asdict, dataclass, field
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.modules.sessions.models import AgentSession, AgentSessionTurn
 from app.modules.tasks.models import Task
 
 
@@ -28,6 +29,12 @@ class TaskContext:
     exceptions: list[dict] = field(default_factory=list)
     policies: list[str] = field(default_factory=list)
     instructions: str | None = None
+    # The session's earlier turns, oldest first, already cut to the session's
+    # own limit. ``conversation_total`` is how many turns the session holds, so a
+    # truncated read says so instead of looking like the whole conversation.
+    conversation: list[dict] = field(default_factory=list)
+    conversation_total: int = 0
+    conversation_limit: int = 0
 
     def as_prompt(self) -> str:
         lines = [
@@ -48,6 +55,17 @@ class TaskContext:
             lines.append("Policies: " + "; ".join(self.policies))
         if self.exceptions:
             lines.append(f"Open exceptions: {len(self.exceptions)}")
+        if self.conversation:
+            shown = len(self.conversation)
+            if self.conversation_total > shown:
+                lines.append(
+                    f"Conversation so far (last {shown} of {self.conversation_total} turns; "
+                    f"the session keeps {self.conversation_limit} in context):"
+                )
+            else:
+                lines.append("Conversation so far:")
+            for turn in self.conversation:
+                lines.append(f"  {turn['speaker']}: {turn['content']}")
         if self.instructions:
             lines.append(self.instructions)
         return "\n".join(lines)
@@ -56,7 +74,40 @@ class TaskContext:
         return asdict(self)
 
 
-def build_context(db: Session, task_id: uuid.UUID, *, instructions: str | None = None) -> TaskContext:
+def load_session_turns(db: Session, session: AgentSession) -> tuple[list[dict], int]:
+    """The turns a run may read, oldest first, cut to the session's own limit.
+
+    The limit lives on the session, so what the runtime was allowed to read is a
+    fact on the record. Nothing is deleted: a turn outside the window is still
+    stored, it is simply not carried into this run.
+    """
+    total = db.execute(
+        select(func.count()).select_from(AgentSessionTurn).where(
+            AgentSessionTurn.session_id == session.id
+        )
+    ).scalar_one()
+    if session.context_turn_limit <= 0 or total == 0:
+        return [], int(total)
+    rows = db.execute(
+        select(AgentSessionTurn)
+        .where(AgentSessionTurn.session_id == session.id)
+        .order_by(AgentSessionTurn.sequence.desc())
+        .limit(session.context_turn_limit)
+    ).scalars()
+    ordered = list(reversed(list(rows)))
+    return (
+        [{"sequence": turn.sequence, "speaker": turn.speaker, "content": turn.content} for turn in ordered],
+        int(total),
+    )
+
+
+def build_context(
+    db: Session,
+    task_id: uuid.UUID,
+    *,
+    instructions: str | None = None,
+    session: AgentSession | None = None,
+) -> TaskContext:
     task = db.get(Task, task_id)
     if task is None:
         from app.core.exceptions import NotFound
@@ -64,6 +115,12 @@ def build_context(db: Session, task_id: uuid.UUID, *, instructions: str | None =
         raise NotFound("task not found")
 
     required = (task.task_type or "").split(":")[0]
+    conversation: list[dict] = []
+    conversation_total = 0
+    conversation_limit = 0
+    if session is not None:
+        conversation, conversation_total = load_session_turns(db, session)
+        conversation_limit = session.context_turn_limit
     return TaskContext(
         task_id=str(task.id),
         task_code=task.task_code,
@@ -74,4 +131,7 @@ def build_context(db: Session, task_id: uuid.UUID, *, instructions: str | None =
         workflow_step=task.scope_type,
         required_outputs=[required] if required else [],
         instructions=instructions,
+        conversation=conversation,
+        conversation_total=conversation_total,
+        conversation_limit=conversation_limit,
     )

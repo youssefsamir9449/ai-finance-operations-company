@@ -15,6 +15,9 @@ class AgentSessionCreate(BaseModel):
     agent_instance_id: uuid.UUID | None = None
     task_id: uuid.UUID | None = None
     workflow_run_id: uuid.UUID | None = None
+    # How many recent turns a run reads back. The default is 20; the value is
+    # stored on the session and shown with it.
+    context_turn_limit: int = Field(default=20, ge=0, le=200)
 
 
 class AgentSessionTurnCreate(BaseModel):
@@ -38,6 +41,7 @@ class AgentSessionOut(TimestampedOut):
     workflow_run_id: uuid.UUID | None
     status: str
     turn_count: int
+    context_turn_limit: int
     opened_by: uuid.UUID | None
     opened_at: object
     closed_at: object | None

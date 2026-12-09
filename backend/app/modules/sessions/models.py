@@ -23,6 +23,7 @@ class AgentSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __table_args__ = (
         CheckConstraint("status IN ('open', 'closed')", name="ck_agent_session_status"),
         CheckConstraint("turn_count >= 0", name="ck_agent_session_turn_count"),
+        CheckConstraint("context_turn_limit >= 0", name="ck_agent_session_context_turn_limit"),
         CheckConstraint(
             "(status = 'open' AND closed_at IS NULL) OR (status = 'closed' AND closed_at IS NOT NULL)",
             name="ck_agent_session_closed_at",
@@ -45,6 +46,9 @@ class AgentSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     task_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
     workflow_run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="open")
+    # How many of the most recent turns a run reads back. Visible on the record
+    # so the cap is a stated fact rather than a number hidden in the runner.
+    context_turn_limit: Mapped[int] = mapped_column(Integer, nullable=False, default=20)
     turn_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     opened_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     opened_at: Mapped[object] = mapped_column(

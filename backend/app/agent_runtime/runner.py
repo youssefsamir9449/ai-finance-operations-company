@@ -33,6 +33,7 @@ from app.core.config import settings
 from app.core.exceptions import DomainError
 from app.modules.audit import service as audit
 from app.modules.agents.models import AgentInstance, AgentStatus
+from app.modules.sessions.models import AgentSession
 from app.modules.tasks.models import Task
 from app.security_engine import kill_switch
 
@@ -89,6 +90,7 @@ def run_task(
     instructions: str | None = None,
     version_id: uuid.UUID | None = None,
     critical: bool = False,
+    session_id: uuid.UUID | None = None,
 ) -> RunResult:
     kill_switch.assert_clear(db, kill_switch.Control.AGENT_RUNTIME_PAUSED)
     configuration = load_configuration(db, agent_role_id, version_id=version_id)
@@ -108,7 +110,23 @@ def run_task(
         from app.core.exceptions import NotFound
 
         raise NotFound("task not found")
-    context: TaskContext = build_context(db, task_id, instructions=instructions)
+    # A run belongs to a conversation only when one is named, and only if that
+    # conversation is still open and belongs to this agent and this client.
+    session: AgentSession | None = None
+    if session_id is not None:
+        from app.core.exceptions import Conflict, NotFound, ValidationFailure
+
+        session = db.get(AgentSession, session_id)
+        if session is None:
+            raise NotFound("agent session not found")
+        if session.agent_role_id != configuration.role.id:
+            raise ValidationFailure("session belongs to a different agent role")
+        if session.client_id != task.client_id:
+            raise ValidationFailure("session belongs to a different client")
+        if session.status != "open":
+            raise Conflict("session is closed; a closed session is not resumed")
+
+    context: TaskContext = build_context(db, task_id, instructions=instructions, session=session)
 
     model_client = client or client_from_environment(configuration.model_name)
 
@@ -117,6 +135,7 @@ def run_task(
         agent_version_id=configuration.version.id,
         agent_role_id=configuration.role.id,
         task_id=task_id,
+        session_id=session.id if session is not None else None,
         client_id=task.client_id,
         model_name=model_client.model_name,
         execution_status="running",
@@ -127,6 +146,9 @@ def run_task(
             "budget_state": budget_state.state,
             "budget_warnings": budget_state.reasons,
             "budget_codes": budget_state.codes,
+            "conversation_turns_used": len(context.conversation),
+            "conversation_turns_total": context.conversation_total,
+            "conversation_turn_limit": context.conversation_limit,
         },
     )
     db.add(run)
@@ -150,6 +172,7 @@ def run_task(
         db=db,
         configuration=configuration,
         task_id=task_id,
+        session_id=session.id if session is not None else None,
         client_id=task.client_id,
         engagement_id=task.engagement_id,
     )

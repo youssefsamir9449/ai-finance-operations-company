@@ -222,3 +222,25 @@ Two things this record does not have, because no document sets them: a retention
 period (Part 11.6 asks for "appropriate retention policies" without stating one)
 and redaction rules for stored turn content. Both are open questions for the
 founder, and until they are answered nothing deletes or redacts a turn.
+
+## Migration 0029: a run belongs to a session, and a session states its cap
+
+Two code-only columns, both because Part 11.5 lets a session hold multi-turn
+context while naming no structure for it:
+
+- `ops.agent_runs.session_id`, nullable, foreign key to `core.agent_sessions`.
+  A run belongs to a conversation only when one is named; most runs belong to
+  none.
+- `core.agent_sessions.context_turn_limit`, integer NOT NULL default 20, CHECK
+  `>= 0`. It is how many of the session's most recent turns a run reads back.
+
+The cap is a column rather than a constant so the bound is visible on the record:
+a reader can see what the runtime was allowed to read instead of trusting a
+number in code, and the run's `input_summary` records how many turns were used,
+how many the session held and what the limit was. A turn outside the window is
+not deleted; it is simply not carried into that run, and a truncated read says so
+in the prompt ("last 3 of 7 turns") rather than looking like the whole
+conversation.
+
+Retention and redaction are still unset (see the 0028 entry). Resumption reads
+turns; it deletes and rewrites nothing.

@@ -20,6 +20,8 @@ class AgentRun(Base, UUIDPrimaryKeyMixin):
     agent_version_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True)
     agent_role_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True)
     task_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True)
+    # The conversation this run belongs to, when it belongs to one (Part 11.5).
+    session_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
     client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
     model_name: Mapped[str] = mapped_column(String(100))
     execution_status: Mapped[str] = mapped_column(String(30))
