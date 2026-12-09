@@ -4,12 +4,14 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Arabic (RTL) operations dashboard for an AI-native finance outsourcing company: organization blueprint, tasks, approvals, office map and the commercial layer (packages, pricing calculator, client profitability, founder KPIs).",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc -p file-status --noEmit"
   },
   "dependencies": {
     "react": "18.3.1",

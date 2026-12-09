@@ -22,7 +22,6 @@ export type Approval = {
   conflict: boolean; note?: string;
 };
 export type MemoryNote = { id: string; role: string; note: string; date: string };
-export type Kpi = { id: string; ar: string; value: string; delta: string; sub: string };
 export type DeptRow = { div: string; kpi: string; value: string; tasks: number; cost: number; dev: string; report: string };
 export type Escalation = { id: string; kind: string; count: number; note: string };
 export type FeedItem = { time: string; text: string; role: string };
@@ -1675,51 +1674,6 @@ export const MEMORY: MemoryNote[] = [
   "role": "TA-02",
   "note": "كل وكيل جديد بيبدأ بصلاحيات قراءة بس، والكتابة بتتفتح بعد أسبوع اختبار.",
   "date": "4 ديسمبر"
- }
-];
-
-export const KPIS: Kpi[] = [
- {
-  "id": "clients",
-  "ar": "عملاء نشطين",
-  "value": "4",
-  "delta": "+1",
-  "sub": "منهم 2 في مرحلة تجريبية"
- },
- {
-  "id": "mrr",
-  "ar": "إيراد شهري متكرر",
-  "value": "$14,800",
-  "delta": "+$3,900",
-  "sub": "عقود شهرية متجددة"
- },
- {
-  "id": "contracts",
-  "ar": "عقود جديدة",
-  "value": "2",
-  "delta": "+2",
-  "sub": "هذا الشهر"
- },
- {
-  "id": "cash",
-  "ar": "المركز النقدي",
-  "value": "$46,200",
-  "delta": "−$4,100",
-  "sub": "بعد التزامات الموردين"
- },
- {
-  "id": "cost",
-  "ar": "تكاليف التشغيل",
-  "value": "$6,900",
-  "delta": "+$620",
-  "sub": "منها $21.60 تكلفة وكلاء"
- },
- {
-  "id": "margin",
-  "ar": "هامش الربح",
-  "value": "58%",
-  "delta": "−2%",
-  "sub": "ربح إجمالي $7,900"
  }
 ];
 

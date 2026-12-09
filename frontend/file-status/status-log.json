@@ -1,0 +1,38 @@
+{
+  "what": "Records the page cannot derive from a test run. Counts are computed from these rows by backend/scripts/build_status.py; nothing here is a count.",
+  "defects": [
+    {
+      "id": "DEF-01",
+      "ar": "task_code كان بيتولّد بعدّ الصفوف ومفيش قيد فريد عليه",
+      "fixed_by": "0035",
+      "date": "2026-12-09",
+      "short": "task_code"
+    },
+    {
+      "id": "DEF-02",
+      "ar": "ستة جداول موجودة في قاعدة البيانات ومش في موديلات Alembic",
+      "fixed_by": "0036",
+      "date": "2026-12-09",
+      "short": "الميتاداتا"
+    },
+    {
+      "id": "DEF-03",
+      "ar": "client_id بدون RLS في ops.task_dependencies وknowledge.knowledge_versions",
+      "fixed_by": "0037",
+      "date": "2026-12-09",
+      "short": "تغطية RLS"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "BLK-01",
+      "ar": "مفتاح OpenAI غايب من الـvault، فمكالمة الموديل الحقيقية ما اشتغلتش ولا مرة",
+      "short": "مفتاح OpenAI"
+    },
+    {
+      "id": "BLK-02",
+      "ar": "PostgreSQL 19 مش متوفر ومش متصرّح بتجهيزه، فالتحقق على 19 لسه مفتوح",
+      "short": "PostgreSQL 19"
+    }
+  ]
+}

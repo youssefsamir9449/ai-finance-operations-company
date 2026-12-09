@@ -33,7 +33,13 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: pytest
         working-directory: backend
-        run: python -m pytest -q
+        run: python -m pytest -q --junitxml=/tmp/junit.xml
+      # The published board's figures are generated from the run above, never
+      # typed. This fails when a merge moves the suite count or the migration
+      # head without moving frontend/file-status/src/status.generated.json.
+      - name: published status figures match this run
+        working-directory: backend
+        run: python scripts/build_status.py --junit /tmp/junit.xml --check
 
   frontend:
     name: frontend typecheck and build
