@@ -167,6 +167,7 @@ def start_run(
             task_type=spec.get("task_type", "generic"),
             title=spec.get("title") or code,
             description=spec.get("description"),
+            scope_type="client" if client_id is not None else "organization",
             priority=Priority(spec.get("priority", "P3")),
             status=TaskStatus.PENDING,
             supervising_agent_role_id=spec.get("supervising_agent_role_id"),

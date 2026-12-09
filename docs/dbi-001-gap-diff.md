@@ -1,10 +1,10 @@
 # DBI-001 gap diff (column level)
 
 Source: DBI-001 Database Implementation Blueprint v1.0.
-Current side: `main` after the schema move, the missing tables, the missing columns and the
-two field-list tables.
+Current side: `main` after the schema move, the missing tables and columns, the two field-list
+tables, ops.agent_runs and the Part 16 CHECK constraints.
 
-- conforming: 21
+- conforming: 22
 - present, columns differ: 29
 - missing table: 0
 
@@ -74,3 +74,4 @@ Extra columns the document does not name are deliberate and listed with their re
 - monitoring.usage_records
 - monitoring.cost_records
 - monitoring.system_health_events
+- ops.agent_runs

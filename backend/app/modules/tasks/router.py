@@ -94,6 +94,7 @@ def create_task(
         client_id=payload.client_id,
         engagement_id=payload.engagement_id,
         task_code=_next_task_code(db),
+        scope_type="client" if payload.client_id is not None else "organization",
         task_type=payload.task_type,
         title=payload.title,
         description=payload.description,
