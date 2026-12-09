@@ -1047,6 +1047,8 @@ body {
 
 .hq-envoy.is-walking .hq-leg-b {
   animation: hq-step 0.62s ease-in-out infinite reverse;
+  /* نصف دورة تأخير: الرجلين تتبادلان بدل ما تتأرجحا مع بعض */
+  animation-delay: -0.31s;
 }
 
 .hq-envoy.is-walking .hq-envoy-body {
