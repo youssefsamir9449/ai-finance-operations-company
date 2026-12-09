@@ -61,7 +61,13 @@ export function App() {
           </button>
         </div>
       </div>
-      {view === 'app' ? <LiveApp /> : <StatusBoard />}
+      {view === 'app' ? (
+        <div className="fs-app">
+          <LiveApp />
+        </div>
+      ) : (
+        <StatusBoard />
+      )}
     </div>
   );
 }
