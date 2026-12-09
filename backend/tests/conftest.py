@@ -61,6 +61,8 @@ os.environ.update(
     BOOTSTRAP_FOUNDER_PASSWORD="test-founder-password",
     BOOTSTRAP_FOUNDER_NAME="Test Founder",
     ACCESS_TOKEN_TTL_MINUTES="30",
+    # Document content is written under a scratch directory in tests.
+    DOCUMENT_STORAGE_PATH=tempfile.mkdtemp(prefix="acos-test-docs-"),
     # The pinned major is 19; this sandbox only has 16, and the override is
     # allowed in development and test only.
     ALLOW_POSTGRES_VERSION_MISMATCH="true",

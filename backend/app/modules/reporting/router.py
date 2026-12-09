@@ -1,0 +1,371 @@
+"""Reporting API: review and delivery states, and verifiable posting confirmations.
+
+TIS-001 Part 21 F asks that "reports have review and delivery states" and that
+"posting confirmations are verifiable". This module is that claim in code.
+
+No document states the vocabulary of those states, so the values below are this
+project's convention and are stored exactly as the caller sends them:
+
+* review (``finance.reporting_runs.validation_status``): ``pending_review`` when
+  created, then ``validated`` or ``rejected``;
+* delivery (``release_status``): ``draft`` when created, then ``released`` or
+  ``withheld``.
+
+One ordering rule is enforced because the two states only mean something
+together: a report cannot be released until it has been validated, and the
+release itself is a controlled action that needs an approved approval request.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import uuid
+from datetime import date, datetime, timezone
+from decimal import Decimal
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.deps import ensure_tenant_access, require
+from app.core.exceptions import ApprovalRequired, Conflict, NotFound, RuleViolation
+from app.modules.approvals.models import ApprovalRequest, ApprovalStatus
+from app.modules.audit import service as audit
+from app.modules.finance.models import JournalDraft, JournalDraftLine, ReportingRun
+from app.modules.identity.provider import Principal
+
+router = APIRouter(tags=["reporting"])
+
+PENDING_REVIEW = "pending_review"
+VALIDATED = "validated"
+REJECTED = "rejected"
+DRAFT = "draft"
+RELEASED = "released"
+
+
+class ReportingRunCreate(BaseModel):
+    report_type: str = Field(min_length=1, max_length=100)
+    reporting_period: date | None = None
+    reporting_currency: str | None = Field(default=None, min_length=3, max_length=3)
+    entity_id: uuid.UUID | None = None
+    source_closing_period_id: uuid.UUID | None = None
+    calculation_data: dict | None = None
+
+
+class ReportingRunOut(BaseModel):
+    id: uuid.UUID
+    client_id: uuid.UUID | None
+    entity_id: uuid.UUID | None
+    reporting_period: date | None
+    report_type: str | None
+    reporting_currency: str | None
+    validation_status: str | None
+    release_status: str | None
+    document_id: uuid.UUID | None
+    created_at: datetime | None
+    released_at: datetime | None
+
+    model_config = {"from_attributes": True}
+
+
+class ValidationUpdate(BaseModel):
+    status: str = Field(pattern="^(validated|rejected)$")
+    reason: str | None = Field(default=None, max_length=1000)
+
+
+class ReleaseRequest(BaseModel):
+    approval_request_id: uuid.UUID
+    document_id: uuid.UUID | None = None
+
+
+def _approved_request(
+    db: Session,
+    request_id: uuid.UUID,
+    *,
+    target_type: str,
+    target_id: uuid.UUID,
+    action: str,
+) -> ApprovalRequest:
+    """The approved request that authorizes one controlled action.
+
+    An approval only authorizes the exact target it names, and an expired one
+    authorizes nothing, so both are checked here rather than trusted.
+    """
+    request = db.get(ApprovalRequest, request_id)
+    if request is None:
+        raise NotFound("approval request not found")
+    if request.status is not ApprovalStatus.APPROVED:
+        raise ApprovalRequired(
+            f"the approval request is {request.status.value}; {action} cannot proceed without an approved one",
+            details={"status": request.status.value},
+        )
+    if request.expires_at is not None and request.expires_at <= datetime.now(timezone.utc):
+        raise ApprovalRequired(
+            f"the approval request has expired; {action} needs a current approval",
+            details={"expires_at": request.expires_at.isoformat()},
+        )
+    if request.target_type != target_type or request.target_id != str(target_id):
+        raise RuleViolation(
+            f"the approval request does not cover this {target_type.replace('_', ' ')}",
+            details={"approved_target": f"{request.target_type}:{request.target_id}"},
+        )
+    return request
+
+
+def _client(db: Session, client_id: uuid.UUID, principal: Principal) -> None:
+    ensure_tenant_access(principal, client_id)
+
+
+def _run(db: Session, run_id: uuid.UUID, principal: Principal) -> ReportingRun:
+    run = db.get(ReportingRun, run_id)
+    if run is None:
+        raise NotFound("reporting run not found")
+    if run.client_id is not None:
+        ensure_tenant_access(principal, run.client_id)
+    return run
+
+
+@router.get("/clients/{client_id}/reporting-runs", response_model=list[ReportingRunOut])
+def list_reporting_runs(
+    client_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:read")),
+) -> list[ReportingRun]:
+    _client(db, client_id, principal)
+    return list(
+        db.execute(
+            select(ReportingRun)
+            .where(ReportingRun.client_id == client_id)
+            .order_by(ReportingRun.created_at)
+        ).scalars()
+    )
+
+
+@router.post("/clients/{client_id}/reporting-runs", response_model=ReportingRunOut, status_code=201)
+def create_reporting_run(
+    client_id: uuid.UUID,
+    payload: ReportingRunCreate,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:prepare")),
+) -> ReportingRun:
+    _client(db, client_id, principal)
+    run = ReportingRun(
+        client_id=client_id,
+        entity_id=payload.entity_id,
+        reporting_period=payload.reporting_period,
+        report_type=payload.report_type,
+        reporting_currency=payload.reporting_currency,
+        source_closing_period_id=payload.source_closing_period_id,
+        calculation_data=payload.calculation_data,
+        validation_status=PENDING_REVIEW,
+        release_status=DRAFT,
+        created_at=datetime.now(timezone.utc),
+    )
+    db.add(run)
+    db.flush()
+    audit.record(
+        db,
+        event_type="reporting_run.created",
+        entity_type="reporting_run",
+        entity_id=run.id,
+        tenant_id=client_id,
+        actor_user_id=principal.user_id,
+        summary=f"reporting run {payload.report_type} created",
+    )
+    return run
+
+
+@router.get("/reporting-runs/{run_id}", response_model=ReportingRunOut)
+def get_reporting_run(
+    run_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:read")),
+) -> ReportingRun:
+    return _run(db, run_id, principal)
+
+
+@router.post("/reporting-runs/{run_id}/validate", response_model=ReportingRunOut)
+def validate_reporting_run(
+    run_id: uuid.UUID,
+    payload: ValidationUpdate,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:controlled_write")),
+) -> ReportingRun:
+    run = _run(db, run_id, principal)
+    if run.release_status == RELEASED:
+        raise Conflict("a released report cannot be re-reviewed")
+    run.validation_status = payload.status
+    audit.record(
+        db,
+        event_type=f"reporting_run.{payload.status}",
+        entity_type="reporting_run",
+        entity_id=run.id,
+        tenant_id=run.client_id,
+        actor_user_id=principal.user_id,
+        summary=f"reporting run {payload.status}",
+        payload={"reason": payload.reason},
+    )
+    db.flush()
+    return run
+
+
+@router.post("/reporting-runs/{run_id}/release", response_model=ReportingRunOut)
+def release_reporting_run(
+    run_id: uuid.UUID,
+    payload: ReleaseRequest,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:controlled_write")),
+) -> ReportingRun:
+    """Release a validated report to its client, behind an approved request."""
+    run = _run(db, run_id, principal)
+    if run.validation_status != VALIDATED:
+        raise RuleViolation(
+            "the report has not been validated; a report cannot be released before review",
+            details={"validation_status": run.validation_status},
+        )
+    request = _approved_request(
+        db,
+        payload.approval_request_id,
+        target_type="reporting_run",
+        target_id=run.id,
+        action="a release",
+    )
+
+    run.release_status = RELEASED
+    run.released_at = datetime.now(timezone.utc)
+    if payload.document_id is not None:
+        run.document_id = payload.document_id
+    audit.record(
+        db,
+        event_type="reporting_run.released",
+        entity_type="reporting_run",
+        entity_id=run.id,
+        tenant_id=run.client_id,
+        actor_user_id=principal.user_id,
+        summary=f"reporting run released: {run.report_type}",
+        payload={"approval_request_id": str(request.id)},
+    )
+    db.flush()
+    return run
+
+
+# ---------------------------------------------------------------------------
+# Posting confirmation (TIS-001 Part 21 F: "Posting confirmations are
+# verifiable"). The confirmation is a hash over the journal draft and its lines
+# as stored, so a caller can keep the value and re-check it later: the same
+# draft always produces the same hash, and any change to the draft changes it.
+# ---------------------------------------------------------------------------
+
+
+class PostingConfirmationOut(BaseModel):
+    journal_draft_id: uuid.UUID
+    posted: bool
+    external_posting_id: str | None
+    journal_status: str | None
+    confirmation_hash: str
+    verified_at: datetime
+
+
+class PostingRecord(BaseModel):
+    external_posting_id: str = Field(min_length=1, max_length=200)
+    approval_request_id: uuid.UUID
+
+
+def _confirmation_hash(draft: JournalDraft, lines: list[JournalDraftLine]) -> str:
+    payload = {
+        "journal_draft_id": str(draft.id),
+        "client_id": str(draft.client_id),
+        "journal_reference": draft.journal_reference,
+        "journal_date": draft.journal_date.isoformat() if draft.journal_date else None,
+        "currency": draft.currency,
+        "total_debits": str(draft.total_debits),
+        "total_credits": str(draft.total_credits),
+        "lines": [
+            {
+                "line_number": line.line_number,
+                "account_code": line.account_code,
+                "debit": str(line.debit_amount),
+                "credit": str(line.credit_amount),
+            }
+            for line in sorted(lines, key=lambda line: (line.line_number or 0, str(line.id)))
+        ],
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _draft(db: Session, draft_id: uuid.UUID, principal: Principal) -> JournalDraft:
+    draft = db.get(JournalDraft, draft_id)
+    if draft is None:
+        raise NotFound("journal draft not found")
+    if draft.client_id is not None:
+        ensure_tenant_access(principal, draft.client_id)
+    return draft
+
+
+@router.get("/journal-drafts/{draft_id}/posting-confirmation", response_model=PostingConfirmationOut)
+def posting_confirmation(
+    draft_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:read")),
+) -> PostingConfirmationOut:
+    draft = _draft(db, draft_id, principal)
+    lines = list(
+        db.execute(select(JournalDraftLine).where(JournalDraftLine.journal_draft_id == draft.id)).scalars()
+    )
+    return PostingConfirmationOut(
+        journal_draft_id=draft.id,
+        posted=draft.external_posting_id is not None,
+        external_posting_id=draft.external_posting_id,
+        journal_status=draft.journal_status,
+        confirmation_hash=_confirmation_hash(draft, lines),
+        verified_at=datetime.now(timezone.utc),
+    )
+
+
+@router.post("/journal-drafts/{draft_id}/posting-confirmation", response_model=PostingConfirmationOut)
+def record_posting_confirmation(
+    draft_id: uuid.UUID,
+    payload: PostingRecord,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:controlled_write")),
+) -> PostingConfirmationOut:
+    """Record the external posting reference. Posting is restricted: an approved
+    approval request for this exact draft is required."""
+    draft = _draft(db, draft_id, principal)
+    request = _approved_request(
+        db,
+        payload.approval_request_id,
+        target_type="journal_draft",
+        target_id=draft.id,
+        action="a posting confirmation",
+    )
+    if draft.external_posting_id is not None and draft.external_posting_id != payload.external_posting_id:
+        raise Conflict("this draft already carries a different posting reference")
+
+    draft.external_posting_id = payload.external_posting_id
+    draft.journal_status = "posted"
+    audit.record(
+        db,
+        event_type="journal_draft.posted",
+        entity_type="journal_draft",
+        entity_id=draft.id,
+        tenant_id=draft.client_id,
+        actor_user_id=principal.user_id,
+        summary=f"posting recorded: {payload.external_posting_id}",
+        payload={"approval_request_id": str(request.id)},
+    )
+    db.flush()
+    lines = list(
+        db.execute(select(JournalDraftLine).where(JournalDraftLine.journal_draft_id == draft.id)).scalars()
+    )
+    return PostingConfirmationOut(
+        journal_draft_id=draft.id,
+        posted=True,
+        external_posting_id=draft.external_posting_id,
+        journal_status=draft.journal_status,
+        confirmation_hash=_confirmation_hash(draft, lines),
+        verified_at=datetime.now(timezone.utc),
+    )

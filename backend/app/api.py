@@ -13,6 +13,7 @@ from app.modules.finance import router as finance
 from app.modules.identity import router as auth
 from app.modules.organization import router as organization
 from app.modules.permissions import router as permissions
+from app.modules.reporting import router as reporting
 from app.modules.security import router as security
 from app.modules.tasks import router as tasks
 from app.modules.tasks import run_router
@@ -34,6 +35,7 @@ for _module in (
     workflows,
     documents,
     finance,
+    reporting,
     exceptions,
     dashboard,
     run_router,

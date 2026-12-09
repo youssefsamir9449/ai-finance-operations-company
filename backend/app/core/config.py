@@ -33,6 +33,14 @@ class Settings(BaseSettings):
     # Owner role: migrations and seeding only, never used to serve requests.
     database_admin_url: str = ""
 
+    # --- document content (TIS-001 Part 6.10) ------------------------------
+    # Content is only ever served through a short-lived signed link or by this
+    # backend streaming it. The store is a filesystem path until the object
+    # store exists, so moving to B2 is a configuration change.
+    document_storage_path: str = "var/documents"
+    document_url_ttl_minutes: int = 15
+    document_max_upload_bytes: int = 25 * 1024 * 1024
+
     # --- identity ----------------------------------------------------------
     # "local" = password + JWT issued by this service.
     # "oidc"  = bearer token issued by an external OIDC provider, verified here.

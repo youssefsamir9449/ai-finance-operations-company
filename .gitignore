@@ -17,3 +17,6 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 backend/*.db
+
+# Local document store (TIS-001 Part 6.10)
+backend/var/
