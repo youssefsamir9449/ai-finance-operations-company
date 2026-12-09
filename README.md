@@ -469,7 +469,7 @@ python -m uvicorn app.main:app --port 8000
 
 ### اللي اتبني
 
-- **30 جدول** (24 جدول بيانات + جداول Alembic)، مقسّمين على مجموعات ACOS-001 الجزء 10.2.
+- **29 جدول بيانات** (+ جدول Alembic)، مقسّمين على مجموعات ACOS-001 الجزء 10.2.
 - **عزل العملاء على مستوى قاعدة البيانات**: 12 جدول فيها `tenant_id` وعليها Row Level Security مفعّلة ومفروضة (FORCE)، ودور التشغيل `acos_app` مش مالك ولا عنده BYPASSRLS، والـ migrations بتشتغل بدور تاني `acos_owner`.
 - **36 صلاحية**: الـ 9 مجموعات API (الجزء 11.1) × الـ 4 فئات (الجزء 8.2: Read / Prepare / Controlled Write / Restricted Action).
 - **محرك موافقات** بالـ 3 أنواع (الجزء 8.3): Founder / Client / External Professional. أي Restricted Action من غير طلب موافقة معتمد بيترفض، ولو اتغيّر المبلغ أو المستفيد أو الهدف بعد الموافقة بيترفض كمان ويطلب موافقة جديدة.

@@ -87,7 +87,7 @@ The API container runs `alembic upgrade head` and the seeder before serving.
 
 ## Schema
 
-24 tables, grouped as ACOS-001 Part 10.2 names them.
+29 tables (plus Alembic's own `alembic_version`), grouped as ACOS-001 Part 10.2 names them.
 
 | Group | Tables |
 |---|---|
