@@ -596,11 +596,20 @@ def approve_account_code_mapping(
     if rule.status == "retired":
         raise Conflict("a retired rule cannot be approved again", details={"rule_id": str(rule.id)})
 
-    missing = [
-        code
-        for code in (rule.debit_account_code, rule.credit_account_code)
-        if not promotion.account_in_chart(db, rule.client_id, rule.entity_id, code)
-    ]
+    # Creation and approval are separated (founder decision 2026-12-09): the
+    # person who recorded the rule cannot approve it, and the database carries the
+    # same rule as a second layer.
+    if rule.created_by == principal.user_id:
+        raise ValidationFailure(
+            "the person who recorded a rule cannot approve it; a second authorized person must",
+            details={"rule_id": str(rule.id)},
+        )
+    missing = promotion.missing_from_chart(
+        db,
+        rule.client_id,
+        rule.entity_id,
+        (rule.proposed_account_code, rule.debit_account_code, rule.credit_account_code),
+    )
     if missing:
         raise ValidationFailure(
             "the rule names accounts that are not in this client's chart of accounts",
@@ -644,6 +653,8 @@ def retire_account_code_mapping(
     if rule.status == "retired":
         raise Conflict("this rule is already retired", details={"rule_id": str(rule.id)})
     rule.status = "retired"
+    rule.retired_by = principal.user_id
+    rule.retired_at = datetime.now(timezone.utc)
     audit.record(
         db,
         event_type="account_code_mapping.retired",

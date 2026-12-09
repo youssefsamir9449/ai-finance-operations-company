@@ -216,7 +216,7 @@ def test_a_conflicting_classification_is_refused_rather_than_guessed(
 
 
 def test_a_rule_is_recorded_as_a_draft_and_cannot_be_approved_without_a_chart(
-    client, founder_headers, two_clients
+    client, founder_headers, second_founder_headers, two_clients
 ):
     """The approved key is recorded, and it answers nothing until it is approved."""
     client_id = two_clients["a"]
@@ -246,7 +246,7 @@ def test_a_rule_is_recorded_as_a_draft_and_cannot_be_approved_without_a_chart(
     assert rule["currency_code"] is None
 
     refused = client.post(
-        f"/api/v1/account-code-mappings/{rule['id']}/approve", headers=founder_headers
+        f"/api/v1/account-code-mappings/{rule['id']}/approve", headers=second_founder_headers
     )
     assert refused.status_code == 422, refused.text
     assert refused.json()["error"]["code"] == "VALIDATION_FAILED"

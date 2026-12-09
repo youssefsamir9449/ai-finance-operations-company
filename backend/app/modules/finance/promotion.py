@@ -49,18 +49,45 @@ class MappingConflict(Exception):
     """Two approved rules answer the same key with different accounts."""
 
 
-def account_in_chart(db: Session, client_id, entity_id, account_code: str) -> bool:
-    """Is this code in the client's chart, for this entity or for all of them?"""
-    row = db.execute(
-        select(ClientAccount.id)
+def chart_account(db: Session, client_id, entity_id, account_code: str):
+    """The chart row that validates this code, entity-specific first.
+
+    Founder decision 2026-12-09: a row with no entity means the account is
+    available to every legal entity of the client, and an entity-specific row
+    takes precedence when both exist. Sorting on ``entity_id IS NULL`` puts the
+    specific row first.
+    """
+    return db.execute(
+        select(ClientAccount)
         .where(
             ClientAccount.client_id == client_id,
             ClientAccount.account_code == account_code,
             or_(ClientAccount.entity_id.is_(None), ClientAccount.entity_id == entity_id),
         )
+        .order_by(ClientAccount.entity_id.is_(None))
         .limit(1)
-    ).first()
-    return row is not None
+    ).scalars().first()
+
+
+def account_in_chart(db: Session, client_id, entity_id, account_code: str) -> bool:
+    """Is this code in the client's chart, for this entity or for all of them?"""
+    return chart_account(db, client_id, entity_id, account_code) is not None
+
+
+def missing_from_chart(db: Session, client_id, entity_id, codes) -> list[str]:
+    """Every code that the chart does not hold, in the order it was asked for.
+
+    All three codes are checked, not only the two that are posted: a rule whose
+    proposed code is not in the chart would match transactions FO-05 could not
+    legitimately have proposed.
+    """
+    missing: list[str] = []
+    for code in codes:
+        if code in missing:
+            continue
+        if not account_in_chart(db, client_id, entity_id, code):
+            missing.append(code)
+    return missing
 
 
 def resolve(db: Session, staging: TransactionStaging) -> ResolvedMapping | None:
@@ -71,6 +98,11 @@ def resolve(db: Session, staging: TransactionStaging) -> ResolvedMapping | None:
     nothing, and a rule whose account has left the client's chart raises rather
     than posting to a code that may not exist.
     """
+    if staging.requires_distribution:
+        raise MappingRequired(
+            "this transaction needs a distribution across several accounts; a mapping rule "
+            "names one debit and one credit, so it goes to the human exception queue"
+        )
     if staging.client_id is None or staging.entity_id is None:
         return None
     if not staging.transaction_type or not staging.proposed_account_code:
@@ -102,11 +134,12 @@ def resolve(db: Session, staging: TransactionStaging) -> ResolvedMapping | None:
         )
     rule = chosen[0]
 
-    missing = [
-        code
-        for code in (rule.debit_account_code, rule.credit_account_code)
-        if not account_in_chart(db, rule.client_id, rule.entity_id, code)
-    ]
+    missing = missing_from_chart(
+        db,
+        rule.client_id,
+        rule.entity_id,
+        (rule.proposed_account_code, rule.debit_account_code, rule.credit_account_code),
+    )
     if missing:
         raise RuleViolation(
             "the approved rule names accounts that are not in this client's chart of accounts",

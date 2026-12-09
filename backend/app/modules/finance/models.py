@@ -11,7 +11,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import CHAR, Date, DateTime, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import CHAR, Boolean, Date, DateTime, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,6 +35,17 @@ class TransactionStaging(Base, UUIDPrimaryKeyMixin):
     amount: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
     currency: Mapped[str | None] = mapped_column(CHAR(3))
     proposed_account_code: Mapped[str | None] = mapped_column(String(100))
+    # Where the proposal came from, how sure it was, and what it rested on
+    # (FO-05 Transaction Classification, founder decision 2026-12-09).
+    proposed_account_source: Mapped[str | None] = mapped_column(String(100))
+    proposed_account_confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
+    proposed_account_evidence: Mapped[dict | None] = mapped_column(JSONB)
+    # The external system's own code, kept beside the proposal as source evidence.
+    external_account_code: Mapped[str | None] = mapped_column(String(100))
+    external_account_code_source: Mapped[str | None] = mapped_column(String(200))
+    # A transaction needing a split is not one debit and one credit, so it leaves
+    # this path for the human exception queue.
+    requires_distribution: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # staged -> mapping_required -> ready_for_promotion -> promoted, or rejected/cancelled.
     # NOT NULL with a CHECK constraint (migration 0025); "posted" belongs to the entry.
     transaction_status: Mapped[str] = mapped_column(String(30), default="staged")
@@ -167,7 +178,8 @@ class ClientAccount(Base, UUIDPrimaryKeyMixin):
     account_code: Mapped[str] = mapped_column(String(50), nullable=False)
     account_name: Mapped[str | None] = mapped_column(String(200))
     source_reference: Mapped[str | None] = mapped_column(String(200))
-    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    # Required: a chart row nobody recorded is not evidence of anything.
+    created_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -192,8 +204,12 @@ class AccountCodeMapping(Base, UUIDPrimaryKeyMixin):
     credit_account_code: Mapped[str] = mapped_column(String(50), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
     source_reference: Mapped[str | None] = mapped_column(String(200))
-    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     approved_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Retirement is recorded on the row as well as in the audit log, and is
+    # mandatory when the status is retired (migration 0031).
+    retired_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

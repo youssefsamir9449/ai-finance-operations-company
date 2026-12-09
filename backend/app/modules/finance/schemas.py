@@ -125,6 +125,17 @@ class TransactionDraftCreate(BaseModel):
     amount: Decimal | None = Field(default=None, gt=0)
     currency: str | None = Field(default=None, min_length=3, max_length=3)
     proposed_account_code: str | None = Field(default=None, max_length=100)
+    # Provenance of the FO-05 proposal: which classifier proposed it, how sure it
+    # was, and the evidence it rested on (founder decision 2026-12-09).
+    proposed_account_source: str | None = Field(default=None, max_length=100)
+    proposed_account_confidence: Decimal | None = Field(default=None, ge=0, le=1)
+    proposed_account_evidence: dict | None = None
+    # The external system's own code, kept as evidence rather than replacing the
+    # proposal; normalising it is a documented step, not an automatic swap.
+    external_account_code: str | None = Field(default=None, max_length=100)
+    external_account_code_source: str | None = Field(default=None, max_length=200)
+    # A split journal is not a single debit and credit; it leaves this path.
+    requires_distribution: bool = False
     document_id: uuid.UUID | None = None
     engagement_id: uuid.UUID | None = None
     task_id: uuid.UUID | None = None
@@ -147,6 +158,12 @@ class TransactionDraftOut(BaseModel):
     amount: Decimal | None
     currency: str | None
     proposed_account_code: str | None
+    proposed_account_source: str | None = None
+    proposed_account_confidence: Decimal | None = None
+    proposed_account_evidence: dict | None = None
+    external_account_code: str | None = None
+    external_account_code_source: str | None = None
+    requires_distribution: bool = False
     transaction_status: str | None
     journal_draft_id: uuid.UUID | None
     external_system_id: str | None
@@ -192,6 +209,7 @@ class ClientAccountOut(BaseModel):
     account_code: str
     account_name: str | None
     source_reference: str | None
+    created_by: uuid.UUID | None = None
     created_at: datetime | None
 
     model_config = {"from_attributes": True}
@@ -226,8 +244,12 @@ class AccountCodeMappingOut(BaseModel):
     credit_account_code: str
     status: str
     source_reference: str | None
+    created_by: uuid.UUID | None = None
     created_at: datetime | None
+    approved_by: uuid.UUID | None = None
     approved_at: datetime | None
+    retired_by: uuid.UUID | None = None
+    retired_at: datetime | None
 
     model_config = {"from_attributes": True}
 
