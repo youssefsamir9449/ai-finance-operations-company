@@ -12,6 +12,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api import api_router
@@ -59,16 +60,6 @@ app.add_middleware(
 )
 
 
-@app.get("/", include_in_schema=False)
-def root() -> dict:
-    return {
-        "service": "AI-COS API",
-        "phase": "Phase 1 Foundation",
-        "docs": "/docs",
-        "api": settings.api_prefix,
-    }
-
-
 app.include_router(api_router, prefix=settings.api_prefix)
 
 # The built founder dashboard, when it exists, is served by the API itself so
@@ -77,3 +68,20 @@ app.include_router(api_router, prefix=settings.api_prefix)
 _FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if _FRONTEND_DIST.is_dir():
     app.mount("/app", StaticFiles(directory=_FRONTEND_DIST, html=True), name="frontend")
+
+    @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+    def root() -> RedirectResponse:
+        """Landing on `/` opens the dashboard UI, not raw API JSON."""
+        return RedirectResponse(url="/app/", status_code=307)
+
+else:
+
+    @app.get("/", include_in_schema=False)
+    def root() -> dict:
+        return {
+            "service": "AI-COS API",
+            "phase": "Phase 1 Foundation",
+            "docs": "/docs",
+            "api": settings.api_prefix,
+            "ui": None,
+        }
