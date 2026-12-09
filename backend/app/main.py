@@ -8,12 +8,14 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
+import logging
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api import api_router
 from app.core.config import settings
@@ -21,6 +23,10 @@ from app.core.database import get_engine
 from app.core.envelope import ResponseEnvelopeMiddleware, install_error_handlers
 from app.core.pg_version import report_postgres_version
 from app.core.idempotency import IdempotencyMiddleware
+
+# Uvicorn's own logger family is the one it configures with a handler, so the
+# preflight records below show up in the same server log as the access lines.
+logger = logging.getLogger("uvicorn.error")
 
 
 @asynccontextmanager
@@ -46,7 +52,8 @@ app = FastAPI(
 install_error_handlers(app)
 
 # Added innermost first: the envelope wraps handler output, the idempotency
-# store records the wrapped body, and CORS stays outermost.
+# store records the wrapped body, CORS polices origins, and the preflight
+# logger stays outermost so it sees every preflight, allowed or refused.
 app.add_middleware(ResponseEnvelopeMiddleware)
 app.add_middleware(IdempotencyMiddleware)
 app.add_middleware(
@@ -58,6 +65,25 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["X-Request-ID"],
 )
+
+
+class PreflightOriginLogMiddleware(BaseHTTPMiddleware):
+    """Log the Origin of every CORS preflight (development only).
+
+    The client page calls this API from the hosting platform's origin, which
+    the access log does not show. When a preflight is refused the browser
+    reports a network error ("The API could not be reached"), so the origin
+    is recorded here to narrow CORS_ORIGINS down to the real domain.
+    """
+
+    async def dispatch(self, request: Request, call_next):
+        if request.method == "OPTIONS" and "origin" in request.headers:
+            logger.info("preflight %s origin=%s", request.url.path, request.headers["origin"])
+        return await call_next(request)
+
+
+# Added after CORS so it sits outside it and sees every preflight, allowed or not.
+app.add_middleware(PreflightOriginLogMiddleware)
 
 
 app.include_router(api_router, prefix=settings.api_prefix)
