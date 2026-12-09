@@ -119,7 +119,7 @@ def get_engine() -> Engine:
             settings.database_url,
             pool_pre_ping=True,
             future=True,
-            connect_args={"options": "-csearch_path=public,core"},
+            connect_args={"options": "-csearch_path=public,core,identity,security,ops,docs,knowledge,finance,integrations,audit,monitoring,app"},
         )
     return _runtime_engine
 
@@ -133,7 +133,7 @@ def get_admin_engine() -> Engine:
                 "DATABASE_ADMIN_URL is not set; migrations and seeding need the owner role"
             )
         _admin_engine = create_engine(
-            url, pool_pre_ping=True, future=True, connect_args={"options": "-csearch_path=public,core"}
+            url, pool_pre_ping=True, future=True, connect_args={"options": "-csearch_path=public,core,identity,security,ops,docs,knowledge,finance,integrations,audit,monitoring,app"}
         )
     return _admin_engine
 
