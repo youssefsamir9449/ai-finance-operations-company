@@ -10,7 +10,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.deps import get_principal, token_id_of
+from app.core.deps import get_principal, require, token_id_of
 from app.core.config import settings
 from app.core.exceptions import Forbidden, NotFound, Unauthorized
 from app.modules.audit import service as audit
@@ -124,11 +124,14 @@ def me(principal: Principal = Depends(get_principal)) -> PrincipalOut:
 
 @router.get("/users", response_model=list[dict])
 def list_identity_users(
-    principal: Principal = Depends(get_principal), db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("identity:read")),
 ) -> list[dict]:
     """Agent and user identities visible to the caller."""
-    if not principal.has("identity:read"):
-        raise Forbidden("missing permission: identity:read")
+    # The permission is a dependency rather than an inline check, so a route that
+    # forgets one is visible to tests/test_permission_coverage.py instead of
+    # looking guarded because someone wrote an if.
+
     users = db.execute(select(User).order_by(User.email)).scalars().all()
     return [
         {
