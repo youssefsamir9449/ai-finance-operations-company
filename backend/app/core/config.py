@@ -45,6 +45,19 @@ class Settings(BaseSettings):
     oidc_jwks_url: str = ""
     oidc_algorithms: str = "RS256,ES256"
 
+    # --- agent runtime (TIS-001 Parts 9, 11, 16) ---------------------------
+    # The key is never stored here: it is read from the environment at run time.
+    openai_api_key: str = ""
+    openai_base_url: str = "https://api.openai.com/v1"
+    openai_model: str = "gpt-4o-mini"
+    agent_max_model_calls: int = 6
+    agent_max_retries: int = 2
+    agent_max_execution_seconds: int = 120
+    agent_daily_budget_usd: float = 5.0
+    agent_monthly_budget_usd: float = 50.0
+    model_input_cost_per_million: float = 0.15
+    model_output_cost_per_million: float = 0.60
+
     # --- bootstrap founder -------------------------------------------------
     bootstrap_founder_email: str = ""
     bootstrap_founder_password: str = ""
