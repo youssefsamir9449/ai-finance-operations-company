@@ -80,7 +80,7 @@ def test_role_permission_change_requires_approval(client, founder_headers, secon
     decided = client.post(
         f"/api/v1/approvals/{approval_id}/decide",
         headers=second_founder_headers,
-        json={"decision": "approved", "rationale": "test"},
+        json={"decision": "approved", "decision_reason": "test"},
     )
     assert decided.status_code == 200
 

@@ -67,13 +67,13 @@ class ApprovalRequest(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     amount: Mapped[float | None] = mapped_column(Numeric(20, 4))
     currency: Mapped[str | None] = mapped_column(String(3))
     beneficiary: Mapped[str | None] = mapped_column(String(300))
-    risk_classification: Mapped[str | None] = mapped_column(String(64))
-    proposed_action: Mapped[str | None] = mapped_column(Text)
+    risk_level: Mapped[str | None] = mapped_column(String(64))
+    requested_action: Mapped[str | None] = mapped_column(Text)
     evidence: Mapped[dict | None] = mapped_column(JSONB)
     status: Mapped[ApprovalStatus] = mapped_column(
         enum_column(ApprovalStatus, "approval_status"), nullable=False, default=ApprovalStatus.PENDING
     )
-    required_decider: Mapped[str | None] = mapped_column(String(200))
+    approver_type: Mapped[str | None] = mapped_column(String(200))
     requested_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("identity.users.id", ondelete="SET NULL")
     )
@@ -85,7 +85,7 @@ class ApprovalRequest(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     # no longer authorizes execution.
     payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     execution_status: Mapped[ExecutionStatus] = mapped_column(
         enum_column(ExecutionStatus, "approval_execution_status"),
         nullable=False,
@@ -114,10 +114,10 @@ class ApprovalDecision(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     decision: Mapped[DecisionKind] = mapped_column(
         enum_column(DecisionKind, "approval_decision_kind"), nullable=False
     )
-    decided_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+    approver_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("identity.users.id", ondelete="SET NULL")
     )
     decided_by_label: Mapped[str | None] = mapped_column(String(200))
-    rationale: Mapped[str | None] = mapped_column(Text)
+    decision_reason: Mapped[str | None] = mapped_column(Text)
     evidence_reference: Mapped[str | None] = mapped_column(String(300))
-    decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    authenticated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

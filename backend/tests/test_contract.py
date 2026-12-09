@@ -130,7 +130,7 @@ def _pending_founder_approval(client, founder_headers, target_id: str) -> dict:
             "requested_action": "agent.permissions.update",
             "target_type": "agent_role",
             "target_id": target_id,
-            "risk_classification": "security",
+            "risk_level": "security",
         },
     )
     assert created.status_code == 201, created.text
@@ -144,7 +144,7 @@ def test_approve_and_reject_endpoints(client, founder_headers, second_founder_he
     approved = client.post(
         f"/api/v1/approvals/{first['id']}/approve",
         headers=second_founder_headers,
-        json={"rationale": "reviewed"},
+        json={"decision_reason": "reviewed"},
     )
     assert approved.status_code == 200, approved.text
     assert approved.json()["status"] == "approved"
@@ -153,7 +153,7 @@ def test_approve_and_reject_endpoints(client, founder_headers, second_founder_he
     rejected = client.post(
         f"/api/v1/approvals/{second['id']}/reject",
         headers=second_founder_headers,
-        json={"rationale": "not now"},
+        json={"decision_reason": "not now"},
     )
     assert rejected.status_code == 200
     assert rejected.json()["status"] == "rejected"

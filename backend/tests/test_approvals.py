@@ -38,7 +38,7 @@ def test_restricted_action_requires_approved_request(client, founder_headers, se
             "requested_action": "agent.permissions.update",
             "target_type": "agent_role",
             "target_id": agent_id,
-            "risk_classification": "security",
+            "risk_level": "security",
         },
     )
     assert request.status_code == 201
@@ -57,7 +57,7 @@ def test_restricted_action_requires_approved_request(client, founder_headers, se
     approved = client.post(
         f"/api/v1/approvals/{request_id}/decide",
         headers=second_founder_headers,
-        json={"decision": "approved", "rationale": "unit test"},
+        json={"decision": "approved", "decision_reason": "unit test"},
     )
     assert approved.status_code == 200
     assert approved.json()["status"] == "approved"
@@ -133,7 +133,7 @@ def test_double_decision_is_rejected(client, founder_headers, second_founder_hea
     first = client.post(
         f"/api/v1/approvals/{request_id}/decide",
         headers=second_founder_headers,
-        json={"decision": "rejected", "rationale": "too low"},
+        json={"decision": "rejected", "decision_reason": "too low"},
     )
     assert first.status_code == 200
     second = client.post(
@@ -174,7 +174,7 @@ def test_client_approval_must_be_decided_inside_the_tenant(client, founder_heade
     client_attempt = client.post(
         f"/api/v1/approvals/{request_id}/decide",
         headers=client_user["headers"],
-        json={"decision": "approved", "rationale": "ok to pay"},
+        json={"decision": "approved", "decision_reason": "ok to pay"},
     )
     assert client_attempt.status_code == 200
     assert client_attempt.json()["status"] == "approved"

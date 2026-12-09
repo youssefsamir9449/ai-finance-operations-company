@@ -31,16 +31,16 @@ class ApprovalRequestCreate(BaseModel):
     amount: Decimal | None = None
     currency: str | None = Field(default=None, min_length=3, max_length=3)
     beneficiary: str | None = Field(default=None, max_length=300)
-    risk_classification: str | None = Field(default=None, max_length=64)
-    proposed_action: str | None = None
+    risk_level: str | None = Field(default=None, max_length=64)
+    requested_action: str | None = None
     evidence: dict | None = None
-    required_decider: str | None = Field(default=None, max_length=200)
+    approver_type: str | None = Field(default=None, max_length=200)
     policy_id: uuid.UUID | None = None
 
 
 class DecisionCreate(BaseModel):
     decision: DecisionKind
-    rationale: str | None = None
+    decision_reason: str | None = None
     evidence_reference: str | None = Field(default=None, max_length=300)
 
 
@@ -55,15 +55,15 @@ class ApprovalRequestOut(TimestampedOut):
     amount: Decimal | None
     currency: str | None
     beneficiary: str | None
-    risk_classification: str | None
-    proposed_action: str | None
+    risk_level: str | None
+    requested_action: str | None
     evidence: dict | None
     status: ApprovalStatus
-    required_decider: str | None
+    approver_type: str | None
     requested_by_user_id: uuid.UUID | None
     requesting_agent_role_id: uuid.UUID | None
     payload_hash: str
-    decided_at: datetime | None
+    resolved_at: datetime | None
     execution_status: ExecutionStatus
     executed_at: datetime | None
 
@@ -71,11 +71,11 @@ class ApprovalRequestOut(TimestampedOut):
 class ApprovalDecisionOut(TimestampedOut):
     approval_request_id: uuid.UUID
     decision: DecisionKind
-    decided_by_user_id: uuid.UUID | None
+    approver_user_id: uuid.UUID | None
     decided_by_label: str | None
-    rationale: str | None
+    decision_reason: str | None
     evidence_reference: str | None
-    decided_at: datetime
+    authenticated_at: datetime
 
 
 class ApprovalAction(BaseModel):
@@ -86,6 +86,6 @@ class ApprovalAction(BaseModel):
     authorizing execution.
     """
 
-    rationale: str | None = Field(default=None, max_length=2000)
+    decision_reason: str | None = Field(default=None, max_length=2000)
     evidence_reference: str | None = Field(default=None, max_length=300)
     payload_hash: str | None = Field(default=None, min_length=16, max_length=64)

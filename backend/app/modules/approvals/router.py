@@ -78,10 +78,9 @@ def create_approval(
         amount=payload.amount,
         currency=payload.currency,
         beneficiary=payload.beneficiary,
-        risk_classification=payload.risk_classification,
-        proposed_action=payload.proposed_action,
+        risk_level=payload.risk_level,
         evidence=payload.evidence,
-        required_decider=payload.required_decider,
+        approver_type=payload.approver_type,
         requested_by_user_id=principal.user_id,
         policy_id=payload.policy_id,
     )
@@ -132,7 +131,7 @@ def list_decisions(
         db.execute(
             select(ApprovalDecision)
             .where(ApprovalDecision.approval_request_id == request_id)
-            .order_by(ApprovalDecision.decided_at)
+            .order_by(ApprovalDecision.authenticated_at)
         ).scalars()
     )
 
@@ -176,7 +175,7 @@ def _expire_if_due(db: Session, request: ApprovalRequest) -> None:
         and request.expires_at <= datetime.now(timezone.utc)
     ):
         request.status = ApprovalStatus.EXPIRED
-        request.decided_at = datetime.now(timezone.utc)
+        request.resolved_at = datetime.now(timezone.utc)
         db.flush()
         raise Conflict("the approval request has expired")
 
@@ -198,9 +197,9 @@ def _decide(
         db,
         request_id=request.id,
         decision=decision,
-        decided_by_user_id=principal.user_id,
+        approver_user_id=principal.user_id,
         decided_by_label=principal.email,
-        rationale=payload.rationale if payload else None,
+        decision_reason=payload.decision_reason if payload else None,
         evidence_reference=payload.evidence_reference if payload else None,
     )
     audit.record(
@@ -263,7 +262,7 @@ def expire_request(
     if (request.expires_at is None or request.expires_at > now) and not principal.is_founder:
         raise Forbidden("only the founder can expire an approval before its expiry time")
     request.status = ApprovalStatus.EXPIRED
-    request.decided_at = now
+    request.resolved_at = now
     db.flush()
     audit.record(
         db,
@@ -308,9 +307,9 @@ def decide_approval(
         db,
         request_id=request.id,
         decision=payload.decision,
-        decided_by_user_id=principal.user_id,
+        approver_user_id=principal.user_id,
         decided_by_label=principal.email,
-        rationale=payload.rationale,
+        decision_reason=payload.decision_reason,
         evidence_reference=payload.evidence_reference,
     )
     audit.record(

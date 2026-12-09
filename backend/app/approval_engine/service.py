@@ -65,10 +65,9 @@ def create_request(
     amount: Decimal | float | None = None,
     currency: str | None = None,
     beneficiary: str | None = None,
-    risk_classification: str | None = None,
-    proposed_action: str | None = None,
+    risk_level: str | None = None,
     evidence: dict | None = None,
-    required_decider: str | None = None,
+    approver_type: str | None = None,
     requested_by_user_id: uuid.UUID | None = None,
     policy_id: uuid.UUID | None = None,
 ) -> ApprovalRequest:
@@ -82,10 +81,9 @@ def create_request(
         amount=amount,
         currency=currency,
         beneficiary=beneficiary,
-        risk_classification=risk_classification,
-        proposed_action=proposed_action,
+        risk_level=risk_level,
         evidence=evidence,
-        required_decider=required_decider,
+        approver_type=approver_type,
         requested_by_user_id=requested_by_user_id,
         policy_id=policy_id,
         payload_hash=payload_hash(
@@ -115,9 +113,9 @@ def decide(
     *,
     request_id: uuid.UUID,
     decision: DecisionKind,
-    decided_by_user_id: uuid.UUID | None,
+    approver_user_id: uuid.UUID | None,
     decided_by_label: str | None = None,
-    rationale: str | None = None,
+    decision_reason: str | None = None,
     evidence_reference: str | None = None,
 ) -> ApprovalRequest:
     request = get_request(session, request_id)
@@ -129,17 +127,17 @@ def decide(
             tenant_id=request.tenant_id,
             approval_request_id=request.id,
             decision=decision,
-            decided_by_user_id=decided_by_user_id,
+            approver_user_id=approver_user_id,
             decided_by_label=decided_by_label,
-            rationale=rationale,
+            decision_reason=decision_reason,
             evidence_reference=evidence_reference,
-            decided_at=now,
+            authenticated_at=now,
         )
     )
     request.status = (
         ApprovalStatus.APPROVED if decision is DecisionKind.APPROVED else ApprovalStatus.REJECTED
     )
-    request.decided_at = now
+    request.resolved_at = now
     session.flush()
     return request
 
