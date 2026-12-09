@@ -3206,3 +3206,10 @@ body {
 .fs-app .lv-root {
   min-height: 0;
 }
+
+/* The host puts its own header above the File, so a login card centred in this
+   window opens below the fold. Start it at the top of the window instead. */
+.fs-app .lv-login-wrap {
+  place-items: start center;
+  padding-top: 18px;
+}
