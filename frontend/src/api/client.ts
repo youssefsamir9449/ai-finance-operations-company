@@ -256,6 +256,21 @@ export const api = {
   budgets: (signal?: AbortSignal) => request<BudgetRow[]>('/budgets', { signal }),
 
   clients: (signal?: AbortSignal) => request<ClientRow[]>('/clients', { signal }),
+  createClient: (body: {
+    client_code: string;
+    legal_name: string;
+    data_classification: string;
+    country_code?: string | null;
+    reporting_currency?: string | null;
+  }) => request<ClientRow>('/clients', { method: 'POST', body }),
+  updateClient: (
+    clientId: string,
+    body: {
+      legal_name?: string;
+      country_code?: string | null;
+      reporting_currency?: string | null;
+    },
+  ) => request<ClientRow>(`/clients/${clientId}`, { method: 'PATCH', body }),
 
   reportingRuns: (clientId: string, signal?: AbortSignal) =>
     request<ReportingRunRow[]>(`/clients/${clientId}/reporting-runs`, { signal }),

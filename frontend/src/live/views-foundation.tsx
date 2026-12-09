@@ -7,6 +7,7 @@
  * something, the screen says it does not know rather than filling the gap.
  */
 import { useState } from 'react';
+import type { FormEvent } from 'react';
 import type {
   AgentInstanceRow,
   AgentRow,
@@ -364,14 +365,162 @@ export function WorkforceView() {
 
 export function ClientsAdminView() {
   const clients = useAsync((signal) => api.clients(signal), []);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState({
+    client_code: '',
+    legal_name: '',
+    country_code: '',
+    reporting_currency: '',
+  });
+  const [editDraft, setEditDraft] = useState({
+    legal_name: '',
+    country_code: '',
+    reporting_currency: '',
+  });
+
+  const rows: ClientRow[] = clients.data ?? [];
+
+  async function create(event: FormEvent) {
+    event.preventDefault();
+    setBusy('create');
+    setError(null);
+    setNotice(null);
+    try {
+      const created = await api.createClient({
+        client_code: draft.client_code.trim(),
+        legal_name: draft.legal_name.trim(),
+        // The API refuses anything but synthetic while real client data is off,
+        // so the form records what the record actually is instead of offering a
+        // choice the server would reject.
+        data_classification: 'synthetic',
+        country_code: draft.country_code.trim() ? draft.country_code.trim().toUpperCase() : null,
+        reporting_currency: draft.reporting_currency.trim()
+          ? draft.reporting_currency.trim().toUpperCase()
+          : null,
+      });
+      setNotice(`العميل ${created.client_code} اتسجل.`);
+      setDraft({ client_code: '', legal_name: '', country_code: '', reporting_currency: '' });
+      clients.reload();
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'العميل ماتسجلش، والقائمة اللي على الشاشة هي الحقيقية.',
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function startEdit(row: ClientRow) {
+    setEditing(row.id);
+    setError(null);
+    setNotice(null);
+    setEditDraft({
+      legal_name: row.legal_name,
+      country_code: row.country_code ?? '',
+      reporting_currency: row.reporting_currency ?? '',
+    });
+  }
+
+  async function save(event: FormEvent, row: ClientRow) {
+    event.preventDefault();
+    const body: { legal_name?: string; country_code?: string | null; reporting_currency?: string | null } = {};
+    const legal = editDraft.legal_name.trim();
+    const country = editDraft.country_code.trim() ? editDraft.country_code.trim().toUpperCase() : null;
+    const currency = editDraft.reporting_currency.trim()
+      ? editDraft.reporting_currency.trim().toUpperCase()
+      : null;
+    // Only the fields that actually changed are sent, so the audit trail names
+    // the edit that happened rather than every field on the row.
+    if (legal && legal !== row.legal_name) body.legal_name = legal;
+    if (country !== row.country_code) body.country_code = country;
+    if (currency !== row.reporting_currency) body.reporting_currency = currency;
+    if (Object.keys(body).length === 0) {
+      setEditing(null);
+      setNotice('مفيش تغيير في الحقول، فمفيش حاجة اتحفظت.');
+      return;
+    }
+    setBusy(`edit:${row.id}`);
+    setError(null);
+    try {
+      await api.updateClient(row.id, body);
+      setNotice(`تعديل العميل ${row.client_code} اتحفظ.`);
+      setEditing(null);
+      clients.reload();
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'التعديل ماتحفظش، والصف اللي على الشاشة هو الحقيقي.',
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
   if (clients.loading) return <Loading what="العملاء" />;
   if (clients.error) return <Failure message={clients.error} onRetry={clients.reload} />;
-  const rows: ClientRow[] = clients.data ?? [];
+
   return (
     <Panel
       title="العملاء"
       hint="كل عميل بتصنيف بياناته وعملته. التصنيف هو اللي بيحدد إذا كانت بياناته حقيقية أو تجريبية."
     >
+      <form className="lv-upload" onSubmit={create}>
+        <label className="lv-field">
+          <span>الكود</span>
+          <input
+            value={draft.client_code}
+            onChange={(event) => setDraft({ ...draft, client_code: event.target.value })}
+            disabled={busy === 'create'}
+            data-create="client_code"
+          />
+        </label>
+        <label className="lv-field">
+          <span>الاسم القانوني</span>
+          <input
+            value={draft.legal_name}
+            onChange={(event) => setDraft({ ...draft, legal_name: event.target.value })}
+            disabled={busy === 'create'}
+            data-create="legal_name"
+          />
+        </label>
+        <label className="lv-field">
+          <span>البلد</span>
+          <input
+            value={draft.country_code}
+            maxLength={2}
+            onChange={(event) => setDraft({ ...draft, country_code: event.target.value })}
+            disabled={busy === 'create'}
+            data-create="country_code"
+          />
+        </label>
+        <label className="lv-field">
+          <span>عملة التقارير</span>
+          <input
+            value={draft.reporting_currency}
+            maxLength={3}
+            onChange={(event) => setDraft({ ...draft, reporting_currency: event.target.value })}
+            disabled={busy === 'create'}
+            data-create="reporting_currency"
+          />
+        </label>
+        <button
+          type="submit"
+          className="lv-btn lv-btn-primary"
+          disabled={!draft.client_code.trim() || !draft.legal_name.trim() || busy === 'create'}
+          data-action="create-client"
+        >
+          سجّل عميل
+        </button>
+        <span className="lv-muted">
+          التصنيف بيتسجل synthetic لأن البيانات الحقيقية مش مسموحة لسه.
+        </span>
+      </form>
+
+      {error && <p className="lv-error">{error}</p>}
+      {notice && <p className="lv-notice">{notice}</p>}
+
       <table className="lv-table">
         <thead>
           <tr>
@@ -382,25 +531,98 @@ export function ClientsAdminView() {
             <th>تصنيف البيانات</th>
             <th>عملة التقارير</th>
             <th>المنطقة الزمنية</th>
+            <th>إجراء</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.id} data-client={row.client_code}>
+            <tr key={row.id} data-client={row.client_code} data-client-status={row.status}>
               <td>{row.client_code}</td>
-              <td>{row.legal_name}</td>
+              <td>
+                {editing === row.id ? (
+                  <input
+                    value={editDraft.legal_name}
+                    onChange={(event) => setEditDraft({ ...editDraft, legal_name: event.target.value })}
+                    disabled={busy === `edit:${row.id}`}
+                    data-edit="legal_name"
+                  />
+                ) : (
+                  row.legal_name
+                )}
+              </td>
               <td>
                 <Pill value={row.status} />
               </td>
-              <td>{row.country_code ?? '—'}</td>
+              <td>
+                {editing === row.id ? (
+                  <input
+                    value={editDraft.country_code}
+                    maxLength={2}
+                    onChange={(event) =>
+                      setEditDraft({ ...editDraft, country_code: event.target.value })
+                    }
+                    disabled={busy === `edit:${row.id}`}
+                    data-edit="country_code"
+                  />
+                ) : (
+                  (row.country_code ?? '—')
+                )}
+              </td>
               <td>{row.data_classification ?? '—'}</td>
-              <td>{row.reporting_currency ?? '—'}</td>
+              <td>
+                {editing === row.id ? (
+                  <input
+                    value={editDraft.reporting_currency}
+                    maxLength={3}
+                    onChange={(event) =>
+                      setEditDraft({ ...editDraft, reporting_currency: event.target.value })
+                    }
+                    disabled={busy === `edit:${row.id}`}
+                    data-edit="reporting_currency"
+                  />
+                ) : (
+                  (row.reporting_currency ?? '—')
+                )}
+              </td>
               <td>{row.timezone ?? '—'}</td>
+              <td className="lv-actions">
+                {editing === row.id ? (
+                  <>
+                    <button
+                      type="button"
+                      className="lv-btn lv-btn-small lv-btn-primary"
+                      onClick={(event) => save(event, row)}
+                      disabled={busy === `edit:${row.id}`}
+                      data-action="save-client"
+                    >
+                      حفظ
+                    </button>
+                    <button
+                      type="button"
+                      className="lv-btn lv-btn-small"
+                      onClick={() => setEditing(null)}
+                      disabled={busy === `edit:${row.id}`}
+                      data-action="cancel-edit"
+                    >
+                      إلغاء
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="lv-btn lv-btn-small"
+                    onClick={() => startEdit(row)}
+                    data-action="edit-client"
+                  >
+                    تعديل
+                  </button>
+                )}
+              </td>
             </tr>
           ))}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={7}>مفيش عملاء مسجلين.</td>
+              <td colSpan={8}>مفيش عملاء مسجلين.</td>
             </tr>
           )}
         </tbody>

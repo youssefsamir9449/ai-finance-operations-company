@@ -127,3 +127,44 @@ def test_client_lifecycle_cannot_skip_steps(client, founder_headers):
     )
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "RULE_VIOLATION"
+
+
+def test_client_edit_writes_the_fields_it_is_given(client, founder_headers):
+    """The F-04 screen edits a client through PATCH /clients/{id}.
+
+    Only the fields in the body change: a field the caller did not send keeps the
+    value the record already had, so an edit cannot blank a column by omission.
+    """
+    import uuid
+
+    suffix = uuid.uuid4().hex[:6]
+    created = client.post(
+        "/api/v1/clients",
+        headers=founder_headers,
+        json={
+            "client_code": f"ED-{suffix}",
+            "legal_name": f"Edit Probe {suffix}",
+            "data_classification": "synthetic",
+            "country_code": "EG",
+            "reporting_currency": "EGP",
+        },
+    )
+    assert created.status_code == 201, created.text
+    client_id = created.json()["id"]
+
+    updated = client.patch(
+        f"/api/v1/clients/{client_id}",
+        headers=founder_headers,
+        json={"legal_name": f"Edit Probe {suffix} (edited)", "reporting_currency": "USD"},
+    )
+    assert updated.status_code == 200, updated.text
+    body = updated.json()
+    assert body["legal_name"] == f"Edit Probe {suffix} (edited)"
+    assert body["reporting_currency"] == "USD"
+    # Not sent, so untouched.
+    assert body["country_code"] == "EG"
+    assert body["data_classification"] == "synthetic"
+
+    listed = client.get(f"/api/v1/clients/{client_id}", headers=founder_headers).json()
+    assert listed["legal_name"] == body["legal_name"]
+    assert listed["reporting_currency"] == "USD"

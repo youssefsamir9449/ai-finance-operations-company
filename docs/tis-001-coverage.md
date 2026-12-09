@@ -133,13 +133,24 @@ took part in. Activation here is the registry transition the router already allo
 recorded as a status change and an audit event; a governed activation request that
 waits for founder approval is not built.
 
+F-04 client management carries the two writes the API allows: a create form (code,
+legal name, country, reporting currency) and a per-row edit that sends only the fields
+that changed, so the audit trail names the edit that happened rather than every column.
+The create form records `data_classification` as synthetic and says so on screen,
+because the API refuses anything else while `ALLOW_REAL_CLIENT_DATA` is off (founder
+decision 2026-12-09). A refusal is shown as the API's message and the table reloads
+from the API, so the row on screen is the record. Proven in the headless browser: a
+client created through the form appeared as prospect with EG / EGP / synthetic on the
+row and in the API, then an edit of legal name and reporting currency showed the new
+values in both, with the country and the classification left as they were.
+
 The five screens added last, field by field against Part 8.3:
 
 | Screen | Shown from the API | Specified but not recorded, so not shown |
 | --- | --- | --- |
 | F-02 organization chart | departments, code, status, head role, position count, agent count, parent department, reporting lines with type | department navigation as a drill-down tree (parent column only, no hierarchy seed) |
 | F-03 agent workforce | code, name, job title, status, department, version count, instances with client; job specification, prompt version, suspend, activate | current tasks, success rate, cost, last execution; execution history, create version, version approval, governed activation request |
-| F-04 client management | code, legal name, status, country, data classification, reporting currency, timezone | market, active engagements, monthly contract value, package, service scope, onboarding status, outstanding issues; create and edit |
+| F-04 client management | code, legal name, status, country, data classification, reporting currency, timezone; create, edit | market, active engagements, monthly contract value, package, service scope, onboarding status, outstanding issues |
 | F-06 workflow monitor | definition code, name, status, runs with status, start, end, failure reason | workflow version on the run row, client, current step, assigned agents, duration, approval interruptions, timeline |
 | F-10 system health | database status, kill switches defined, engaged now, which ones | queue, agent worker, integration, storage status, security alerts, metrics, alerting |
 
@@ -231,8 +242,8 @@ posting.
    first-class record with no retention period or redaction rule set, which are
    open questions.
 2. The remaining actions on F-03 (create version, version approval, execution
-   history), F-04 (create and edit) and F-10, and the unrecorded fields on F-03,
-   F-04, F-06 and F-10 (see the table under Part 15).
+   history) and F-10, and the unrecorded fields on F-03, F-04, F-06 and F-10 (see
+   the table under Part 15).
 3. All four integration families: accounting, banking, email, n8n.
 4. Workload identity and a secrets manager (14.3, 14.4).
 5. CI pipeline, images, and a non-local environment (19.4).
