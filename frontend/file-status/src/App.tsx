@@ -1,73 +1,28 @@
 /**
- * The published File's page: two views behind one switch.
+ * The published File's page: the AI-COS app itself.
  *
  * This file is the entry the Files renderer builds (`src/App.tsx` exporting
- * `App`), not `main.tsx`. The board is `board.tsx`; the app view is the live
- * app's own `Root` from `frontend/src/live/`, running against the demo stub in
- * `api/client.ts` because a File cannot reach the backend.
+ * `App`), not `main.tsx`. The app is the live app's own `Root` from
+ * `frontend/src/live/`, generated into this project by
+ * `backend/scripts/sync_file_sources.py`, talking to the API named in
+ * `api/config.ts`. The File carries no credential: whoever opens it signs in on
+ * the app's own login screen.
  *
- * The app view talks to the backend named in `api/config.ts`. The File carries
- * no credential: whoever opens it signs in on the app's own login screen.
- *
- * The opening view can be picked with the route `/app` or the hash `#app`. The
- * hash is only read, never written: the platform owns the fragment on a preview
- * link.
+ * The status figures are not on this page. `board.tsx` and the generated
+ * `status.generated.json` stay in the project because the generator and its CI
+ * check still produce and verify them, but the page shows the app only.
  */
-import { useState } from 'react';
-import { StatusBoard } from './board';
 import { Root as LiveApp } from './root';
 import './style.css';
 import './live/live.css';
 import './demo.css';
 
-type View = 'board' | 'app';
-
-type HostWindow = {
-  instinctFile?: { initialRoute?: string };
-  location?: { hash?: string };
-};
-
-function opensOnApp(): boolean {
-  // The local renderer has no `window.location`, so every host read is guarded.
-  const host = (globalThis as { window?: HostWindow }).window;
-  const route = host?.instinctFile?.initialRoute;
-  if (route && route.replace(/\/+$/, '') === '/app') return true;
-  return (host?.location?.hash ?? '').replace('#', '') === 'app';
-}
-
 export function App() {
-  const [view, setView] = useState<View>(() => (opensOnApp() ? 'app' : 'board'));
-
   return (
     <div className="fs-root">
-      <div className="fs-top">
-        <div className="fs-switch" role="tablist" aria-label="اختيار العرض">
-          <span className="fs-switch-label">العرض:</span>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'board'}
-            onClick={() => setView('board')}
-          >
-            حالة الشغل (مولّدة من التشغيل)
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'app'}
-            onClick={() => setView('app')}
-          >
-            التطبيق (متصل بالـAPI الحقيقي)
-          </button>
-        </div>
+      <div className="fs-app">
+        <LiveApp />
       </div>
-      {view === 'app' ? (
-        <div className="fs-app">
-          <LiveApp />
-        </div>
-      ) : (
-        <StatusBoard />
-      )}
     </div>
   );
 }

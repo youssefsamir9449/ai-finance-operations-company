@@ -141,3 +141,14 @@ def test_the_file_carries_every_live_screen() -> None:
         if source.suffix not in {".tsx", ".css"}:
             continue
         assert (BOARD / "live" / source.name).exists(), f"{source.name} is not in the File"
+
+
+def test_the_page_is_the_app_only() -> None:
+    """The figures are not on this page: the dashboard File carries them.
+
+    The generator and this file stay, because they are what keeps the numbers
+    honest, but nothing renders the board here any more.
+    """
+    page = (BOARD / "App.tsx").read_text(encoding="utf-8")
+    assert "StatusBoard" not in page
+    assert "from './root'" in page
