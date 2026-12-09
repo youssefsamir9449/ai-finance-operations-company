@@ -6,9 +6,17 @@
 import { useEffect, useState } from 'react';
 import { App as BlueprintApp } from '../App';
 import { useAuth } from './auth';
-import { AgentsView, ApprovalsView, ExceptionsView, OverviewView, SecurityView, TasksView } from './views';
+import {
+  AgentsView,
+  ApprovalsView,
+  BudgetsView,
+  ExceptionsView,
+  OverviewView,
+  SecurityView,
+  TasksView,
+} from './views';
 
-type Tab = 'overview' | 'approvals' | 'tasks' | 'agents' | 'exceptions' | 'security' | 'blueprint';
+type Tab = 'overview' | 'approvals' | 'tasks' | 'agents' | 'exceptions' | 'budgets' | 'security' | 'blueprint';
 
 const TABS: { id: Tab; label: string; hint: string }[] = [
   { id: 'overview', label: 'نظرة الشركة', hint: 'F-01' },
@@ -16,6 +24,7 @@ const TABS: { id: Tab; label: string; hint: string }[] = [
   { id: 'tasks', label: 'المهام', hint: 'F-05' },
   { id: 'agents', label: 'الوكلاء', hint: 'F-09' },
   { id: 'exceptions', label: 'الاستثناءات', hint: 'F-08' },
+  { id: 'budgets', label: 'الميزانيات', hint: '16.3' },
   { id: 'security', label: 'الأمان', hint: '14.6' },
   { id: 'blueprint', label: 'البلوبرنت', hint: 'مرجع' },
 ];
@@ -82,6 +91,7 @@ export function Shell() {
         {tab === 'tasks' && <TasksView />}
         {tab === 'agents' && <AgentsView />}
         {tab === 'exceptions' && <ExceptionsView />}
+        {tab === 'budgets' && <BudgetsView />}
         {tab === 'security' && <SecurityView />}
         {tab === 'blueprint' && (
           <div className="lv-view">

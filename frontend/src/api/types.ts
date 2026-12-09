@@ -153,6 +153,25 @@ export interface ExceptionRow {
   resolved_at: string | null;
 }
 
+export interface BudgetRow {
+  code: string;
+  scope: string;
+  scope_key: string | null;
+  currency: string;
+  per_run_limit: string | null;
+  daily_limit: string | null;
+  monthly_limit: string | null;
+  max_retries: number | null;
+  max_tool_calls: number | null;
+  warn_threshold_pct: number;
+  throttle_threshold_pct: number;
+  hard_stop_threshold_pct: number;
+  active: boolean;
+  source_reference: string | null;
+  spend: Record<string, string>;
+  state: string;
+}
+
 export interface SecurityControl {
   code: string;
   engaged: boolean;

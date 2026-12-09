@@ -4,7 +4,7 @@
  */
 import { useMemo, useState } from 'react';
 import { api, ApiError } from '../api/client';
-import type { ApprovalQueue, ExceptionRow } from '../api/types';
+import type { ApprovalQueue, BudgetRow, ExceptionRow } from '../api/types';
 import { Failure, Loading, Panel, Pill, money, num, statusLabel, useAsync, when } from './ui';
 
 /* ------------------------------------------------------------------ */
@@ -617,6 +617,92 @@ export function SecurityView() {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Budgets (Founder decision 2026-12-09)                               */
+/* ------------------------------------------------------------------ */
+
+const BUDGET_LABEL: Record<string, string> = {
+  company: 'سقف الشركة',
+  'FO-02': 'كاناري FO-02',
+  'category.manager_coordinator': 'مديرين ومنسّقين',
+  'category.standard_specialist': 'متخصص عادي',
+  'category.document_research': 'مستندات وبحث',
+};
+
+const BUDGET_STATE: Record<string, string> = {
+  ok: 'داخل الحد',
+  warn: 'تحذير 70%',
+  throttle: 'تقييد 85%',
+  hard_stop: 'وقف 100%',
+};
+
+export function BudgetsView() {
+  const state = useAsync((signal) => api.budgets(signal));
+
+  if (state.loading && !state.data) return <Loading what="الميزانيات" />;
+  if (state.error) return <Failure message={state.error} onRetry={state.reload} />;
+  const rows = state.data ?? [];
+
+  return (
+    <div className="lv-view">
+      <div className="lv-view-head">
+        <div>
+          <h2 className="lv-h2">الميزانيات</h2>
+          <p className="lv-hint">
+            الحدود كبيانات في monitoring.budgets، والإنفاق مقروء من monitoring.cost_records وقت الطلب. 70% تحذير، 85%
+            تقييد، 100% وقف. رفع أي سقف محتاج موافقة مؤسس تانية.
+          </p>
+        </div>
+        <button type="button" className="lv-btn" onClick={state.reload} disabled={state.loading}>
+          تحديث
+        </button>
+      </div>
+      <table className="lv-table">
+        <thead>
+          <tr>
+            <th>البند</th>
+            <th>لكل تشغيل</th>
+            <th>يومي</th>
+            <th>شهري</th>
+            <th>إنفاق اليوم</th>
+            <th>الحالة</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row: BudgetRow) => (
+            <tr key={row.code}>
+              <td>
+                <b>{BUDGET_LABEL[row.code] ?? row.code}</b>
+                <span className="lv-muted" dir="ltr">
+                  {' '}
+                  {row.code}
+                </span>
+              </td>
+              <td>{row.per_run_limit ? money(row.per_run_limit, row.currency) : '—'}</td>
+              <td>{row.daily_limit ? money(row.daily_limit, row.currency) : '—'}</td>
+              <td>{row.monthly_limit ? money(row.monthly_limit, row.currency) : '—'}</td>
+              <td>{money(row.spend[`${row.code}.daily`] ?? '0', row.currency)}</td>
+              <td>
+                <span
+                  className={`lv-pill lv-pill-${
+                    row.state === 'ok' ? 'ok' : row.state === 'warn' ? 'warn' : row.state === 'throttle' ? 'warn' : 'bad'
+                  }`}
+                >
+                  {BUDGET_STATE[row.state] ?? row.state}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="lv-muted lv-stamp">
+        الأرقام دي من قرار المؤسس 9 ديسمبر 2026: الشركة 3 دولار يومي و75 شهري، وكاناري FO-02 ربع دولار للتشغيل ونصف يومي
+        وعشرة شهري.
+      </p>
     </div>
   );
 }

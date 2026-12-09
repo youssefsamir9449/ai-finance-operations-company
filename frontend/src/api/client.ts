@@ -9,6 +9,7 @@
  */
 import type {
   AgentPerformance,
+  BudgetRow,
   AgentRow,
   ApprovalQueue,
   ApprovalRequest,
@@ -206,6 +207,8 @@ export const api = {
       method: 'POST',
       body: { resolution, status },
     }),
+
+  budgets: (signal?: AbortSignal) => request<BudgetRow[]>('/budgets', { signal }),
 
   controls: (signal?: AbortSignal) => request<SecurityControl[]>('/security/controls', { signal }),
   engageControl: (code: string) =>
