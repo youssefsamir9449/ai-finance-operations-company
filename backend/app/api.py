@@ -5,6 +5,8 @@ from app.core import health
 from app.modules.agents import router as agents
 from app.modules.approvals import router as approvals
 from app.modules.clients import router as clients
+from app.modules.documents import router as documents
+from app.modules.finance import router as finance
 from app.modules.identity import router as auth
 from app.modules.organization import router as organization
 from app.modules.permissions import router as permissions
@@ -13,7 +15,19 @@ from app.modules.workflows import router as workflows
 
 api_router = APIRouter()
 
-for _module in (health, auth, organization, agents, clients, permissions, approvals, tasks, workflows):
+for _module in (
+    health,
+    auth,
+    organization,
+    agents,
+    clients,
+    permissions,
+    approvals,
+    tasks,
+    workflows,
+    documents,
+    finance,
+):
     api_router.include_router(_module.router)
 
 __all__ = ["api_router"]
