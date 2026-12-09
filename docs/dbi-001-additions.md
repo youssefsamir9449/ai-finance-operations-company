@@ -168,11 +168,13 @@ Total: 141 columns across 28 tables.
 
 ## Still pending
 
-- **PostgreSQL 19.** `docker-compose.yml` is pinned to `postgres:19` and DBI-001 Part 2.1 targets 19.
-  The sandbox has PostgreSQL 14 and 16 and cannot install 19, so the suite runs on 16 with a plpgsql
-  `uuidv7()` shim (`backend/app/core/uuidv7.py`). On 19 the shim is skipped and the native function
-  is used. Nothing here has been verified on 19, and the Docker image has not been run because
-  Docker is unavailable in this environment.
+- **PostgreSQL 19.** DBI-001 Part 2.1 targets 19, and the implementation is tested and deployed on
+  16. `docker-compose.yml` is pinned to 16 for that reason, and CI runs `postgres:16`. The sandbox has
+  PostgreSQL 14 and 16 and cannot install 19, so the suite runs on 16 with a plpgsql `uuidv7()` shim
+  (`backend/app/core/uuidv7.py`); on 19 the shim is skipped and the native function is used. Nothing
+  has been verified on 19, and the Docker image has not been run because Docker is unavailable in
+  this environment. Closing this item needs a 19 server, the full suite and the migration chain run
+  there, and the result recorded here.
 
 ## Migration 0026: core.support_requests
 

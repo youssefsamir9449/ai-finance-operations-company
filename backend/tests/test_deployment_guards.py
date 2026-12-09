@@ -85,10 +85,14 @@ def test_the_version_bypass_variable_cannot_come_back():
     import pathlib
 
     bypass = "ALLOW_" + "POSTGRES_" + "VERSION_MISMATCH"
-    root = pathlib.Path(__file__).resolve().parents[1]
+    # The whole repository, not only the backend: a decision recorded in code and
+    # contradicted by a document is how the drift started in the first place.
+    root = pathlib.Path(__file__).resolve().parents[2]
     offenders = []
     for path in root.rglob("*"):
-        if not path.is_file() or ".git" in path.parts or "__pycache__" in path.parts:
+        if not path.is_file():
+            continue
+        if any(part in {".git", "__pycache__", "node_modules", ".pytest_cache", "dist"} for part in path.parts):
             continue
         if path.name == pathlib.Path(__file__).name:
             continue

@@ -1,5 +1,11 @@
 # Local stack: PostgreSQL 16 + the AI-COS API.
 #
+# 16 is what the suite is tested on. The platform targets 19, and nothing has
+# been run on 19 yet: the pin here is deliberately the tested major version, not
+# the target, so a local stack matches what has actually been proven. Moving this
+# to 19 is part of closing the "verify on 19" item, and it should happen together
+# with a green suite and a migration run on 19, not before.
+#
 #   cp backend/.env.example backend/.env   # then edit the passwords and JWT_SECRET
 #   docker compose up --build
 #
@@ -7,7 +13,7 @@
 # serves as the unprivileged runtime role.
 services:
   db:
-    image: postgres:19
+    image: postgres:16
     environment:
       POSTGRES_USER: acos_owner
       POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?set POSTGRES_OWNER_PASSWORD}

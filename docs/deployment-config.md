@@ -12,10 +12,10 @@ Founder decisions recorded on 2026-12-09 are the source for every value below.
 | Piece | Decision |
 | --- | --- |
 | Host | Railway Pro, region `europe-west4-drams3a` (Amsterdam). No VPS. |
-| Services | Backend API, Agent Workers, Workflow Workers, PostgreSQL 19, Redis. |
+| Services | Backend API, Agent Workers, Workflow Workers, PostgreSQL (16 now, 19 targeted), Redis. |
 | Volumes | Persistent volume for PostgreSQL and for document storage. |
 | Environments | Development, Staging, Production, kept separate. |
-| PostgreSQL | Pinned to 19. If the Railway template does not offer 19, use the official PostgreSQL 19 image with a persistent volume and document the backup/PITR differences. |
+| PostgreSQL | Target is 19, and it is unverified: the suite and the local stack run 16. Provisioning 19 is not authorized yet; when it happens, the suite and the migration chain have to run there before the target becomes a claim. |
 | SLA | Railway publishes no uptime SLA, so this is a pilot platform, not a guaranteed-availability financial service. |
 
 The repository carries no Railway project file: a service definition written
@@ -32,14 +32,17 @@ disagree, and `app/core/pg_version.py` refuses to run against the wrong server.
 | --- | --- | --- |
 | Local auth outside Development | `ENVIRONMENT=staging|production` with `AUTH_PROVIDER=local` raises at startup. Auth0 (OIDC) is required there, with `OIDC_ISSUER` and `OIDC_AUDIENCE`. | `tests/test_deployment_guards.py` |
 | Weak JWT secret | A secret shorter than 32 characters or the development default is refused outside Development. | same |
-| PostgreSQL 19 pin | `assert_postgres_19` reads `SELECT version()` and raises unless the major version is 19. It runs before Alembic applies any migration (`migrations/env.py`) and when the API process starts (`app/main.py`). | same |
-| Version override | `ALLOW_POSTGRES_VERSION_MISMATCH` is refused in Staging and Production, and the guard re-checks the environment itself so the override cannot be smuggled in. | same |
+| PostgreSQL version report | `report_postgres_version` reads `SELECT version()` and logs one line naming the server's actual major version and the target (19). It runs before Alembic applies any migration (`migrations/env.py`) and when the API process starts (`app/main.py`). It never refuses to run: a version is a fact to report, not a permission to grant. | `tests/test_deployment_guards.py` |
+| Version bypass | There is none. The earlier hard pin and its override variable were removed by founder decision on 9 December 2026, because every environment bypassed them and a gate everyone bypasses only teaches people to set the variable. A test fails if the variable is reintroduced anywhere in the backend. | same |
 | Real client data | While `ALLOW_REAL_CLIENT_DATA` is off, `POST /clients` refuses any record whose `data_classification` is not `synthetic`. The column is a code-only addition to `core.clients`. | same |
 | Secrets | Nothing secret is in the repository; every value comes from the environment. | `.gitignore`, `.env.example` |
 
-This sandbox runs PostgreSQL 16, so the test suite sets
-`ALLOW_POSTGRES_VERSION_MISMATCH=true` and `ENVIRONMENT=test`. That is the only
-place the override is used, and the guard's refusal path is itself tested.
+**PostgreSQL, stated plainly: tested and deployed on 16, targeted at 19, unverified on 19.**
+CI runs `postgres:16` and the local compose stack is pinned to 16 for the same reason.
+Nothing has run on 19. Closing that gap means provisioning a 19 server, running the full
+suite against it, running the migration chain up and back down there, and only then
+changing the word "unverified" in this document. Until then no document should say 19
+as if it had run.
 
 ## Identity
 
