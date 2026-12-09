@@ -51,3 +51,10 @@ class RuleViolation(DomainError):
 
     status_code = 409
     code = "rule_violation"
+
+
+class Unavailable(DomainError):
+    """A dependency the request needs is not configured or not reachable."""
+
+    status_code = 503
+    code = "unavailable"

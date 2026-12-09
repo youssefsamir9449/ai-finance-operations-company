@@ -24,6 +24,12 @@ pytestmark = pytest.mark.skipif(
     reason="no OPENAI_API_KEY in this process, so no real model call can be made",
 )
 
+@pytest.fixture(scope="module", autouse=True)
+def _restore_seeded_agent_state(seeded_agent_state):
+    """This module approves a seeded version; the seeded draft state is restored after it."""
+    return seeded_agent_state
+
+
 SCHEMA = {
     "type": "object",
     "required": ["summary", "confidence"],

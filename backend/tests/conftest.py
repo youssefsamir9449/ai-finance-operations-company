@@ -252,6 +252,44 @@ def db(admin_session):
     apply_scope(admin_session, None, True)
 
 
+@pytest.fixture(scope="module")
+def seeded_agent_state(admin_session):
+    """Put the seeded agent versions and permissions back after a module that approves them.
+
+    The runtime tests approve a seeded version to exercise the loader, but other
+    modules assert the seeded draft state (one draft version per role), so the
+    state is snapshotted here and restored when the module finishes.
+    """
+    from sqlalchemy import select
+
+    from app.modules.agents.models import AgentPermission, AgentVersion
+
+    apply_scope(admin_session, None, True)
+    versions = admin_session.execute(select(AgentVersion)).scalars().all()
+    snapshot = {
+        version.id: (version.status, version.approved_at, version.configuration, version.output_schema)
+        for version in versions
+    }
+    permissions = {
+        (row.agent_role_id, row.permission_code)
+        for row in admin_session.execute(select(AgentPermission)).scalars().all()
+    }
+    yield
+    apply_scope(admin_session, None, True)
+    for version in admin_session.execute(select(AgentVersion)).scalars().all():
+        if version.id in snapshot:
+            status, approved_at, configuration, output_schema = snapshot[version.id]
+            version.status = status
+            version.approved_at = approved_at
+            version.configuration = configuration
+            version.output_schema = output_schema
+    for row in admin_session.execute(select(AgentPermission)).scalars().all():
+        if (row.agent_role_id, row.permission_code) not in permissions:
+            admin_session.delete(row)
+    admin_session.commit()
+    apply_scope(admin_session, None, True)
+
+
 @pytest.fixture(scope="session")
 def runtime_engine():
     engine = create_engine(settings.database_url, future=True)

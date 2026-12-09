@@ -11,6 +11,7 @@ from app.modules.identity import router as auth
 from app.modules.organization import router as organization
 from app.modules.permissions import router as permissions
 from app.modules.tasks import router as tasks
+from app.modules.tasks import run_router
 from app.modules.workflows import router as workflows
 
 api_router = APIRouter()
@@ -27,6 +28,7 @@ for _module in (
     workflows,
     documents,
     finance,
+    run_router,
 ):
     api_router.include_router(_module.router)
 

@@ -45,6 +45,12 @@ class ScriptedClient:
         return self._responses.pop(0)
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _restore_seeded_agent_state(seeded_agent_state):
+    """This module approves a seeded version; the seeded draft state is restored after it."""
+    return seeded_agent_state
+
+
 def _role(db, code: str = "FO-01") -> AgentRole:
     return db.execute(select(AgentRole).where(AgentRole.agent_code == code)).scalar_one()
 
@@ -264,3 +270,43 @@ def test_budget_stops_the_run(db, two_clients):
             client=ScriptedClient([ModelResponse(content=json.dumps({"summary": "y"}), model="scripted-model")]),
         )
     assert "budget" in str(excinfo.value)
+
+
+def test_run_endpoint_fails_cleanly_without_a_key(client, founder_headers, db, two_clients, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "openai_api_key", "")
+    # FO-01 carries spend from the budget test, so this path uses an agent with no runs.
+    role = _role(db, "FO-02")
+    _approve(db, role)
+    task = _task(db, uuid.UUID(two_clients["a"]))
+    db.commit()
+
+    response = client.post(
+        f"/api/v1/tasks/{task.id}/run",
+        headers=founder_headers,
+        json={"agent_role_id": str(role.id)},
+    )
+    assert response.status_code == 503, response.text
+    assert response.json()["error"]["code"] == "UNAVAILABLE"
+    assert "OPENAI_API_KEY" in response.json()["error"]["message"]
+
+
+def test_run_endpoint_refuses_a_draft_version(client, founder_headers, db, two_clients):
+    role = _role(db)
+    version = db.execute(
+        select(AgentVersion).where(AgentVersion.agent_role_id == role.id)
+    ).scalars().first()
+    version.status = "draft"
+    version.approved_at = None
+    db.flush()
+    task = _task(db, uuid.UUID(two_clients["a"]))
+    db.commit()
+
+    response = client.post(
+        f"/api/v1/tasks/{task.id}/run",
+        headers=founder_headers,
+        json={"agent_role_id": str(role.id)},
+    )
+    assert response.status_code == 409, response.text
+    assert response.json()["error"]["code"] == "RULE_VIOLATION"
