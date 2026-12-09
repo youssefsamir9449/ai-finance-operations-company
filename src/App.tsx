@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FileCard } from '@instinct/files';
 import { PackagesView, ClientsView, KpiBoard } from './commercial-views';
 import { OpsView } from './ops-views';
+import { WorkforceView } from './workforce-views';
 import { CLIENTS, fm } from './commercial';
 import { OfficeScene, SceneDesk, SceneStatus } from './scene';
 import {
@@ -37,7 +38,7 @@ const COPY = {
 const DECISIONS_KEY = 'hq-decisions-v2';
 const HANDOFF_TIMING = { walk: 2600, stand: 2000, rest: 700 };
 
-type Tab = 'founder' | 'packages' | 'clients' | 'ops' | 'structure' | 'tasks' | 'approvals' | 'map';
+type Tab = 'founder' | 'packages' | 'clients' | 'ops' | 'agents' | 'structure' | 'tasks' | 'approvals' | 'map';
 type Decision = { state: 'approved' | 'rejected'; at: string };
 type Decisions = Record<string, Decision>;
 type FeedRow = { time: string; text: string; role: string };
@@ -48,6 +49,7 @@ const TABS: { id: Tab; ar: string }[] = [
   { id: 'packages', ar: 'الباقات' },
   { id: 'clients', ar: 'العملاء' },
   { id: 'ops', ar: 'العمليات' },
+  { id: 'agents', ar: 'الوكلاء' },
   { id: 'structure', ar: 'الهيكل' },
   { id: 'tasks', ar: 'المهام' },
   { id: 'approvals', ar: 'الموافقات' },
@@ -602,6 +604,8 @@ export function App() {
         {tab === 'packages' && <PackagesView />}
         {tab === 'clients' && <ClientsView />}
         {tab === 'ops' && <OpsView />}
+
+        {tab === 'agents' && <WorkforceView />}
 
         {tab === 'structure' && (
           <div className="hq-view">
