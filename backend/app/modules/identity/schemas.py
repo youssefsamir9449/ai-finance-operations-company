@@ -13,8 +13,8 @@ class LoginRequest(BaseModel):
 class PrincipalOut(BaseModel):
     user_id: uuid.UUID
     email: str
-    full_name: str | None = None
-    is_founder: bool
+    display_name: str | None = None
+    user_type: str
     tenant_id: uuid.UUID | None = None
     corporate_scope: bool
     auth_provider: str

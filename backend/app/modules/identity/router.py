@@ -67,8 +67,8 @@ def _principal_out(principal: Principal) -> PrincipalOut:
     return PrincipalOut(
         user_id=principal.user_id,
         email=principal.email,
-        full_name=principal.full_name,
-        is_founder=principal.is_founder,
+        display_name=principal.full_name,
+        user_type="founder" if principal.is_founder else "client_user",
         tenant_id=principal.tenant_id,
         corporate_scope=principal.corporate_scope,
         auth_provider=principal.auth_provider,
@@ -108,7 +108,7 @@ def list_identity_users(
         {
             "id": str(user.id),
             "email": user.email,
-            "is_founder": user.is_founder,
+            "user_type": user.user_type,
             "status": user.status.value,
             "tenant_id": str(user.tenant_id) if user.tenant_id else None,
         }

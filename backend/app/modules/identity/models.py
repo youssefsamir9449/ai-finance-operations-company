@@ -30,10 +30,12 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __table_args__ = {"schema": "identity"}
 
     email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False, index=True)
-    full_name: Mapped[str | None] = mapped_column(String(200))
+    display_name: Mapped[str | None] = mapped_column(String(200))
     password_hash: Mapped[str | None] = mapped_column(String(255))
-    external_subject: Mapped[str | None] = mapped_column(String(255), unique=True)
-    is_founder: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    external_subject: Mapped[str] = mapped_column(String(255), unique=True)
+    # DBI-001 Part 4.1: founder, client_user or authorized_external_reviewer.
+    user_type: Mapped[str] = mapped_column(String(30), nullable=False, default="client_user")
+    identity_provider: Mapped[str | None] = mapped_column(String(100), default="local")
     status: Mapped[UserStatus] = mapped_column(
         enum_column(UserStatus, "user_status"), nullable=False, default=UserStatus.ACTIVE
     )
@@ -46,6 +48,11 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     roles: Mapped[list["Role"]] = relationship(
         secondary="user_roles", back_populates="users", lazy="selectin"
     )
+
+    @property
+    def is_founder(self) -> bool:
+        """Derived from user_type, never stored twice (DBI-001 Part 4.1)."""
+        return self.user_type == "founder"
 
 
 class Role(Base, UUIDPrimaryKeyMixin, TimestampMixin):

@@ -37,7 +37,7 @@ class RolePermissionsSet(BaseModel):
 
 class UserCreate(BaseModel):
     email: str = Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-    full_name: str | None = Field(default=None, max_length=200)
+    display_name: str | None = Field(default=None, max_length=200)
     password: str | None = Field(default=None, min_length=12, max_length=256)
     is_founder: bool = False
     tenant_id: uuid.UUID | None = None
@@ -46,8 +46,8 @@ class UserCreate(BaseModel):
 
 class UserOut(TimestampedOut):
     email: str
-    full_name: str | None
-    is_founder: bool
+    display_name: str | None
+    user_type: str
     status: str
     tenant_id: uuid.UUID | None
     roles: list[str] = []

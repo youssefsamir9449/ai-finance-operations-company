@@ -195,7 +195,7 @@ def client_user(client: TestClient, founder_headers: dict[str, str], two_clients
         headers=founder_headers,
         json={
             "email": email,
-            "full_name": "Portal User",
+            "display_name": "Portal User",
             "password": password,
             "tenant_id": two_clients["a"],
             "role_codes": ["client_owner"],
@@ -225,7 +225,7 @@ def second_founder_headers(client, founder_headers) -> dict[str, str]:
         headers=founder_headers,
         json={
             "email": email,
-            "full_name": "Second Founder",
+            "display_name": "Second Founder",
             "password": password,
             "is_founder": True,
             "role_codes": ["founder"],

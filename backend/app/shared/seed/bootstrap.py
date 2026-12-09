@@ -351,9 +351,11 @@ def seed_founder(session: Session) -> User | None:
     if user is None:
         user = User(
             email=email,
-            full_name=settings.bootstrap_founder_name,
+            display_name=settings.bootstrap_founder_name,
+            external_subject=settings.bootstrap_founder_email,
             password_hash=hash_password(settings.bootstrap_founder_password),
-            is_founder=True,
+            user_type="founder",
+            identity_provider="local",
         )
         session.add(user)
         session.flush()

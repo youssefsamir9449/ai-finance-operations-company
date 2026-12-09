@@ -76,7 +76,7 @@ def build_principal(session: Session, user: User, provider: str) -> Principal:
         corporate_scope=bool(user.is_founder),
         permissions=permissions,
         auth_provider=provider,
-        full_name=user.full_name,
+        full_name=user.display_name,
     )
 
 

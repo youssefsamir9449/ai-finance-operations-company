@@ -14,7 +14,7 @@ def test_login_returns_bearer_token(client):
     body = response.json()
     assert body["token_type"] == "bearer"
     assert body["access_token"]
-    assert body["principal"]["is_founder"] is True
+    assert body["principal"]["user_type"] == "founder"
     assert body["principal"]["corporate_scope"] is True
     assert len(body["principal"]["permissions"]) == 36
 

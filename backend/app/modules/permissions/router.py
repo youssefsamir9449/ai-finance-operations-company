@@ -53,8 +53,8 @@ def _user_out(user: User) -> UserOut:
         created_at=user.created_at,
         updated_at=user.updated_at,
         email=user.email,
-        full_name=user.full_name,
-        is_founder=user.is_founder,
+        display_name=user.display_name,
+        user_type=user.user_type,
         status=user.status.value,
         tenant_id=user.tenant_id,
         roles=[role.code for role in user.roles],
@@ -163,9 +163,10 @@ def create_user(
         raise ValidationFailure("only a founder can create another founder account")
     user = User(
         email=email,
-        full_name=payload.full_name,
+        display_name=payload.display_name or payload.email,
+        external_subject=payload.email,
         password_hash=hash_password(payload.password) if payload.password else None,
-        is_founder=payload.is_founder,
+        user_type="founder" if payload.is_founder else "client_user",
         tenant_id=payload.tenant_id,
     )
     db.add(user)
