@@ -29,7 +29,7 @@ export type HandoffPhase = 'walk' | 'stand' | 'back';
 export type ActiveHandoff = { index: number; phase: HandoffPhase; startedAt: number } | null;
 
 /* لازم يطابق توقيت المشي اللي في App */
-const WALK_MS = 2800;
+const WALK_MS = 2600;
 
 type Cfg = {
   s: number;
@@ -269,7 +269,7 @@ function Envoy({ s, person, walking, standing }: { s: number; person: Person; wa
   );
 }
 
-function DeskBody({ cfg, desk, cx, cy, selected, person, hidePerson }: { cfg: Cfg; desk: SceneDesk; cx: number; cy: number; selected: boolean; person: Person; hidePerson?: boolean }) {
+function DeskBody({ cfg, desk, cx, cy, selected, person, hidePerson, receiving }: { cfg: Cfg; desk: SceneDesk; cx: number; cy: number; selected: boolean; person: Person; hidePerson?: boolean; receiving?: boolean }) {
   const s = cfg.s;
   const { dw, dd, deskH, x0, y0 } = geom(cfg, desk, cx, cy);
 
@@ -288,6 +288,22 @@ function DeskBody({ cfg, desk, cx, cy, selected, person, hidePerson }: { cfg: Cf
       <ellipse cx={base[0]} cy={base[1] + 0.04 * s} rx={0.4 * s} ry={0.21 * s} fill="url(#hq-shadow)" />
       {desk.status === 'working' && (
         <ellipse cx={base[0]} cy={base[1]} rx={0.3 * s} ry={0.16 * s} fill={desk.accent} opacity={0.07} />
+      )}
+
+      {receiving && (
+        <polygon
+          className="hq-recv"
+          points={poly([
+            project(x0 - 0.07 * s, y0 - 0.07 * s, 0.6),
+            project(x0 + dw + 0.07 * s, y0 - 0.07 * s, 0.6),
+            project(x0 + dw + 0.07 * s, y0 + dd + 0.07 * s, 0.6),
+            project(x0 - 0.07 * s, y0 + dd + 0.07 * s, 0.6),
+          ])}
+          fill={desk.accent}
+          fillOpacity={0.18}
+          stroke={desk.accent}
+          strokeWidth={0.022 * s}
+        />
       )}
 
       {selected && (
@@ -863,13 +879,15 @@ export function OfficeScene({
           selected={selectedId === desks[i].id}
           person={PEOPLE[i % PEOPLE.length]}
           hidePerson={i === fromIdx}
+          receiving={!!active && desks[i].id === active.to}
         />
       ))}
 
       {active && route && fromIdx >= 0 && toIdx >= 0 && (
         <g ref={envoyRef} className="hq-envoy-layer">
+          <circle className="hq-envoy-glow" r={0.2 * s} fill={desks[fromIdx]?.accent ?? '#3ee0f0'} opacity={0.22} />
           <Envoy
-            s={s}
+            s={s * (variant === 'phone' ? 1.35 : 1.18)}
             person={PEOPLE[fromIdx % PEOPLE.length]}
             walking={handoff?.phase !== 'stand'}
             standing={handoff?.phase === 'stand'}

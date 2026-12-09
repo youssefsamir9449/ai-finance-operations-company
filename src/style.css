@@ -360,6 +360,36 @@ body {
   animation: hq-ring 2.4s ease-in-out infinite;
 }
 
+/* المكتب اللي التسليم رايحله بينبض */
+.hq-recv {
+  animation: hq-recv 1.5s ease-in-out infinite;
+}
+
+@keyframes hq-recv {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* هالة تحت الموظف اللي بيمشي، عشان الحركة تبان من بعيد */
+.hq-envoy-glow {
+  animation: hq-glow 1.3s ease-in-out infinite;
+}
+
+@keyframes hq-glow {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.08;
+  }
+}
+
 @keyframes hq-ring {
   50% {
     opacity: 0.45;
@@ -1104,11 +1134,7 @@ body {
   .hq-panel,
   .hq-figure,
   .hq-arm-a,
-  .hq-arm-b,
-  .hq-envoy-body,
-  .hq-leg-a,
-  .hq-leg-b,
-  .hq-take {
+  .hq-arm-b {
     animation: none;
   }
 

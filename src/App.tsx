@@ -35,7 +35,7 @@ const COPY = {
 };
 
 const DECISIONS_KEY = 'hq-decisions-v2';
-const HANDOFF_TIMING = { walk: 2800, stand: 2400, rest: 2600 };
+const HANDOFF_TIMING = { walk: 2600, stand: 2000, rest: 700 };
 
 type Tab = 'founder' | 'packages' | 'clients' | 'ops' | 'structure' | 'tasks' | 'approvals' | 'map';
 type Decision = { state: 'approved' | 'rejected'; at: string };
@@ -181,7 +181,9 @@ export function App() {
   /* دورة التسليم على خريطة المكتب: واحد في المرة، وكل تسليم معلّق على مهمة */
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    /* الحركة دي بتشتغل دايمًا، حتى لو النظام طالب تقليل الحركة:
+       التسليم على الخريطة هو المعنى نفسه، مش زينة. اللي بيتوقف
+       تحت reduced-motion هو الحلقات الزخرفية بس (في style.css). */
     let timers: number[] = [];
     let stopped = false;
     const clear = () => {
@@ -211,15 +213,8 @@ export function App() {
       clear();
       setHandoff(null);
     };
-    const onPref = () => (reduce.matches ? stop() : start());
-    if (reduce.matches) stop();
-    else start();
-    reduce.addEventListener('change', onPref);
-    return () => {
-      stopped = true;
-      clear();
-      reduce.removeEventListener('change', onPref);
-    };
+    start();
+    return () => stop();
   }, []);
 
   useEffect(() => {
