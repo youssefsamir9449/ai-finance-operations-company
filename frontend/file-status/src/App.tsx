@@ -57,7 +57,7 @@ export function App() {
             aria-selected={view === 'app'}
             onClick={() => setView('app')}
           >
-            التطبيق (بيانات ديمو)
+            التطبيق (متصل بالـAPI الحقيقي)
           </button>
         </div>
       </div>
