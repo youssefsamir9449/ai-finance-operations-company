@@ -136,6 +136,19 @@ export interface AgentRow {
   department_id: string;
   role_version: string;
   status: string;
+  // The job specification F-03 asks for, as the registry holds it. Every one of
+  // these is nullable: a field the registry does not hold stays empty.
+  mission?: string | null;
+  responsibilities?: string[] | null;
+  inputs?: string[] | null;
+  outputs?: string[] | null;
+  tools?: string[] | null;
+  authority?: string | null;
+  prohibitions?: string | null;
+  restrictions?: string | null;
+  escalation?: string | null;
+  manager_agent_code?: string | null;
+  reports_to_label?: string | null;
 }
 
 export interface ExceptionRow {
@@ -398,10 +411,12 @@ export interface ReportingRelationshipRow {
 
 export interface AgentVersionRow {
   id: string;
-  agent_role_id: string;
   version_number: number;
-  approval_status: string | null;
+  status: string;
   approved_at: string | null;
+  system_prompt: string | null;
+  configuration: Record<string, unknown> | null;
+  created_at: string;
 }
 
 export interface AgentInstanceRow {

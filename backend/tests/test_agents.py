@@ -132,3 +132,89 @@ def test_duplicate_agent_version_is_a_conflict_not_a_crash(client, founder_heade
     versions = client.get(f"/api/v1/agents/{agent_id}/versions", headers=founder_headers).json()
     assert [version["version_number"] for version in versions].count(1) == 1
     assert all(version["configuration"] != {"profile": "duplicate"} for version in versions)
+
+
+def _make_role(client, founder_headers, code: str) -> str:
+    departments = client.get("/api/v1/departments", headers=founder_headers).json()
+    finance = next(d for d in departments if d["department_code"] == "FO")
+    created = client.post(
+        "/api/v1/agents",
+        headers=founder_headers,
+        json={
+            "agent_code": code,
+            "agent_name": "Action Probe",
+            "department_id": finance["id"],
+            "job_title": "Action Probe",
+        },
+    )
+    assert created.status_code == 201, created.text
+    return created.json()["id"]
+
+
+def test_suspend_and_activate_are_their_own_actions(client, founder_headers):
+    """The workforce screen's suspend and activate buttons hit dedicated routes.
+
+    TIS-001 F-03 lists Suspend and Request Activation as role actions, so each
+    has an endpoint of its own instead of the screen posting a free-form status.
+    """
+    agent_id = _make_role(client, founder_headers, "FO-97")
+
+    # A proposed role cannot be suspended: it was never running.
+    refused = client.post(f"/api/v1/agents/{agent_id}/suspend", headers=founder_headers)
+    assert refused.status_code == 409
+    assert refused.json()["error"]["code"] == "RULE_VIOLATION"
+
+    for status in ("development", "testing", "pilot", "active"):
+        promoted = client.post(
+            f"/api/v1/agents/{agent_id}/status", headers=founder_headers, json={"status": status}
+        )
+        assert promoted.status_code == 200, promoted.text
+
+    suspended = client.post(f"/api/v1/agents/{agent_id}/suspend", headers=founder_headers)
+    assert suspended.status_code == 200, suspended.text
+    assert suspended.json()["status"] == "suspended"
+    # The screen reads the registry, so the registry has to agree with the action.
+    listed = client.get(f"/api/v1/agents/{agent_id}", headers=founder_headers).json()
+    assert listed["status"] == "suspended"
+
+    activated = client.post(f"/api/v1/agents/{agent_id}/activate", headers=founder_headers)
+    assert activated.status_code == 200, activated.text
+    assert activated.json()["status"] == "active"
+
+    # Activating a running role is a conflict, not a silent no-op.
+    again = client.post(f"/api/v1/agents/{agent_id}/activate", headers=founder_headers)
+    assert again.status_code == 409
+
+
+def test_versions_list_carries_the_prompt_the_screen_shows(client, founder_headers):
+    """TIS-001 F-03 "Review Prompt Version" is about the prompt itself.
+
+    The screen shows the words that are in force, so the list carries them. A
+    version registered without a prompt reports null rather than an invented one.
+    """
+    roles = client.get("/api/v1/agents?q=CG-01", headers=founder_headers).json()
+    agent_id = roles[0]["id"]
+    seeded = client.get(f"/api/v1/agents/{agent_id}/versions", headers=founder_headers)
+    assert seeded.status_code == 200
+    first = seeded.json()[0]
+    assert set(first) == {
+        "id",
+        "version_number",
+        "status",
+        "approved_at",
+        "system_prompt",
+        "configuration",
+        "created_at",
+    }
+    assert first["system_prompt"].startswith("You are ")
+
+    created = client.post(
+        f"/api/v1/agents/{agent_id}/versions",
+        json={"version_number": 2, "configuration": {"profile": "no-prompt"}},
+        headers=founder_headers,
+    )
+    assert created.status_code == 201, created.text
+    versions = client.get(f"/api/v1/agents/{agent_id}/versions", headers=founder_headers).json()
+    second = next(version for version in versions if version["version_number"] == 2)
+    # Nothing was stated, so nothing is invented.
+    assert second["system_prompt"] is None

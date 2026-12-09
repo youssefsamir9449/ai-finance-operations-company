@@ -111,12 +111,34 @@ is shown as the API's message rather than a cheerful state change. Proven in the
 headless browser: pause moved the run to paused on screen and in the API, resume
 back to running, cancel to cancelled, and the finished run offers no buttons.
 
+F-03 agent workforce carries the role actions: the specification panel opens the
+row's own fields (mission, responsibilities, inputs, outputs, tools, authority,
+prohibitions, restrictions, escalation, manager and reports-to label), the versions
+panel lists each version with its status and the prompt text that version holds, and
+the row offers suspend on an active role and activate on a suspended one, nothing on
+proposed or retired roles. Suspend and activate are the router's own transitions
+(`POST /agents/{id}/suspend` and `/activate`), each writes an audit event, and the
+screen reloads the row from the API after the action. Proven in the headless browser
+on a seeded role walked proposed, development, testing, pilot, active: suspend showed
+suspended on screen and in the API, activate back to active, and the specification and
+versions panels showed CG-01's populated fields and version 1's prompt text. Fields a
+document does not state (prohibitions, restrictions and escalation on CG-01) show as
+an em dash rather than a guess.
+
+Three F-03 actions are not on the screen. Create New Version: the route
+`POST /agents/{id}/versions` exists and is tested, but no form posts to it. Version
+approval: a version is approved through an approval request, which is Milestone 6.
+View Execution History: run and step records exist, but nothing lists the runs a role
+took part in. Activation here is the registry transition the router already allowed,
+recorded as a status change and an audit event; a governed activation request that
+waits for founder approval is not built.
+
 The five screens added last, field by field against Part 8.3:
 
 | Screen | Shown from the API | Specified but not recorded, so not shown |
 | --- | --- | --- |
 | F-02 organization chart | departments, code, status, head role, position count, agent count, parent department, reporting lines with type | department navigation as a drill-down tree (parent column only, no hierarchy seed) |
-| F-03 agent workforce | code, name, job title, status, department, version count, instances with client | current tasks, success rate, cost, last execution; inspect, job specification, prompt version, execution history, suspend, request activation, create version |
+| F-03 agent workforce | code, name, job title, status, department, version count, instances with client; job specification, prompt version, suspend, activate | current tasks, success rate, cost, last execution; execution history, create version, version approval, governed activation request |
 | F-04 client management | code, legal name, status, country, data classification, reporting currency, timezone | market, active engagements, monthly contract value, package, service scope, onboarding status, outstanding issues; create and edit |
 | F-06 workflow monitor | definition code, name, status, runs with status, start, end, failure reason | workflow version on the run row, client, current step, assigned agents, duration, approval interruptions, timeline |
 | F-10 system health | database status, kill switches defined, engaged now, which ones | queue, agent worker, integration, storage status, security alerts, metrics, alerting |
@@ -208,8 +230,9 @@ posting.
 1. Real-time frontend updates (15.3). Agent sessions (11.5) are built as a
    first-class record with no retention period or redaction rule set, which are
    open questions.
-2. The actions and the unrecorded fields on F-03, F-04, F-06 and F-10 (see the
-   table under Part 15).
+2. The remaining actions on F-03 (create version, version approval, execution
+   history), F-04 (create and edit) and F-10, and the unrecorded fields on F-03,
+   F-04, F-06 and F-10 (see the table under Part 15).
 3. All four integration families: accounting, banking, email, n8n.
 4. Workload identity and a secrets manager (14.3, 14.4).
 5. CI pipeline, images, and a non-local environment (19.4).

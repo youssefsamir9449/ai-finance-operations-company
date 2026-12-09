@@ -307,6 +307,34 @@
   gap: 6px;
 }
 
+/* F-03: one agent version, with its prompt on demand. */
+.lv-version {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  border-top: 1px solid var(--lv-line);
+}
+
+.lv-version:first-of-type {
+  border-top: 0;
+}
+
+.lv-prompt {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+  line-height: 1.5;
+  direction: ltr;
+  text-align: left;
+  background: var(--lv-surface-2);
+  border-radius: 8px;
+}
+
 .lv-list {
   list-style: none;
   margin: 0;

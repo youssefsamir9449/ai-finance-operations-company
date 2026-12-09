@@ -323,6 +323,10 @@ export const api = {
   positions: (signal?: AbortSignal) => request<PositionRow[]>('/positions', { signal }),
   reportingRelationships: (signal?: AbortSignal) =>
     request<ReportingRelationshipRow[]>('/reporting-relationships', { signal }),
+  suspendAgent: (agentId: string) =>
+    request<AgentRow>(`/agents/${agentId}/suspend`, { method: 'POST', body: {} }),
+  activateAgent: (agentId: string) =>
+    request<AgentRow>(`/agents/${agentId}/activate`, { method: 'POST', body: {} }),
   agentVersions: (agentId: string, signal?: AbortSignal) =>
     request<AgentVersionRow[]>(`/agents/${agentId}/versions`, { signal }),
   agentInstances: (signal?: AbortSignal) =>

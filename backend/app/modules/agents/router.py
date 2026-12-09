@@ -252,6 +252,9 @@ def list_agent_versions(
             "version_number": version.version_number,
             "status": version.status,
             "approved_at": version.approved_at.isoformat() if version.approved_at else None,
+            # The prompt is what the version *is* (TIS-001 F-03 "Review Prompt
+            # Version"), so the monitor can read it rather than guess at it.
+            "system_prompt": version.system_prompt,
             "configuration": version.configuration,
             "created_at": version.created_at.isoformat(),
         }

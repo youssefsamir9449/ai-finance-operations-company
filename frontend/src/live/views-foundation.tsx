@@ -133,6 +133,16 @@ export function WorkforceView() {
   const agents = useAsync((signal) => api.agents(signal), []);
   const instances = useAsync((signal) => api.agentInstances(signal), []);
   const clients = useAsync((signal) => api.clients(signal), []);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [specAgent, setSpecAgent] = useState<string | null>(null);
+  const [versionsAgent, setVersionsAgent] = useState<string | null>(null);
+  const versions = useAsync(
+    (signal) => (versionsAgent ? api.agentVersions(versionsAgent, signal) : Promise.resolve([])),
+    [versionsAgent],
+    300000,
+  );
+
   if (agents.loading || instances.loading || clients.loading) return <Loading what="سجل الوكلاء" />;
   if (agents.error) return <Failure message={agents.error} onRetry={agents.reload} />;
   const agentRows: AgentRow[] = agents.data ?? [];
@@ -141,6 +151,28 @@ export function WorkforceView() {
   const clientCode = (id: string | null) =>
     id ? clientRows.find((c) => c.id === id)?.client_code ?? 'عميل مش في السجل' : '—';
   const active = agentRows.filter((a) => a.status === 'active').length;
+  const spec = agentRows.find((a) => a.id === specAgent) ?? null;
+  const versionOwner = agentRows.find((a) => a.id === versionsAgent) ?? null;
+
+  // The registry allows only active <-> suspended here (the router's own
+  // ALLOWED_TRANSITIONS), so those are the only two controls offered.
+  async function changeStatus(agentId: string, action: 'suspend' | 'activate') {
+    setBusy(`${agentId}:${action}`);
+    setActionError(null);
+    try {
+      if (action === 'suspend') await api.suspendAgent(agentId);
+      else await api.activateAgent(agentId);
+      agents.reload();
+    } catch (error) {
+      setActionError(
+        error instanceof ApiError
+          ? error.message
+          : 'حالة الدور ما اتغيّرتش، والحالة المعروضة هي الحقيقية.',
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
 
   return (
     <>
@@ -158,7 +190,15 @@ export function WorkforceView() {
           <strong>{instanceRows.length}</strong>
         </div>
       </div>
-      <Panel title="سجل الوكلاء" hint="الدور وحالته وعدد نسخه. الحالة من السجل، مش من آخر تشغيل.">
+      {actionError && (
+        <p className="lv-error" role="alert">
+          {actionError}
+        </p>
+      )}
+      <Panel
+        title="سجل الوكلاء"
+        hint="الدور وحالته وعدد نسخه. الحالة من السجل، مش من آخر تشغيل. الإيقاف والتفعيل بيتنفذوا في السجل وبيتسجلوا في audit؛ التفعيل هنا تغيير حالة، مش طلب موافقة، وربط الموافقة على الإصدار لسه من Milestone 6."
+      >
         <table className="lv-table">
           <thead>
             <tr>
@@ -167,11 +207,17 @@ export function WorkforceView() {
               <th>المسمى</th>
               <th>الحالة</th>
               <th>نسخ</th>
+              <th>إجراء</th>
             </tr>
           </thead>
           <tbody>
             {agentRows.slice(0, 60).map((agent) => (
-              <tr key={agent.id} data-agent={agent.agent_code}>
+              <tr
+                key={agent.id}
+                data-agent={agent.agent_code}
+                data-agent-status={agent.status}
+                data-agent-id={agent.id}
+              >
                 <td>{agent.agent_code}</td>
                 <td>{agent.agent_name}</td>
                 <td>{agent.job_title}</td>
@@ -179,12 +225,112 @@ export function WorkforceView() {
                   <Pill value={agent.status} />
                 </td>
                 <td>{instanceRows.filter((i) => i.agent_role_id === agent.id).length}</td>
+                <td className="lv-row-actions">
+                  <button
+                    type="button"
+                    className="lv-btn lv-btn-small"
+                    data-action="spec"
+                    onClick={() => setSpecAgent(specAgent === agent.id ? null : agent.id)}
+                  >
+                    المواصفات
+                  </button>
+                  <button
+                    type="button"
+                    className="lv-btn lv-btn-small"
+                    data-action="versions"
+                    onClick={() => setVersionsAgent(versionsAgent === agent.id ? null : agent.id)}
+                  >
+                    الإصدارات
+                  </button>
+                  {agent.status === 'active' && (
+                    <button
+                      type="button"
+                      className="lv-btn lv-btn-small lv-btn-no"
+                      data-action="suspend"
+                      disabled={busy === `${agent.id}:suspend`}
+                      onClick={() => changeStatus(agent.id, 'suspend')}
+                    >
+                      إيقاف
+                    </button>
+                  )}
+                  {agent.status === 'suspended' && (
+                    <button
+                      type="button"
+                      className="lv-btn lv-btn-small lv-btn-ok"
+                      data-action="activate"
+                      disabled={busy === `${agent.id}:activate`}
+                      onClick={() => changeStatus(agent.id, 'activate')}
+                    >
+                      تفعيل
+                    </button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="lv-hint">معروض أول 60 دور من {agentRows.length}.</p>
       </Panel>
+      {spec && (
+        <Panel
+          title={`مواصفات الدور — ${spec.agent_code}`}
+          hint="اللي السجل بيحتفظ بيه عن الدور. أي خانة فاضية معناها إن السجل مش حافظها، مش إنها غير مطلوبة."
+        >
+          <table className="lv-table">
+            <tbody>
+              {(
+                [
+                  ['المسمى', spec.job_title],
+                  ['المدير', spec.manager_agent_code ?? spec.reports_to_label ?? '—'],
+                  ['إصدار الدور', spec.role_version],
+                  ['المهمة', spec.mission ?? '—'],
+                  ['المسؤوليات', (spec.responsibilities ?? []).join('، ') || '—'],
+                  ['المدخلات', (spec.inputs ?? []).join('، ') || '—'],
+                  ['المخرجات', (spec.outputs ?? []).join('، ') || '—'],
+                  ['الأدوات', (spec.tools ?? []).join('، ') || '—'],
+                  ['الصلاحيات', spec.authority ?? '—'],
+                  ['الممنوعات', spec.prohibitions ?? '—'],
+                  ['القيود', spec.restrictions ?? '—'],
+                  ['التصعيد', spec.escalation ?? '—'],
+                ] as [string, string][]
+              ).map(([label, value]) => (
+                <tr key={label}>
+                  <th>{label}</th>
+                  <td>{value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Panel>
+      )}
+      {versionOwner && (
+        <Panel
+          title={`إصدارات — ${versionOwner.agent_code}`}
+          hint="الإصدار وحالته وتاريخ اعتماده، ونص الـ prompt زي ما هو محفوظ. النسخة المسودة لا تُشغّل."
+        >
+          {versions.loading && <p className="lv-hint">بيتم التحميل…</p>}
+          {versions.error && <p className="lv-error">{versions.error}</p>}
+          {!versions.loading && !versions.error && (versions.data ?? []).length === 0 && (
+            <p className="lv-hint">مفيش إصدارات مسجلة للدور ده.</p>
+          )}
+          {(versions.data ?? []).map((version) => (
+            <div key={version.id} className="lv-version" data-version={version.version_number}>
+              <div>
+                <b>v{version.version_number}</b> <Pill value={version.status} />{' '}
+                <span className="lv-muted">
+                  {version.approved_at ? when(version.approved_at) : 'مش معتمد'}
+                </span>
+              </div>
+              <details>
+                <summary>نص الـ prompt</summary>
+                <pre dir="ltr" className="lv-prompt">
+                  {version.system_prompt ?? 'الإصدار ده مش حافظ prompt.'}
+                </pre>
+              </details>
+            </div>
+          ))}
+        </Panel>
+      )}
       <Panel title="نسخ التشغيل" hint="نسخة التشغيل بتربط الدور بإصدار معتمد وبعميل.">
         <table className="lv-table">
           <thead>
