@@ -23,6 +23,20 @@ transaction is queued as a `mapping_required` exception. That is deliberate: the
 alternative would be guessing account codes or falling back to a broader rule,
 both of which the founder ruled out.
 
+## The parent table, checked
+
+`legal_entity_id` points at `core.client_entities`, not at a table called
+`legal_entities`: that name does not exist anywhere in the schema. The legal
+entity of a client is `core.client_entities`, whose primary key is a UUID `id`
+and which carries `client_id` and `functional_currency`. Verified against the
+generated data dictionary and the models on 2026-12-09.
+
+Because `client_entities` itself carries `client_id`, the mapping table's own
+`client_id` is a deliberate duplication, not an accident: the founder's key names
+both, and a rule may be written for a client before every entity of that client
+has a chart of accounts. The unique key below therefore does not try to derive
+one from the other.
+
 ## What it changes
 
 One table is replaced. Nothing else in the schema moves.
@@ -32,7 +46,7 @@ One table is replaced. Nothing else in the schema moves.
 CREATE TABLE finance.account_code_mappings_new (
     id                   uuid PRIMARY KEY,
     client_id            uuid NOT NULL REFERENCES finance.clients (id),
-    legal_entity_id      uuid NULL REFERENCES finance.legal_entities (id),
+    legal_entity_id      uuid NULL REFERENCES core.client_entities (id),
     transaction_type     varchar(50) NOT NULL,
     proposed_account_code varchar(50) NOT NULL,
     currency             char(3) NULL,          -- optional overlay; a rule with a

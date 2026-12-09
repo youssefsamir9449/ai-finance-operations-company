@@ -3,7 +3,7 @@
  *
  * Each screen reads the API on mount and shows what it returned. The two
  * reporting states are shown as two columns because the founder keeps them
- * separate: validated is a review outcome, released is a delivery state, and
+ * separate: validated is a review outcome, released is an issuance state, and
  * release only happens once the recorded approvals exist.
  */
 import { useState } from 'react';
@@ -29,7 +29,7 @@ const REVIEW_LABEL: Record<string, string> = {
 
 const DELIVERY_LABEL: Record<string, string> = {
   draft: 'لسه ما اتصدرتش',
-  released: 'اتصدرت للعميل',
+  released: 'اتصدرت',
 };
 
 const PROCESSING_LABEL: Record<string, string> = {
@@ -148,7 +148,7 @@ export function ReportsView() {
         <div>
           <h2 className="lv-h2">التقارير</h2>
           <p className="lv-hint">
-            حالتين منفصلتين زي ما اتفقنا: مراجعة (مسودة ← بانتظار المراجعة ← اتعتمدت أو اترفضت) وتسليم (مسودة ← اتصدرت).
+            حالتين منفصلتين زي ما اتفقنا: مراجعة (مسودة ← بانتظار المراجعة ← اتعتمدت أو اترفضت) وإصدار (مسودة ← اتصدرت).
             اعتماد المراجعة معناه إن التقرير عدّى المراجعة الفنية والجودة، ومش موافقة نهائية؛ الإصدار لسه محتاج الموافقات
             المسجلة من صاحب الصلاحية.
           </p>
@@ -176,7 +176,7 @@ export function ReportsView() {
               <th>التقرير</th>
               <th>الفترة</th>
               <th>المراجعة</th>
-              <th>التسليم</th>
+              <th>الإصدار</th>
               <th>اتعمل</th>
               <th>الإجراءات</th>
             </tr>
@@ -259,7 +259,7 @@ export function ReportsView() {
                             className="lv-btn lv-btn-small lv-btn-primary"
                             disabled={busy === `${row.id}-release`}
                             onClick={() =>
-                              run(`${row.id}-release`, 'اتصدرت للعميل', () =>
+                              run(`${row.id}-release`, 'اتصدرت', () =>
                                 api.releaseReport(row.id, request.id),
                               )
                             }
