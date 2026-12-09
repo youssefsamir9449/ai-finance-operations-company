@@ -40,6 +40,12 @@ jobs:
       - name: published status figures match this run
         working-directory: backend
         run: python scripts/build_status.py --junit /tmp/junit.xml --check
+      # The File cannot import from outside its own directory, so it carries
+      # copies of the app's modules. They are build output: this fails when a
+      # copy stops matching frontend/src.
+      - name: the File's copies match frontend/src
+        working-directory: backend
+        run: python scripts/sync_file_sources.py --check
 
   frontend:
     name: frontend typecheck and build

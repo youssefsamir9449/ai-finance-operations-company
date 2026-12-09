@@ -8,6 +8,41 @@ by the backend. The platform's Files renderer compiles these `.tsx` sources with
 esbuild and renders them in headless Chrome. There is no `package.json`, no dev
 server and no backend wiring: the page reads nothing at run time.
 
+## Two views behind one switch
+
+`src/App.tsx` is the page (the Files build also needs `src/main.tsx`, which mounts
+the same component). It renders:
+
+* **حالة الشغل** — the status board from `src/board.tsx`, whose figures are
+  generated (see below);
+* **التطبيق** — the live app's own screens from `frontend/src/live/`, running
+  against a demo stub instead of the backend.
+
+A File is static and cannot reach the API, so `src/api/client.ts` here is a stub
+that answers every call the screens make from `src/stub/seed.ts`. It exports the
+same names with the same signatures as `frontend/src/api/client.ts`: switching
+back to the real backend is replacing that one file. The seed is invented to
+exercise the screens, it is never measured, and every screen that reads it sits
+under a sticky banner that says so in Arabic, above the app, on every tab.
+
+The copies are build output, not source. The Files build cannot resolve an import
+from outside the project directory (it answers `Could not resolve "../../src/..."`),
+so `backend/scripts/sync_file_sources.py` writes every copy from `frontend/src`
+and applies the four renderer adaptations by name, with the reason: `shell.tsx`
+(the blueprint tab points at `deck-app.tsx`), `ui.tsx` (the renderer's React has
+no `useSyncExternalStore`), `login.tsx` (no `import.meta.env` in a static bundle)
+and `views.tsx` (the hint lines that claimed a direct read from `ops.tasks` and
+friends now say the data is demo).
+
+Do not edit a copy: edit `frontend/src` and run
+
+```bash
+cd backend && python scripts/sync_file_sources.py
+```
+
+CI runs the same script with `--check` and fails when a copy stops matching its
+source, and `backend/tests/test_status_board.py` checks it again from the suite.
+
 ## The figures are generated, never typed
 
 `src/status.generated.json` is written by `backend/scripts/build_status.py` from
@@ -54,9 +89,14 @@ repository and the founder's rule is that no secret lives in the repo.
 
 ## What is in here
 
-* `src/main.tsx` — entry, mounts `FileRouter` from `@instinct/files` and renders `App`
-* `src/App.tsx` — the board: tabs, founder view, approvals, tasks, map, structure,
+* `src/App.tsx` — the page: the switch, the demo banner, and the two views
+* `src/main.tsx` — the entry the Files build requires; mounts the same `App`
+* `src/board.tsx` — the board: tabs, founder view, approvals, tasks, map, structure,
   and the generated status strip at the top
+* `src/live/` — the live app's screens, copied from `frontend/src/live/`
+* `src/deck-app.tsx` — the blueprint deck the app's blueprint tab renders
+* `src/api/client.ts` — the demo stub; `src/api/types.ts` — the API's types
+* `src/stub/seed.ts` — the demo data, invented, never measured
 * `src/blueprint.ts` — the blueprint document data (roles, divisions, agents,
   tasks, approvals, departments, memory notes)
 * `src/workforce.ts`, `src/workforce-views.tsx` — the agents tab

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import sys
 
 import pytest
@@ -30,24 +31,7 @@ import build_status  # noqa: E402
 STATUS = ROOT / "frontend" / "file-status" / "src" / "status.generated.json"
 LOG = ROOT / "frontend" / "file-status" / "status-log.json"
 BOARD = ROOT / "frontend" / "file-status" / "src"
-
-REGENERATE = (
-    "regenerate it: cd backend && python -m pytest -q --junitxml=/tmp/junit.xml "
-    "&& python scripts/build_status.py --junit /tmp/junit.xml"
-)
-
-# Modules the board shares with the live app's blueprint tab. They are copies, so
-# the only thing that keeps them honest is this comparison.
-SHARED = (
-    "commercial.ts",
-    "commercial-views.tsx",
-    "ops.ts",
-    "ops-views.tsx",
-    "scene.tsx",
-    "workforce.ts",
-    "workforce-views.tsx",
-)
-
+LIVE_APP = ROOT / "frontend" / "src"
 
 @pytest.fixture(scope="module")
 def status() -> dict:
@@ -97,22 +81,62 @@ def test_every_count_matches_the_rows_it_summarises(status: dict) -> None:
 
 def test_no_count_is_typed_into_the_board() -> None:
     """The board reads the generated file; a KPI block in source is the old bug."""
-    app = (BOARD / "App.tsx").read_text(encoding="utf-8")
+    board = (BOARD / "board.tsx").read_text(encoding="utf-8")
     blueprint = (BOARD / "blueprint.ts").read_text(encoding="utf-8")
-    assert "status.generated.json" in app, "the board no longer imports the generated figures"
+    assert "status.generated.json" in board, "the board no longer imports the generated figures"
     assert "export const KPIS" not in blueprint, (
         "a typed KPI block is back in the board's blueprint.ts; the figures come from "
         "status.generated.json, not from source"
     )
 
 
-@pytest.mark.parametrize("name", SHARED)
-def test_shared_module_matches_the_live_app(name: str) -> None:
-    """The board carries copies of the live app's modules; they must not drift."""
-    board_copy = (BOARD / name).read_text(encoding="utf-8")
-    app_copy = (ROOT / "frontend" / "src" / name).read_text(encoding="utf-8")
-    assert board_copy == app_copy, (
-        f"frontend/file-status/src/{name} and frontend/src/{name} have diverged. "
-        "Copy one over the other deliberately, or the board and the app tell "
-        "different stories."
+def test_the_file_cannot_reach_the_network() -> None:
+    """A File is static: the stub answers every call, and nothing fetches."""
+    stub = (BOARD / "api" / "client.ts").read_text(encoding="utf-8")
+    for banned in ("fetch(", "XMLHttpRequest", "navigator.sendBeacon", "new WebSocket"):
+        assert banned not in stub, (
+            f"the File's api/client.ts contains {banned!r}; a File cannot reach the backend, "
+            "so the stub must answer from seed data only"
+        )
+    assert "stub/seed" in stub, "the stub no longer answers from the seed file"
+
+
+def test_the_stub_answers_every_call_the_screens_make() -> None:
+    """A screen calling a method the stub lacks fails at run time, not at build time."""
+    stub = (BOARD / "api" / "client.ts").read_text(encoding="utf-8")
+    called: set[str] = set()
+    for path in (BOARD / "live").glob("*.tsx"):
+        called.update(re.findall(r"\bapi\.([a-zA-Z]+)", path.read_text(encoding="utf-8")))
+    missing = sorted(name for name in called if f"  {name}:" not in stub)
+    assert not missing, f"the demo stub does not implement {missing}"
+
+
+def test_every_screen_carries_the_demo_banner() -> None:
+    """The banner is the only thing separating invented figures from measured ones."""
+    app = (BOARD / "App.tsx").read_text(encoding="utf-8")
+    assert "fs-demo-banner" in app, "the File's app view lost its demo banner"
+    assert "مش مقاسة" in app, "the banner no longer says the figures are not measured"
+
+
+def test_file_copies_match_their_source_of_truth() -> None:
+    """The File's copies are build output: they must equal what the sync writes."""
+    sys.path.insert(0, str(BACKEND / "scripts"))
+    import sync_file_sources
+
+    stale = []
+    for path, text in sorted(sync_file_sources.wanted().items()):
+        current = path.read_text(encoding="utf-8") if path.exists() else None
+        if current != text:
+            stale.append(path.relative_to(ROOT).as_posix())
+    assert not stale, (
+        f"these File copies no longer match frontend/src: {stale}. They are build output, "
+        "not source: run `cd backend && python scripts/sync_file_sources.py`."
     )
+
+
+def test_the_file_carries_every_live_screen() -> None:
+    """A screen missing from the File is a screen the published app does not have."""
+    for source in sorted((ROOT / "frontend" / "src" / "live").iterdir()):
+        if source.suffix not in {".tsx", ".css"}:
+            continue
+        assert (BOARD / "live" / source.name).exists(), f"{source.name} is not in the File"
