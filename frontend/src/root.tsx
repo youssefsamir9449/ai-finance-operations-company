@@ -6,6 +6,7 @@
  */
 import { AuthProvider, useAuth } from './live/auth';
 import { LoginScreen } from './live/login';
+import { PortalShell } from './live/portal';
 import { Shell } from './live/shell';
 import './live/live.css';
 
@@ -19,6 +20,9 @@ function Gate() {
     );
   }
   if (state.status === 'anonymous') return <LoginScreen />;
+  // A portal identity is bound to one client: it gets the portal, never the
+  // founder dashboard.
+  if (!state.principal.corporate_scope) return <PortalShell />;
   return <Shell />;
 }
 

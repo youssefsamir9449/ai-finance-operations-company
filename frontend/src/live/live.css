@@ -728,3 +728,17 @@
   flex-basis: 100%;
   margin-top: 8px;
 }
+
+/* --- client portal (TIS-001 Part 8.4) --------------------------------- */
+.pt-root .lv-main { padding: 24px; display: grid; gap: 18px; }
+.pt-list { margin: 0; padding-inline-start: 18px; display: grid; gap: 6px; color: #cfe3f5; font-size: 14px; }
+.pt-upload { display: inline-flex; align-items: center; gap: 10px; margin-block-end: 12px; }
+.pt-upload span { border: 1px solid #2b6f8f; padding: 6px 14px; border-radius: 8px; cursor: pointer; color: #9fe6ff; }
+.pt-upload input { display: none; }
+.pt-form { display: grid; gap: 10px; max-width: 620px; }
+.pt-form input, .pt-form textarea {
+  background: #0d1b26; border: 1px solid #1f3d4f; border-radius: 8px; padding: 8px 10px; color: #e6f3ff;
+  font-family: inherit; font-size: 14px;
+}
+.pt-error { color: #ff9b9b; font-size: 13px; }
+.pt-queue h3 { font-size: 15px; margin: 10px 0 6px; color: #bfe6ff; }

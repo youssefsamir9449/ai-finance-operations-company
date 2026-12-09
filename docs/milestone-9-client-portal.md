@@ -30,13 +30,17 @@ documents, monitor progress, review deliverables and make authorized decisions.
   been made, no chart of accounts has been retrieved, and `POST
   /integrations/accounting/{provider}/verify` answers 503 for every provider.
   The seam exists so an adapter can be dropped in; an adapter does not exist.
-- **Portal frontend.** The portal routes are specified in Part 15.2 and the API
-  behind them exists, but the client-facing screens are not built. The founder
-  dashboard is the only frontend today.
+- **Portal frontend.** Built: `frontend/src/live/portal.tsx`, chosen by
+  `root.tsx` for any identity without corporate scope, so a portal user lands on
+  the portal and never on the founder dashboard. Five screens: overview,
+  documents (with upload), reports, support, approvals. What it does not have:
+  reconciliations, contract and billing, communications and service-status
+  detail, all of which remain unbuilt portal functions from Part 8.4.
 
 ## What the acceptance line would need
 
 "Securely submit documents, monitor progress, review deliverables, make
-authorized decisions" is true at the API level for a portal identity, and not yet
-true for a person using a browser, because there are no portal screens. That is
-the honest gap between this milestone and its acceptance criterion.
+authorized decisions" is now true in a browser for a portal identity, for the
+five screens above. Proven from the browser, not only the API: a portal user bound
+to one client gets 404 for another client's ticket list and ticket, and an
+internal note that exists on the same ticket never appears in the portal.

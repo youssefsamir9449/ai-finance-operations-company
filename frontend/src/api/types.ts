@@ -322,3 +322,18 @@ export interface PromotionResult {
     credit_amount: string | null;
   }[];
 }
+
+export interface SupportRequestRow {
+  id: string;
+  client_id: string;
+  subject: string;
+  body: string;
+  status: string;
+  opened_by: string | null;
+  opened_by_client_user: boolean;
+  client_note: string | null;
+  /** Null for a portal caller: the API never sends it, it does not hide it here. */
+  internal_note: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}

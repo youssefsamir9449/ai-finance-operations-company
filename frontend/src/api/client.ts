@@ -32,6 +32,7 @@ import type {
   LoginResult,
   Principal,
   SecurityControl,
+  SupportRequestRow,
   SystemHealth,
   TaskRow,
 } from './types';
@@ -296,6 +297,13 @@ export const api = {
     request<JournalEvidenceRow[]>(`/journal-drafts/${draftId}/evidence`, { signal }),
   accountCodeMappings: (signal?: AbortSignal) =>
     request<AccountCodeMappingRow[]>('/account-code-mappings', { signal }),
+
+  supportRequests: (clientId: string, signal?: AbortSignal) =>
+    request<SupportRequestRow[]>(`/clients/${clientId}/support-requests`, { signal }),
+  openSupportRequest: (clientId: string, body: { subject: string; body: string }) =>
+    request<SupportRequestRow>(`/clients/${clientId}/support-requests`, { method: 'POST', body }),
+  updateSupportRequest: (id: string, body: { status?: string; client_note?: string }) =>
+    request<SupportRequestRow>(`/support-requests/${id}/update`, { method: 'POST', body }),
 
   controls: (signal?: AbortSignal) => request<SecurityControl[]>('/security/controls', { signal }),
   engageControl: (code: string) =>
