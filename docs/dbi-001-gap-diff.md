@@ -1,42 +1,21 @@
 # DBI-001 gap diff (column level)
 
 Source: DBI-001 Database Implementation Blueprint v1.0.
-Current side: `main` after the schema move and the missing-table build.
+Current side: `main` after the schema move, the ops alignment and the missing-table build.
 
-- conforming: 0
-- present, columns differ: 26
-- missing table: 24
+- conforming: 19
+- present, columns differ: 28
+- missing table: 3
 
-Extra columns that the document does not name are deliberate and each one is listed with its
-reason in `dbi-001-additions.md`; the pairs that are really a rename are listed there too.
+Extra columns the document does not name are deliberate; each is listed with its reason in
+`dbi-001-additions.md`, together with the pairs that are really a rename.
 
 ## Missing tables
 
 | Table | Columns in DBI-001 |
 |---|---|
-| core.agent_evaluations | 11 |
-| security.agent_tool_grants | 8 |
 | ops.outbox_events | 10 |
-| ops.idempotency_records | 9 |
-| docs.documents | 13 |
-| docs.document_versions | 8 |
-| docs.document_extractions | 9 |
-| knowledge.knowledge_documents | 10 |
-| knowledge.knowledge_versions | 10 |
-| finance.transaction_staging | 17 |
-| finance.journal_drafts | 16 |
-| finance.journal_draft_lines | 12 |
-| finance.reconciliation_runs | 14 |
-| finance.reconciliation_items | 9 |
-| finance.closing_periods | 10 |
-| finance.reporting_runs | 13 |
-| ops.exceptions | 14 |
 | ops.exception_events | 0 |
-| integrations.integration_connections | 10 |
-| integrations.external_object_mappings | 8 |
-| audit.tool_execution_logs | 11 |
-| monitoring.usage_records | 11 |
-| monitoring.cost_records | 10 |
 | monitoring.system_health_events | 0 |
 
 ## Present, columns differ
@@ -66,6 +45,30 @@ reason in `dbi-001-additions.md`; the pairs that are really a rename are listed 
 | ops.workflow_versions | - | approved_by_user_id, created_at, updated_at |
 | ops.workflow_runs | - | created_at, input_data, lease_expires_at, locked_by, record_version, tenant_id, updated_at |
 | ops.workflow_steps | - | attempt_count, created_at, failure_category, failure_reason, next_attempt_at, tenant_id, updated_at |
+| docs.documents | checksum_sha256 | - |
+| docs.document_versions | checksum_sha256 | - |
 | ops.approval_requests | scope_type, client_id, task_id, action_payload, risk_level, approver_type, requested_at, resolved_at | activity, amount, beneficiary, created_at, currency, decided_at, evidence, executed_at, execution_status, policy_id, proposed_action, requested_by_user_id, requesting_agent_role_id, required_decider, risk_classification, target_id, target_type, tenant_id, updated_at |
 | ops.approval_decisions | approver_user_id, decision_reason, authenticated_at | decided_at, decided_by_label, decided_by_user_id, evidence_reference, rationale, tenant_id, updated_at |
 | audit.audit_events | scope_type, client_id, actor_type, actor_id, event_payload, correlation_id, occurred_at | actor_agent_role_id, actor_user_id, created_at, payload, summary, tenant_id, updated_at |
+
+## Conforming
+
+- core.agent_evaluations
+- security.agent_tool_grants
+- ops.idempotency_records
+- docs.document_extractions
+- knowledge.knowledge_documents
+- knowledge.knowledge_versions
+- finance.transaction_staging
+- finance.journal_drafts
+- finance.journal_draft_lines
+- finance.reconciliation_runs
+- finance.reconciliation_items
+- finance.closing_periods
+- finance.reporting_runs
+- ops.exceptions
+- integrations.integration_connections
+- integrations.external_object_mappings
+- audit.tool_execution_logs
+- monitoring.usage_records
+- monitoring.cost_records
