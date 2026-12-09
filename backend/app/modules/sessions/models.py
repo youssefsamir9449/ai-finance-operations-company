@@ -7,9 +7,21 @@ those live here as a status or an amount.
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import (
+    CHAR,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, TimestampMixin, UUIDPrimaryKeyMixin, utcnow
@@ -55,6 +67,9 @@ class AgentSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now()
     )
     closed_at: Mapped[object | None] = mapped_column(DateTime(timezone=True))
+    # Retention (migration 0032): when the content went, and when the metadata goes.
+    content_purged_at: Mapped[object | None] = mapped_column(DateTime(timezone=True))
+    metadata_expires_at: Mapped[object | None] = mapped_column(DateTime(timezone=True))
 
 
 class AgentSessionTurn(Base, UUIDPrimaryKeyMixin, TimestampMixin):
@@ -72,3 +87,48 @@ class AgentSessionTurn(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     sequence: Mapped[int] = mapped_column(Integer, nullable=False)
     speaker: Mapped[str] = mapped_column(String(20), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    # What survives the content: the tool's name, how the call ended, and its
+    # error code. Never the arguments and never the result.
+    tool_name: Mapped[str | None] = mapped_column(String(100))
+    outcome_summary: Mapped[str | None] = mapped_column(String(200))
+    error_code: Mapped[str | None] = mapped_column(String(50))
+
+
+class AgentSessionMetadata(Base):
+    """What is left of a session after its content is deleted (migration 0032).
+
+    Founder decision 2026-12-09: metadata may be kept for twelve months, and it
+    must not contain conversation text, document content or a secret. This table
+    has no column that could hold any of those, which is the point of it being
+    separate from the session rather than a set of nullable fields on it.
+    """
+
+    __tablename__ = "agent_session_metadata"
+    __table_args__ = (
+        CheckConstraint("cost_amount IS NULL OR cost_amount >= 0", name="ck_session_metadata_cost"),
+        CheckConstraint("total_tokens IS NULL OR total_tokens >= 0", name="ck_session_metadata_tokens"),
+        {"schema": "core"},
+    )
+
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("core.agent_sessions.id", ondelete="CASCADE"), primary_key=True
+    )
+    client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    agent_role_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    agent_version_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    agent_instance_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    model: Mapped[str | None] = mapped_column(String(100))
+    task_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    workflow_run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    execution_status: Mapped[str | None] = mapped_column(String(30))
+    prompt_tokens: Mapped[int | None] = mapped_column(Integer)
+    completion_tokens: Mapped[int | None] = mapped_column(Integer)
+    total_tokens: Mapped[int | None] = mapped_column(Integer)
+    cost_amount: Mapped[object | None] = mapped_column(Numeric(14, 6))
+    cost_currency: Mapped[str | None] = mapped_column(CHAR(3))
+    tool_calls: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    content_purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

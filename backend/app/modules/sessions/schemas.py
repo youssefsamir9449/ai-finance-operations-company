@@ -23,6 +23,11 @@ class AgentSessionCreate(BaseModel):
 class AgentSessionTurnCreate(BaseModel):
     speaker: str = Field(pattern="^(agent|user|system|tool)$")
     content: str = Field(min_length=1)
+    # Kept beside the content so it can outlive it: the tool's name, a short
+    # outcome, and an error code. All three are sanitized like the content.
+    tool_name: str | None = Field(default=None, max_length=100)
+    outcome_summary: str | None = Field(default=None, max_length=200)
+    error_code: str | None = Field(default=None, max_length=50)
 
 
 class AgentSessionTurnOut(TimestampedOut):
@@ -30,6 +35,9 @@ class AgentSessionTurnOut(TimestampedOut):
     sequence: int
     speaker: str
     content: str
+    tool_name: str | None = None
+    outcome_summary: str | None = None
+    error_code: str | None = None
 
 
 class AgentSessionOut(TimestampedOut):
@@ -45,6 +53,8 @@ class AgentSessionOut(TimestampedOut):
     opened_by: uuid.UUID | None
     opened_at: object
     closed_at: object | None
+    content_purged_at: object | None = None
+    metadata_expires_at: object | None = None
 
 
 class AgentSessionDetailOut(AgentSessionOut):

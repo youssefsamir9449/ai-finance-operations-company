@@ -20,6 +20,7 @@ from app.core.exceptions import Conflict, NotFound, ValidationFailure
 from app.modules.audit import service as audit
 from app.modules.identity.provider import Principal
 from app.modules.sessions.models import AgentSession, AgentSessionTurn
+from app.modules.sessions import retention
 from app.modules.sessions.sanitize import sanitize
 from app.modules.sessions.schemas import (
     AgentSessionCreate,
@@ -47,6 +48,9 @@ def _turn_out(turn: AgentSessionTurn) -> AgentSessionTurnOut:
         sequence=turn.sequence,
         speaker=turn.speaker,
         content=turn.content,
+        tool_name=turn.tool_name,
+        outcome_summary=turn.outcome_summary,
+        error_code=turn.error_code,
         created_at=turn.created_at,
         updated_at=turn.created_at,
     )
@@ -67,6 +71,8 @@ def _out(record: AgentSession) -> AgentSessionOut:
         opened_by=record.opened_by,
         opened_at=record.opened_at,
         closed_at=record.closed_at,
+        content_purged_at=record.content_purged_at,
+        metadata_expires_at=record.metadata_expires_at,
         created_at=record.created_at,
         updated_at=record.updated_at,
     )
@@ -180,6 +186,10 @@ def append_turn(
         sequence=int(highest) + 1,
         speaker=payload.speaker,
         content=sanitized.text,
+        # The tool fields outlive the content, so they are sanitized the same way.
+        tool_name=payload.tool_name,
+        outcome_summary=(sanitize(payload.outcome_summary).text if payload.outcome_summary else None),
+        error_code=payload.error_code,
     )
     db.add(turn)
     record.turn_count = int(highest) + 1
@@ -220,3 +230,37 @@ def close_session(
         summary="agent session closed",
     )
     return _out(record)
+
+
+@router.post("/agent-sessions/retention/purge")
+def purge_session_content(
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("agent:controlled_write")),
+) -> dict:
+    """Delete the content of every session past its thirty days.
+
+    The operational half of the retention policy (founder decision 2026-12-09).
+    Content goes; the metadata row stays, and it never held the content.
+    """
+    if not principal.is_founder:
+        raise ValidationFailure("retention runs are a founder action")
+    result = retention.purge_due(db)
+    db.commit()
+    return {
+        "sessions_purged": len(result.sessions),
+        "turns_deleted": result.turns_deleted,
+        "metadata_written": result.metadata_written,
+    }
+
+
+@router.post("/agent-sessions/retention/expire-metadata")
+def expire_session_metadata(
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("agent:controlled_write")),
+) -> dict:
+    """Delete metadata rows past their twelve months."""
+    if not principal.is_founder:
+        raise ValidationFailure("retention runs are a founder action")
+    deleted = retention.expire_metadata(db)
+    db.commit()
+    return {"metadata_deleted": deleted}
