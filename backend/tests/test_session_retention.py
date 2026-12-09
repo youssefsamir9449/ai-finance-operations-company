@@ -283,3 +283,95 @@ def test_purging_a_session_leaves_the_financial_records_alone(
 
     the_client = client.get(f"/api/v1/clients/{client_id}", headers=founder_headers)
     assert the_client.status_code == 200, the_client.text
+
+
+def _document_client(client, headers) -> str:
+    import uuid as _uuid
+
+    suffix = _uuid.uuid4().hex[:6]
+    created = client.post(
+        "/api/v1/clients",
+        headers=headers,
+        json={
+            "client_code": f"RET-{suffix}",
+            "legal_name": f"Retention Client {suffix}",
+            "data_classification": "synthetic",
+        },
+    )
+    assert created.status_code == 201, created.text
+    return created.json()["id"]
+
+
+def test_purging_a_session_leaves_its_documents_and_extractions_intact(
+    client, founder_headers, admin_session, monkeypatch
+):
+    """Test 8 of the nine, the document-linked half.
+
+    A session that worked on a document is purged after thirty days. The
+    document, its version, its stored bytes and its queued extraction all
+    survive, because session retention reaches only session content.
+    """
+    from app.modules.documents import scanning
+
+    monkeypatch.setattr(
+        scanning,
+        "configured_scanner",
+        lambda: (lambda content: scanning.ScanResult(verdict="clean", engine="stand-in")),
+    )
+    pdf = b"%PDF-1.4\nsynthetic statement for the retention test\n%%EOF\n"
+    client_id = _document_client(client, founder_headers)
+
+    started = client.post(
+        "/api/v1/documents/upload",
+        headers=founder_headers,
+        json={
+            "client_id": client_id,
+            "file_name": "statement.pdf",
+            "mime_type": "application/pdf",
+            "file_size": len(pdf),
+            "document_type": "bank_statement",
+            "classification": "financial",
+        },
+    )
+    assert started.status_code == 201, started.text
+    document_id = started.json()["document"]["id"]
+    stored = client.put(started.json()["upload"]["url"], content=pdf)
+    assert stored.status_code == 200, stored.text
+    scanned = client.post(f"/api/v1/documents/{document_id}/scan", headers=founder_headers)
+    assert scanned.status_code == 200, scanned.text
+    extracted = client.post(f"/api/v1/documents/{document_id}/extract", headers=founder_headers)
+    assert extracted.status_code == 201, extracted.text
+    extraction_id = extracted.json()["id"]
+
+    session_id = _open(client, founder_headers, client_id)
+    _turn(client, founder_headers, session_id, "user", "read statement.pdf and list the fees")
+    _turn(client, founder_headers, session_id, "agent", "two fees, 1,250.7500 EGP in total")
+    _backdate(admin_session, session_id, 31)
+
+    run = client.post("/api/v1/agent-sessions/retention/purge", headers=founder_headers)
+    assert run.status_code == 200, run.text
+
+    # The session's content is gone.
+    detail = client.get(f"/api/v1/agent-sessions/{session_id}", headers=founder_headers)
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["turns"] == []
+    assert detail.json()["content_purged_at"] is not None
+
+    # The document, its version, its bytes and its extraction are untouched.
+    document = client.get(f"/api/v1/documents/{document_id}", headers=founder_headers)
+    assert document.status_code == 200, document.text
+    assert document.json()["processing_status"] == "extraction_requested"
+    versions = client.get(f"/api/v1/documents/{document_id}/versions", headers=founder_headers)
+    assert versions.status_code == 200, versions.text
+    assert [row["version_number"] for row in versions.json()] == [1]
+    extractions = client.get(f"/api/v1/documents/{document_id}/extractions", headers=founder_headers)
+    assert extractions.status_code == 200, extractions.text
+    assert [row["id"] for row in extractions.json()] == [extraction_id]
+
+    ticket = client.post(
+        f"/api/v1/documents/{document_id}/download-url", headers=founder_headers
+    )
+    assert ticket.status_code == 200, ticket.text
+    content = client.get(ticket.json()["url"])
+    assert content.status_code == 200, content.text
+    assert content._response.content == pdf
