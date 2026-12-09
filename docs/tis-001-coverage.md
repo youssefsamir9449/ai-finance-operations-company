@@ -1,0 +1,137 @@
+# TIS-001 coverage: what is unimplemented, as distinct from unproven
+
+Audit of 2026-12-09 against the code and tests in this repository. Three states
+only:
+
+- **Built** - the code exists and a test exercises it.
+- **Partial** - some of it exists; the gap is named.
+- **Not built** - nothing exists beyond a document.
+
+"Unproven" (needs an account, a provider or an environment) is a different list
+and lives in `docs/operations/runbook.md`.
+
+## Part 6 - API groups
+
+All ten groups exist: authentication, organization, agents, clients, tasks,
+workflows, approvals, documents, exceptions, dashboard.
+
+## Part 7 - request contracts
+
+Built: create task, agent execution request, approval request, idempotency keys
+with stored-response replay. **Not built:** nothing outstanding in this part.
+
+## Part 9 - agent tool gateway
+
+Built in `app/agent_runtime/gateway.py`: the four tool categories (read,
+preparation, controlled write, restricted), a schema per tool, the execution
+pipeline, suspension refusal, and a restricted tool that always refuses
+(`restricted_tool_blocked`). **Not built:** the `execute_payment` restricted tool
+is a stub that refuses - no payment path exists anywhere in the system, by design.
+
+## Part 10 - approval engine
+
+Built: request, decide, reject, expire, escalate, segregation of duties (a
+requester cannot decide their own request), approval queues, and the authority
+matrix from the blueprint.
+
+## Part 11 - agent runtime
+
+Built: configuration loader, context builder, runner, structured-output
+validation, trace reference, usage and cost records.
+**Not built:** agent sessions as a first-class record (Part 11.5) - a run exists,
+a resumable multi-turn session does not.
+
+## Part 12 - workflow engine
+
+Built: engine, transactional outbox with publisher and queue, retry policy with
+failure categories, and lease-based concurrency (`locked_by` + `lease_expires_at`).
+
+## Part 13 - integrations
+
+**Not built:** accounting adapters (the interface exists, no provider does),
+banking feeds, email, n8n. Every one needs a provider account and credentials.
+
+## Part 14 - security
+
+Built: local auth and provider-token verification against JWKS with issuer and
+audience, permission-based authorization, audit log, kill switch.
+**Not built:** workload identity (Part 14.3) and a secrets manager (Part 14.4) -
+configuration is read from the environment today.
+
+## Part 15 - frontend
+
+Founder: F-01 overview, F-05 tasks, F-07 approvals, F-08 exceptions, F-09 agent
+performance, reporting, documents, ledger, budgets, security.
+**Not built:** F-02 organization chart, F-03 agent workforce as its own screen,
+F-04 client management as its own screen, F-06 workflow monitor, F-10 system
+health screen, real-time updates (Part 15.3).
+
+Client portal: overview, documents, reports, service status, reconciliations,
+support, approvals, contract and billing, messages - all nine Part 8.4 functions
+now have a screen. Billing states that no invoices exist rather than inventing a
+billing model.
+
+## Part 16 - monitoring and cost
+
+Built: cost records with enforced attribution, per-agent budgets with a stop, cost
+and usage summaries on the dashboard.
+**Not built:** metrics export, alerting, dashboards outside the app, SLA
+measurement.
+
+## Part 17 - backup and recovery
+
+Built: dump and restore with per-table content digests, RLS and grant checks after
+restore.
+**Not built:** point-in-time recovery, WAL archiving, a restore of a database
+larger than the fixture.
+
+## Part 18 - the twelve critical test scenarios
+
+| # | Scenario | State |
+|---|---|---|
+| 1 | Cross-client data access | Built (`test_tenant_isolation.py`) |
+| 2 | Unauthorized payment | Partial: the payment tool always refuses, so the scenario cannot occur; there is no test named for it |
+| 3 | Approval payload modification | Built (hash over accounting content; a changed payload fails the check) |
+| 4 | Duplicate invoice | Not built: no invoice ingestion exists |
+| 5 | Unknown bank transaction | Partial: the mapping-required queue is built, but there is no bank feed to produce an unknown transaction |
+| 6 | Workflow interruption | Built (`test_workflow_engine.py`, lease recovery) |
+| 7 | Queue redelivery | Partial: the outbox retries and marks delivered; no test replays a duplicate delivery |
+| 8 | Prompt injection | Built (`test_security_controls.py`) |
+| 9 | Missing source data | Partial: documents and mappings refuse cleanly; no scenario test |
+| 10 | Kill switch | Built (`test_kill_switch.py`) |
+| 11 | Audit integrity | Built (append-only evidence) |
+| 12 | Client offboarding | Not built: no offboarding path, no data-retention procedure |
+
+## Part 19 - deployment
+
+**Not built:** a CI pipeline (no workflow file in the repository), container
+images, and any environment beyond local development. `docs/deployment-config.md`
+describes the intended shape only.
+
+## Part 21 - MVP acceptance criteria
+
+- A. Founder control: built.
+- B. Organization: built.
+- C. Client isolation: built.
+- D. Workflow: built.
+- E. Agent runtime: built except sessions.
+- F. Financial operations: partial - prepared transactions, promotion to draft,
+  posting confirmation and reporting are built; nothing is ever posted to an
+  external system, and no chart of accounts exists.
+- G. Monitoring: partial - in-app only.
+- H. Security: built except workload identity and secrets.
+
+## Part 22 - non-goals
+
+Respected: no payment execution, no tax advice, no legal advice, no external
+posting.
+
+## The shortest list of what is genuinely missing
+
+1. Agent sessions (11.5) and real-time frontend updates (15.3).
+2. Six founder screens: F-02, F-03, F-04, F-06, F-10.
+3. All four integration families: accounting, banking, email, n8n.
+4. Workload identity and a secrets manager (14.3, 14.4).
+5. CI pipeline, images, and a non-local environment (19.4).
+6. Invoice ingestion and client offboarding (18.2 scenarios 4 and 12).
+7. Metrics, alerting and SLA measurement (16.1, Milestone 10).
