@@ -244,6 +244,14 @@ def admin_session():
         yield session
 
 
+@pytest.fixture()
+def db(admin_session):
+    """Session with the corporate scope applied; commits clear it, so re-apply."""
+    apply_scope(admin_session, None, True)
+    yield admin_session
+    apply_scope(admin_session, None, True)
+
+
 @pytest.fixture(scope="session")
 def runtime_engine():
     engine = create_engine(settings.database_url, future=True)

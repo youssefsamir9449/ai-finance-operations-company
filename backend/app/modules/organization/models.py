@@ -44,6 +44,17 @@ class Department(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     parent_department_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("departments.id", ondelete="SET NULL")
     )
+    # Database Blueprint seed order: departments are inserted without a head,
+    # the 81 agent roles follow, and the head is then bound by agent_code.
+    head_agent_code: Mapped[str | None] = mapped_column(
+        String(16),
+        ForeignKey(
+            "agent_roles.agent_code",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_department_head_agent",
+        ),
+    )
     # Circular with agent_roles.department_id; created with use_alter.
     head_agent_role_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),

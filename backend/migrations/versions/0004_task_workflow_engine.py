@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+
+from app.core.uuidv7 import ensure_uuidv7
 from sqlalchemy.dialects import postgresql
 
 from app.core.database import Base
@@ -48,6 +50,7 @@ TENANT_PREDICATE = (
 
 
 def upgrade() -> None:
+    ensure_uuidv7(op.get_bind())
     bind = op.get_bind()
     Base.metadata.create_all(
         bind=bind, tables=[Base.metadata.tables[name] for name in NEW_TABLES]

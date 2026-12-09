@@ -22,14 +22,6 @@ from app.workflow_engine.outbox import OutboxEvent
 from app.workflow_engine.retry import InvalidInput, TransientError
 
 
-@pytest.fixture()
-def db(admin_session):
-    """A session with the corporate scope re-applied (RLS is FORCEd)."""
-    apply_scope(admin_session, None, True)
-    yield admin_session
-    apply_scope(admin_session, None, True)
-
-
 def _commit(db) -> None:
     db.commit()
     apply_scope(db, None, True)

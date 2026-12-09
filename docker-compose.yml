@@ -7,7 +7,7 @@
 # serves as the unprivileged runtime role.
 services:
   db:
-    image: postgres:16
+    image: postgres:19
     environment:
       POSTGRES_USER: acos_owner
       POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?set POSTGRES_OWNER_PASSWORD}

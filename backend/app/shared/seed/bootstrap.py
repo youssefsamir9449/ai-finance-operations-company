@@ -246,10 +246,21 @@ def _dept_code(entry: dict) -> str:
 
 
 def seed_department_heads(session: Session, departments: dict[str, Department], roles: dict[str, AgentRole]) -> None:
+    """Bind department heads by agent_code, after the 81 roles exist.
+
+    Database Blueprint seed order: departments are inserted first without a head,
+    the agent roles follow, and only then is the head bound. The foreign key
+    ``fk_department_head_agent`` enforces that order: this UPDATE would fail if it
+    ran before the roles were inserted.
+    """
     for entry in _load("departments.json"):
         head = roles.get(entry["head"])
         department = departments[entry["code"]]
-        if head is not None and department.head_agent_role_id != head.id:
+        if head is None:
+            continue
+        if department.head_agent_code != head.agent_code:
+            department.head_agent_code = head.agent_code
+        if department.head_agent_role_id != head.id:
             department.head_agent_role_id = head.id
     session.flush()
 

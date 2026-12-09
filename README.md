@@ -684,3 +684,34 @@ SDB-001 ملهاش قسم مخصص للإعداد المحاسبي لكل عمي
 | **11** | **سجل الوكلاء (AWS-001):** تاب الوكلاء — 81 مواصفة وكيل كل واحدة بتتفتح كاملة (مهمة، مسؤوليات، مدخلات، مخرجات، أدوات، صلاحية قرار، ممنوعات، تصعيد، KPIs)، قواعد التنفيذ التلاتة، جدول الفرق بين الـMaster (83) والوثيقة (81) بالأسماء، خريطة النسخ الستة على الـ20 دور، ومعيار هوية الوكيل (12 خاصية). ومعاه `docs/agent-workforce-specification.md` و`src/workforce.ts` |
 | **10** | **إصلاح حركة المكتب:** التسليم على الخريطة بقى شغال على طول (راحة 700ms بدل 2600ms، فدورة الحركة بقت ~5.3 ثانية)، الموظف اللي بيمشي بقى أكبر ومعاه هالة، المكتب اللي التسليم رايحله بينبض، والحركة مش بتتوقف لو النظام طالب تقليل الحركة. اتحقق بالبكسل: 2.1%–3.2% من بكسلات المشهد بتتغير بين إطارات متتابعة، والموظف موجود في 17 من 20 لقطة على النسخة المستضافة |
 | **9** | **طبقة تسليم الخدمة (SDB-001):** تاب العمليات — 10 دورات عمل بمراحلها الثمانية وأمثلة مواقعها، 12 حالة تشغيل، سجل المهمة القياسي (18 حقل)، فصل المعالجة عن الاعتماد، 6 بوابات اعتماد و6 حالات تسليم و10 محفزات مراجعة، عدّ المعاملات (FPU/BAU وحدود 100/300/800 وعوامل التعقيد)، وإعداد محاسبي لـ7 عملاء عينة مع تحذير العزل. ومعاه `docs/service-delivery-blueprint.md` و`src/ops.ts` |
+
+## الباك إند — Milestone 4: محرك المهام والـ Workflows
+
+المحرك ده بياخد مهمة، يشغّلها في workflow definition بترتيب تبعيات، يسجّل كل تغيير حالة في `task_events`، يسلّم الشغل بين الأدوار، يعيد المحاولة على الخطوة اللي فشلت حسب سياسة TIS-001 الجزء 12.4، ويعرض التاريخ كله.
+
+### الجداول اللي اتضافت
+
+`tasks`, `task_events`, `task_dependencies`, `task_handoffs`, `workflow_definitions`, `workflow_versions`, `workflow_runs`, `workflow_steps`, `outbox_events`.
+
+### الـ API
+
+- `GET/POST /api/v1/tasks`, `GET/PATCH /api/v1/tasks/{id}`, `POST /api/v1/tasks/{id}/assign|cancel|retry`, `GET /api/v1/tasks/{id}/events|evidence`
+- `GET/POST /api/v1/workflows`, `POST /api/v1/workflows/{id}/versions`, `POST /api/v1/workflows/{id}/activate`
+- `POST /api/v1/workflow-runs`, `GET /api/v1/workflow-runs/{id}`, `POST /api/v1/workflow-runs/{id}/pause|resume|cancel`
+
+كلها بالـ envelope القياسي وبتقبل `idempotency_key`، والـ `POST /tasks` بيرجّع نفس المهمة لو الإدخال اتكرر بنفس المفتاح.
+
+**ملاحظة مهمة:** `POST /workflows/{id}/activate` في Milestone 4 لسه تغيير مباشر مش controlled change — مش مربوط بمحرك الاعتماد. الربط ده في Milestone 6، ومسجّل هنا عشان محدش يفتكره اعتماد.
+
+### الـ Queue والـ Outbox
+
+- حالة التشغيل الكاملة في PostgreSQL (`workflow_runs`, `workflow_steps`)، والـ queue (Redis) بتشيل الإشارة بس: `InlineQueue` للاختبارات و`RedisQueue` للإنتاج، ورا `get_queue()`.
+- كل تغيير حالة بيكتب `task_events` + صف في `outbox_events` في نفس الـ transaction، والناشر بيقرا بـ `FOR UPDATE SKIP LOCKED`.
+- التزامن: قفل تشغيل بـ `locked_by` + `lease_expires_at` عبر UPDATE شرطي واحد، والخطوة مبتنفّذش غير على الانتقال `ready -> in_progress`، فالتسليم المكرر بيبقى no-op.
+
+### قاعدة البيانات
+
+- الهدف PostgreSQL 19 (زي DBI-001 الجزء 2.1) — `docker-compose.yml` مثبّت على `postgres:19`.
+- المفاتيح الأساسية UUIDv7 بافتراضي من الداتابيز (`uuidv7()`). السيرفر المحلي هنا 16، فمigration 0005 بيعمل shim بـ plpgsql بنفس الشكل، والاختبارات اشتغلت على 16 بالـ shim مش على 19.
+- ترتيب الـ seed: الأقسام الأول بدون head، بعدها الـ 81 دور، بعدها ربط الـ heads بـ `UPDATE` على `department_code`، والـ FK `fk_department_head_agent` هو اللي بيمنع الترتيب الغلط.
+- الفرق الكامل بين DBI-001 والكود دلوقتي (جدول بجدول وعمود بعمود) في `docs/dbi-001-gap-diff.md`.
