@@ -75,6 +75,29 @@ Run the tests (they start their own PostgreSQL, migrate and seed it):
 pytest -q
 ```
 
+### Without Docker (bundled PostgreSQL)
+
+`infrastructure/dev/` runs the same stack with neither Docker nor a system
+PostgreSQL. `pgserver` — the wheel the test suite already uses to bring its own
+server — runs PostgreSQL 16 on a unix socket inside `.pgdata/`, so nothing is
+installed system-wide and nothing runs as root.
+
+`boot.py` starts the server, creates the two roles and the database, runs the
+migrations and seeds the foundation; every step is idempotent, so a re-run
+reuses whatever already exists. Dev passwords default to the role names
+(override with `ACOS_OWNER_PASSWORD` / `ACOS_APP_PASSWORD`). `start.sh` runs
+`boot.py`, serves the API on `ACOS_API_PORT` (default 8000) with
+`DATABASE_URL` / `DATABASE_ADMIN_URL` exported to match the server that just
+started, and starts `watchdog.py`, which restarts the API or the database when
+either falls over. `backend/.env` is still needed for the identity values
+(`JWT_SECRET`, the founder bootstrap account, `CORS_ORIGINS`).
+
+```bash
+pip install -r backend/requirements-dev.txt    # pgserver rides along as a dev dep
+cp backend/.env.example backend/.env           # fill in the identity values
+infrastructure/dev/start.sh                   # ACOS_API_PORT=3000 to change the port
+```
+
 ### Docker Compose
 
 From the repository root:

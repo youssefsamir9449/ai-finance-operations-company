@@ -20,3 +20,8 @@ backend/*.db
 
 # Local document store (TIS-001 Part 6.10)
 backend/var/
+
+# Local no-Docker stack (infrastructure/dev)
+.pgdata/
+dev-server.log
+dev-watchdog.log
