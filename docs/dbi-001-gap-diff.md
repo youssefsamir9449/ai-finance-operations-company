@@ -1,7 +1,7 @@
 # DBI-001 gap diff (column level)
 
 Source: DBI-001 Database Implementation Blueprint v1.0.
-Current side: ORM models on `main` after the schema move (commit 3d85cea).
+Current side: ORM models on `main` (schemas moved, ops tables aligned).
 
 - conforming: 0
 - present, columns differ: 26
@@ -58,13 +58,13 @@ Current side: ORM models on `main` after the schema move (commit 3d85cea).
 | core.agent_instances | runtime_configuration, activated_at, suspended_at | created_at, runtime_profile, updated_at |
 | security.permission_catalog | permission_code, action, risk_level | action_category, code, created_at, roles, updated_at |
 | security.approval_policies | policy_code, action_code, risk_level, requires_human, approver_type, policy_conditions, status, version_number | activity, approval_authority, authority_level, created_at, preparing_agent, reviewing_agent, source_reference, updated_at |
-| ops.tasks | scope_type, started_at | attempt_count, failure_category, failure_reason, next_attempt_at, record_version, tenant_id, updated_at, workflow_run_id |
-| ops.task_events | client_id | tenant_id, updated_at |
+| ops.tasks | - | attempt_count, failure_category, failure_reason, next_attempt_at, record_version, tenant_id, updated_at, workflow_run_id |
+| ops.task_events | - | tenant_id, updated_at |
 | ops.task_dependencies | client_id | created_at, updated_at |
 | ops.workflow_definitions | - | updated_at |
-| ops.workflow_versions | approval_status | approved_by_user_id, created_at, updated_at |
+| ops.workflow_versions | - | approved_by_user_id, created_at, updated_at |
 | ops.workflow_runs | - | created_at, input_data, lease_expires_at, locked_by, record_version, tenant_id, updated_at |
-| ops.workflow_steps | client_id, assigned_agent_instance_id | attempt_count, created_at, failure_category, failure_reason, next_attempt_at, tenant_id, updated_at |
+| ops.workflow_steps | - | attempt_count, created_at, failure_category, failure_reason, next_attempt_at, tenant_id, updated_at |
 | ops.approval_requests | scope_type, client_id, task_id, action_payload, risk_level, approver_type, requested_at, resolved_at | activity, amount, beneficiary, created_at, currency, decided_at, evidence, executed_at, execution_status, policy_id, proposed_action, requested_by_user_id, requesting_agent_role_id, required_decider, risk_classification, target_id, target_type, tenant_id, updated_at |
 | ops.approval_decisions | approver_user_id, decision_reason, authenticated_at | decided_at, decided_by_label, decided_by_user_id, evidence_reference, rationale, tenant_id, updated_at |
 | audit.audit_events | scope_type, client_id, actor_type, actor_id, event_payload, correlation_id, occurred_at | actor_agent_role_id, actor_user_id, created_at, payload, summary, tenant_id, updated_at |

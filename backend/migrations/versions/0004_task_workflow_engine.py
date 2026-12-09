@@ -78,7 +78,7 @@ def upgrade() -> None:
     op.create_index("ix_task_events_created_at", "task_events", ["created_at"], schema=SCHEMA)
     op.create_index("ix_workflow_runs_status", "workflow_runs", ["status"], schema=SCHEMA)
     op.create_index("ix_workflow_steps_status", "workflow_steps", ["status"], schema=SCHEMA)
-    op.create_index("ix_outbox_events_status", "outbox_events", ["status", "next_attempt_at"], schema=SCHEMA)
+    op.create_index("ix_outbox_events_status", "outbox_events", ["status", "available_at"], schema=SCHEMA)
 
     # TIS-001 Part 5.1: every tenant scoped table is protected by RLS.
     for table in TENANT_TABLES:

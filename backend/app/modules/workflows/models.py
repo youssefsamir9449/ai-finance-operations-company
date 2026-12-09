@@ -86,6 +86,7 @@ class WorkflowVersion(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     definition: Mapped[dict] = mapped_column(JSONB, nullable=False)
     input_schema: Mapped[dict | None] = mapped_column(JSONB)
     output_schema: Mapped[dict | None] = mapped_column(JSONB)
+    approval_status: Mapped[str] = mapped_column(String(30), nullable=False, default="draft")
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     approved_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("identity.users.id", ondelete="SET NULL")
@@ -126,6 +127,8 @@ class WorkflowStep(Base, UUIDPrimaryKeyMixin, OptionalTenantMixin, TimestampMixi
         UUID(as_uuid=True), ForeignKey("ops.workflow_runs.id", ondelete="CASCADE"), nullable=False, index=True
     )
     step_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    assigned_agent_instance_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     assigned_agent_role_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="SET NULL")
     )

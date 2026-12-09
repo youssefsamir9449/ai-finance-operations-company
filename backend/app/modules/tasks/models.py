@@ -80,6 +80,9 @@ class Task(Base, UUIDPrimaryKeyMixin, OptionalTenantMixin, TimestampMixin):
     )
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # DBI-001 ops.tasks: the scope the task belongs to, and when work started.
+    scope_type: Mapped[str | None] = mapped_column(String(20))
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     idempotency_key: Mapped[str | None] = mapped_column(String(200), index=True)
     # Optimistic locking (TIS-001 Part 12.5).
     record_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
@@ -102,6 +105,7 @@ class TaskEvent(Base, UUIDPrimaryKeyMixin, OptionalTenantMixin, TimestampMixin):
     actor_type: Mapped[str] = mapped_column(String(32), nullable=False, default="system")
     actor_id: Mapped[str | None] = mapped_column(String(64))
     event_data: Mapped[dict | None] = mapped_column(JSONB)
+    client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
 
 
 class TaskDependency(Base, UUIDPrimaryKeyMixin, TimestampMixin):

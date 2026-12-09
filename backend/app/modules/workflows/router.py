@@ -165,6 +165,7 @@ def activate_workflow(
         raise NotFound("workflow has no versions")
     if version.approved_at is None:
         version.approved_at = datetime.now(timezone.utc)
+        version.approval_status = "approved"
         version.approved_by_user_id = principal.user_id
     definition.status = WorkflowStatus.ACTIVE
     db.flush()

@@ -30,12 +30,12 @@ class OutboxEvent(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     event_type: Mapped[str] = mapped_column(String(96), nullable=False, index=True)
     aggregate_type: Mapped[str] = mapped_column(String(64), nullable=False)
     aggregate_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
-    payload: Mapped[dict | None] = mapped_column(JSONB)
+    event_payload: Mapped[dict | None] = mapped_column(JSONB)
     status: Mapped[OutboxStatus] = mapped_column(
         enum_column(OutboxStatus, "outbox_status"), nullable=False, default=OutboxStatus.PENDING
     )
-    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    available_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_error: Mapped[str | None] = mapped_column(Text)
 
@@ -53,8 +53,8 @@ def emit(
         event_type=event_type,
         aggregate_type=aggregate_type,
         aggregate_id=aggregate_id,
-        payload=payload,
-        next_attempt_at=utcnow(),
+        event_payload=payload,
+        available_at=utcnow(),
     )
     db.add(event)
     db.flush()

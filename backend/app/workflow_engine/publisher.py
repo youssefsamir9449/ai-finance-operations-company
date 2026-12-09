@@ -26,7 +26,7 @@ def publish_pending(db: Session, *, limit: int = 50) -> int:
             select(OutboxEvent)
             .where(
                 OutboxEvent.status == OutboxStatus.PENDING,
-                (OutboxEvent.next_attempt_at.is_(None)) | (OutboxEvent.next_attempt_at <= moment),
+                (OutboxEvent.available_at.is_(None)) | (OutboxEvent.available_at <= moment),
             )
             .order_by(OutboxEvent.created_at)
             .limit(limit)
@@ -36,7 +36,7 @@ def publish_pending(db: Session, *, limit: int = 50) -> int:
     queue = get_queue()
     published = 0
     for row in rows:
-        row.attempts += 1
+        row.attempt_count += 1
         try:
             queue.publish(
                 TOPIC,
@@ -50,10 +50,10 @@ def publish_pending(db: Session, *, limit: int = 50) -> int:
             )
         except Exception as error:  # queue unavailable: keep the row pending
             row.last_error = str(error)
-            if row.attempts >= MAX_ATTEMPTS:
+            if row.attempt_count >= MAX_ATTEMPTS:
                 row.status = OutboxStatus.FAILED
             else:
-                row.next_attempt_at = moment + timedelta(seconds=2**row.attempts)
+                row.available_at = moment + timedelta(seconds=2**row.attempt_count)
             continue
         row.status = OutboxStatus.PUBLISHED
         row.published_at = moment
