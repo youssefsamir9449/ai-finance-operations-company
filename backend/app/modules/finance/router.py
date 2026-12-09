@@ -126,6 +126,7 @@ def create_journal_draft(
     principal: Principal = Depends(require("reporting:controlled_write")),
 ) -> JournalDraftOut:
     _client(db, client_id, principal)
+    ensure_client_may_hold_business_data(db, client_id, what="a journal draft")
     # TIS-001 Part 21 F: a journal draft is linked to evidence. Every reference a
     # line carries has to be a document of this same client.
     for line in payload.lines:
@@ -179,6 +180,7 @@ def create_reconciliation(
     principal: Principal = Depends(require("reporting:controlled_write")),
 ) -> ReconciliationOut:
     _client(db, client_id, principal)
+    ensure_client_may_hold_business_data(db, client_id, what="a reconciliation")
     run = ReconciliationRun(
         client_id=client_id, status="in_progress", **payload.model_dump()
     )
@@ -206,6 +208,7 @@ def add_reconciliation_item(
     principal: Principal = Depends(require("reporting:controlled_write")),
 ) -> ReconciliationItem:
     run = _run(db, run_id, principal)
+    ensure_client_may_hold_business_data(db, run.client_id, what="a reconciliation item")
     item = service.add_item(db, run, payload)
     audit.record(
         db,
@@ -540,6 +543,7 @@ def create_client_account(
     are recorded here rather than inferred from a provider.
     """
     _client_scope(db, payload.client_id, principal)
+    ensure_client_may_hold_business_data(db, payload.client_id, what="a chart of accounts")
     account = ClientAccount(
         client_id=payload.client_id,
         entity_id=payload.entity_id,
@@ -608,6 +612,7 @@ def create_account_code_mapping(
     unique key, not by a hopeful lookup.
     """
     _client_scope(db, payload.client_id, principal)
+    ensure_client_may_hold_business_data(db, payload.client_id, what="an account-code mapping")
     entity = db.get(ClientEntity, payload.entity_id)
     if entity is None:
         raise ValidationFailure(
