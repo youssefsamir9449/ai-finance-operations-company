@@ -56,6 +56,17 @@ def _scan(client, headers, document_id) -> None:
     assert scanned.json()["processing_status"] == "clean"
 
 
+def _tampered(token: str) -> str:
+    """A ticket that differs from the real one, always.
+
+    The old version replaced the last two characters with "ff". The signature is
+    hex, so one ticket in 256 already ended in "ff": the "tampered" link was the
+    real link, the upload succeeded, and the refusal assertion failed once every
+    few hundred runs. Flipping the last character cannot collide.
+    """
+    return token[:-1] + ("0" if token[-1] != "0" else "1")
+
+
 def _initiate(client, headers, client_id, *, name="statement.pdf", checksum=None, **extra) -> dict:
     body = {
         "client_id": client_id,
@@ -140,12 +151,19 @@ def test_an_upload_with_no_token_or_a_tampered_one_is_refused(client, founder_he
     assert missing.status_code == 422, missing.text
 
     tampered = client.put(
-        f"/api/v1/documents/{document_id}/content?token={token[:-2]}ff", content=PDF
+        f"/api/v1/documents/{document_id}/content?token={_tampered(token)}", content=PDF
     )
     assert tampered.status_code == 401, tampered.text
 
     detail = client.get(f"/api/v1/documents/{document_id}", headers=founder_headers).json()
     assert detail["processing_status"] == "awaiting_upload"
+
+
+def test_the_tampered_ticket_always_differs_from_the_real_one():
+    """The collision that made the refusal test flake: a signature ending in ff."""
+    assert _tampered("1700000000.1234.abcff") != "1700000000.1234.abcff"
+    assert _tampered("1700000000.1234.abc00") != "1700000000.1234.abc00"
+    assert _tampered("1700000000.1234.abcff").endswith("0")
 
 
 def test_an_expired_upload_ticket_is_refused(client, founder_headers, doc_clients, monkeypatch):
