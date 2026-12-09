@@ -137,3 +137,28 @@ def test_real_client_data_can_be_enabled_explicitly(client, founder_headers, mon
         json={"client_code": "CL-REAL-2", "legal_name": "Real Data Two Ltd"},
     )
     assert allowed.status_code == 201, allowed.text
+
+
+def test_the_ci_workflow_has_no_empty_env_mapping():
+    """A step whose env block lost its only key makes the whole run fail to start.
+
+    That is exactly what happened when the version bypass variable was removed: the
+    workflow became unparseable for GitHub while a lenient local parser still read
+    it, so the failure surfaced only in CI, as a run with no jobs.
+    """
+    import pathlib
+
+    import yaml
+
+    workflow = pathlib.Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml"
+    if not workflow.exists():
+        pytest.skip("no workflow file in this checkout")
+    parsed = yaml.safe_load(workflow.read_text())
+    offenders = []
+    for job, spec in parsed.get("jobs", {}).items():
+        if "env" in spec and not spec["env"]:
+            offenders.append(f"{job}: job-level env")
+        for step in spec.get("steps", []):
+            if "env" in step and not step["env"]:
+                offenders.append(f"{job}: {step.get('name') or 'unnamed step'}")
+    assert offenders == []
