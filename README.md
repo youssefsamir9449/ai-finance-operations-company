@@ -419,6 +419,65 @@ npm run typecheck  # tsc --noEmit
 | أداة البناء | أداة بناء الـ Files | `vite build` |
 | المحتوى والأرقام والتابات السبعة | نفسه | نفسه |
 
+## الباك إند — AI-COS API (Phase 1 Foundation)
+
+اللوحة دي واجهة. الباك إند اللي بيحوّلها لنظام تشغيل حقيقي موجود في `api/`، ومبني على ACOS-001 الجزء 18 (Phase 1): تسجيل الدخول، سجل التنظيم، سجل الأقسام، سجل الوكلاء، سجل العملاء، قاعدة البيانات، وإدارة الصلاحيات.
+
+الـ Phase 1 بس. المهام والـ workflows والمستندات والمحاسبة (Phase 2 لـ 6) لسه مش موجودة، بس الأماكن اللي هتدخل منها جاهزة.
+
+### التشغيل من الصفر
+
+محتاج Python 3.10+ و PostgreSQL 14+.
+
+```bash
+cd api
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt
+
+cp .env.example .env          # واملأ القيم
+```
+
+في `.env` لازم:
+
+```ini
+DATABASE_URL=postgresql+psycopg2://acos_app:APP_PASSWORD@localhost:5432/acos
+DATABASE_ADMIN_URL=postgresql+psycopg2://acos_owner:OWNER_PASSWORD@localhost:5432/acos
+JWT_SECRET=<32 حرف عشوائي على الأقل>
+BOOTSTRAP_FOUNDER_EMAIL=<إيميل الدخول>
+BOOTSTRAP_FOUNDER_PASSWORD=<باسورد 12 حرف على الأقل>
+```
+
+اعمل الـ roles والـ database مرة واحدة:
+
+```bash
+psql -U postgres -c "CREATE ROLE acos_owner LOGIN PASSWORD 'OWNER_PASSWORD';"
+psql -U postgres -c "CREATE ROLE acos_app LOGIN PASSWORD 'APP_PASSWORD' NOSUPERUSER NOBYPASSRLS;"
+psql -U postgres -c "CREATE DATABASE acos OWNER acos_owner;"
+```
+
+بعدين:
+
+```bash
+python -m alembic upgrade head      # الجداول
+python -m app.seed.bootstrap        # التنظيم والأقسام والـ 81 دور ومصفوفة الموافقات
+python -m uvicorn app.main:app --port 8000
+```
+
+الـ docs على `http://localhost:8000/docs`، والاختبارات بـ `pytest -q` (بتقوم لوحدها بـ PostgreSQL مؤقت و migrations و seed).
+
+أو بـ Docker من جذر المستودع: `docker compose up --build` بعد `cp api/.env.example api/.env` وتحديد الباسوردات.
+
+### اللي اتبني
+
+- **30 جدول** (24 جدول بيانات + جداول Alembic)، مقسّمين على مجموعات ACOS-001 الجزء 10.2.
+- **عزل العملاء على مستوى قاعدة البيانات**: 12 جدول فيها `tenant_id` وعليها Row Level Security مفعّلة ومفروضة (FORCE)، ودور التشغيل `acos_app` مش مالك ولا عنده BYPASSRLS، والـ migrations بتشتغل بدور تاني `acos_owner`.
+- **36 صلاحية**: الـ 9 مجموعات API (الجزء 11.1) × الـ 4 فئات (الجزء 8.2: Read / Prepare / Controlled Write / Restricted Action).
+- **محرك موافقات** بالـ 3 أنواع (الجزء 8.3): Founder / Client / External Professional. أي Restricted Action من غير طلب موافقة معتمد بيترفض، ولو اتغيّر المبلغ أو المستفيد أو الهدف بعد الموافقة بيترفض كمان ويطلب موافقة جديدة.
+- **81 دور** من وثيقة الـ Workforce بكل حقولها، و7 أقسام، و11 صف من مصفوفة الموافقات. أي حقل الوثيقة ما ذكرتوش متسجّل NULL مش مخترع.
+- **تسجيل الدخول** JWT + bcrypt، ومكان جاهز لـ OIDC provider بدل الباسورد من غير ما يتغيّر أي endpoint.
+
+التفاصيل الكاملة والـ deviations في `api/README.md`، ومصدر كل صف في `api/app/seed/data/SOURCES.md`.
+
 ## Issues
 
 دي كل المشاكل الحقيقية المعروفة، مش قائمة أمنيات.

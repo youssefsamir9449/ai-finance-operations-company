@@ -1,7 +1,7 @@
 [
  {
   "code": "EX-01",
-  "name": "Chief of Staff",
+  "name": "Chief of Staff Agent",
   "title_heading": "Chief of Staff Agent",
   "department": "Executive Office",
   "job_title": "Chief of Staff",
@@ -65,7 +65,7 @@
  },
  {
   "code": "EX-02",
-  "name": "Strategy & Business Intelligence",
+  "name": "Strategy & Business Intelligence Agent",
   "title_heading": "Strategy & Business Intelligence Agent",
   "department": "Executive Office",
   "job_title": "Strategy & Business Intelligence",
@@ -121,7 +121,7 @@
  },
  {
   "code": "EX-03",
-  "name": "Business Performance",
+  "name": "Business Performance Agent",
   "title_heading": "Business Performance Agent",
   "department": "Executive Office",
   "job_title": "Business Performance",
@@ -171,7 +171,7 @@
  },
  {
   "code": "EX-04",
-  "name": "Executive Decision Analyst",
+  "name": "Executive Decision Analyst Agent",
   "title_heading": "Executive Decision Analyst Agent",
   "department": "Executive Office",
   "job_title": "Executive Decision Analyst",
@@ -224,7 +224,7 @@
  },
  {
   "code": "CG-01",
-  "name": "Chief Growth Officer",
+  "name": "Chief Growth Officer Agent",
   "title_heading": "Chief Growth Officer Agent",
   "department": "Commercial & Growth",
   "job_title": "Chief Growth Officer",
@@ -274,7 +274,7 @@
  },
  {
   "code": "CG-02",
-  "name": "Market Intelligence",
+  "name": "Market Intelligence Agent",
   "title_heading": "Market Intelligence Agent",
   "department": "Commercial & Growth",
   "job_title": "Market Intelligence",
@@ -317,7 +317,7 @@
  },
  {
   "code": "CG-03",
-  "name": "Ideal Customer Profile",
+  "name": "Ideal Customer Profile Agent",
   "title_heading": "Ideal Customer Profile Agent",
   "department": "Commercial & Growth",
   "job_title": "Ideal Customer Profile",
@@ -362,7 +362,7 @@
  },
  {
   "code": "CG-04",
-  "name": "Lead Generation",
+  "name": "Lead Generation Agent",
   "title_heading": "Lead Generation Agent",
   "department": "Commercial & Growth",
   "job_title": "Lead Generation",
@@ -408,7 +408,7 @@
  },
  {
   "code": "CG-05",
-  "name": "Lead Qualification",
+  "name": "Lead Qualification Agent",
   "title_heading": "Lead Qualification Agent",
   "department": "Commercial & Growth",
   "job_title": "Lead Qualification",
@@ -452,7 +452,7 @@
  },
  {
   "code": "CG-06",
-  "name": "Sales Engagement",
+  "name": "Sales Engagement Agent",
   "title_heading": "Sales Engagement Agent",
   "department": "Commercial & Growth",
   "job_title": "Sales Engagement",
@@ -497,7 +497,7 @@
  },
  {
   "code": "CG-07",
-  "name": "Sales Discovery",
+  "name": "Sales Discovery Agent",
   "title_heading": "Sales Discovery Agent",
   "department": "Commercial & Growth",
   "job_title": "Sales Discovery",
@@ -541,7 +541,7 @@
  },
  {
   "code": "CG-08",
-  "name": "Proposal & Pricing",
+  "name": "Proposal & Pricing Agent",
   "title_heading": "Proposal & Pricing Agent",
   "department": "Commercial & Growth",
   "job_title": "Proposal & Pricing",
@@ -589,7 +589,7 @@
  },
  {
   "code": "CG-09",
-  "name": "CRM & Revenue Operations",
+  "name": "CRM & Revenue Operations Agent",
   "title_heading": "CRM & Revenue Operations Agent",
   "department": "Commercial & Growth",
   "job_title": "CRM & Revenue Operations",
@@ -634,7 +634,7 @@
  },
  {
   "code": "CG-10",
-  "name": "Marketing & Content",
+  "name": "Marketing & Content Agent",
   "title_heading": "Marketing & Content Agent",
   "department": "Commercial & Growth",
   "job_title": "Marketing & Content",
@@ -682,7 +682,7 @@
  },
  {
   "code": "CX-01",
-  "name": "Chief Client Experience",
+  "name": "Chief Client Experience Agent",
   "title_heading": "Chief Client Experience Agent",
   "department": "Client Experience",
   "job_title": "Chief Client Experience",
@@ -732,7 +732,7 @@
  },
  {
   "code": "CX-02",
-  "name": "Client Onboarding",
+  "name": "Client Onboarding Agent",
   "title_heading": "Client Onboarding Agent",
   "department": "Client Experience",
   "job_title": "Client Onboarding",
@@ -783,7 +783,7 @@
  },
  {
   "code": "CX-03",
-  "name": "Client Account Manager",
+  "name": "Client Account Manager Agent",
   "title_heading": "Client Account Manager Agent",
   "department": "Client Experience",
   "job_title": "Client Account Manager",
@@ -832,7 +832,7 @@
  },
  {
   "code": "CX-04",
-  "name": "Client Communication",
+  "name": "Client Communication Agent",
   "title_heading": "Client Communication Agent",
   "department": "Client Experience",
   "job_title": "Client Communication",
@@ -874,7 +874,7 @@
  },
  {
   "code": "CX-05",
-  "name": "Client Support & Ticketing",
+  "name": "Client Support & Ticketing Agent",
   "title_heading": "Client Support & Ticketing Agent",
   "department": "Client Experience",
   "job_title": "Client Support & Ticketing",
@@ -917,7 +917,7 @@
  },
  {
   "code": "CX-06",
-  "name": "SLA Monitoring",
+  "name": "SLA Monitoring Agent",
   "title_heading": "SLA Monitoring Agent",
   "department": "Client Experience",
   "job_title": "SLA Monitoring",
@@ -959,7 +959,7 @@
  },
  {
   "code": "CX-07",
-  "name": "Client Health & Retention",
+  "name": "Client Health & Retention Agent",
   "title_heading": "Client Health & Retention Agent",
   "department": "Client Experience",
   "job_title": "Client Health & Retention",
@@ -1003,7 +1003,7 @@
  },
  {
   "code": "CX-08",
-  "name": "Client Expansion",
+  "name": "Client Expansion Agent",
   "title_heading": "Client Expansion Agent",
   "department": "Client Experience",
   "job_title": "Client Expansion",
@@ -1044,7 +1044,7 @@
  },
  {
   "code": "FO-01",
-  "name": "Chief Finance Operations",
+  "name": "Chief Finance Operations Agent",
   "title_heading": "Chief Finance Operations Agent",
   "department": "Finance Operations",
   "job_title": "Chief Finance Operations",
@@ -1103,7 +1103,7 @@
  },
  {
   "code": "FO-02",
-  "name": "Finance Workflow Manager",
+  "name": "Finance Workflow Manager Agent",
   "title_heading": "Finance Workflow Manager Agent",
   "department": "Finance Operations",
   "job_title": "Finance Workflow Manager",
@@ -1164,7 +1164,7 @@
  },
  {
   "code": "FO-03",
-  "name": "Accounting Policy & Procedures",
+  "name": "Accounting Policy & Procedures Agent",
   "title_heading": "Accounting Policy & Procedures Agent",
   "department": "Finance Operations",
   "job_title": "Accounting Policy & Procedures",
@@ -1214,7 +1214,7 @@
  },
  {
   "code": "FO-04",
-  "name": "Document Intelligence",
+  "name": "Document Intelligence Agent",
   "title_heading": "Document Intelligence Agent",
   "department": "Finance Operations",
   "job_title": "Document Intelligence",
@@ -1267,7 +1267,7 @@
  },
  {
   "code": "FO-05",
-  "name": "Transaction Classification",
+  "name": "Transaction Classification Agent",
   "title_heading": "Transaction Classification Agent",
   "department": "Finance Operations",
   "job_title": "Transaction Classification",
@@ -1312,7 +1312,7 @@
  },
  {
   "code": "FO-06",
-  "name": "Transaction Exception",
+  "name": "Transaction Exception Agent",
   "title_heading": "Transaction Exception Agent",
   "department": "Finance Operations",
   "job_title": "Transaction Exception",
@@ -1358,7 +1358,7 @@
  },
  {
   "code": "FO-07",
-  "name": "AP Manager",
+  "name": "AP Manager Agent",
   "title_heading": "AP Manager Agent",
   "department": "Finance Operations",
   "job_title": "AP Manager",
@@ -1401,7 +1401,7 @@
  },
  {
   "code": "FO-08",
-  "name": "Supplier Invoice Processing",
+  "name": "Supplier Invoice Processing Agent",
   "title_heading": "Supplier Invoice Processing Agent",
   "department": "Finance Operations",
   "job_title": "Supplier Invoice Processing",
@@ -1437,7 +1437,7 @@
  },
  {
   "code": "FO-09",
-  "name": "Purchase Order Matching",
+  "name": "Purchase Order Matching Agent",
   "title_heading": "Purchase Order Matching Agent",
   "department": "Finance Operations",
   "job_title": "Purchase Order Matching",
@@ -1473,7 +1473,7 @@
  },
  {
   "code": "FO-10",
-  "name": "Vendor Reconciliation",
+  "name": "Vendor Reconciliation Agent",
   "title_heading": "Vendor Reconciliation Agent",
   "department": "Finance Operations",
   "job_title": "Vendor Reconciliation",
@@ -1510,7 +1510,7 @@
  },
  {
   "code": "FO-11",
-  "name": "AP Aging & Payment Proposal",
+  "name": "AP Aging & Payment Proposal Agent",
   "title_heading": "AP Aging & Payment Proposal Agent",
   "department": "Finance Operations",
   "job_title": "AP Aging & Payment Proposal",
@@ -1547,7 +1547,7 @@
  },
  {
   "code": "FO-12",
-  "name": "AR Manager",
+  "name": "AR Manager Agent",
   "title_heading": "AR Manager Agent",
   "department": "Finance Operations",
   "job_title": "AR Manager",
@@ -1589,7 +1589,7 @@
  },
  {
   "code": "FO-13",
-  "name": "Customer Invoice",
+  "name": "Customer Invoice Agent",
   "title_heading": "Customer Invoice Agent",
   "department": "Finance Operations",
   "job_title": "Customer Invoice",
@@ -1626,7 +1626,7 @@
  },
  {
   "code": "FO-14",
-  "name": "Cash Application",
+  "name": "Cash Application Agent",
   "title_heading": "Cash Application Agent",
   "department": "Finance Operations",
   "job_title": "Cash Application",
@@ -1663,7 +1663,7 @@
  },
  {
   "code": "FO-15",
-  "name": "Customer Reconciliation",
+  "name": "Customer Reconciliation Agent",
   "title_heading": "Customer Reconciliation Agent",
   "department": "Finance Operations",
   "job_title": "Customer Reconciliation",
@@ -1700,7 +1700,7 @@
  },
  {
   "code": "FO-16",
-  "name": "Collection Follow-up",
+  "name": "Collection Follow-up Agent",
   "title_heading": "Collection Follow-up Agent",
   "department": "Finance Operations",
   "job_title": "Collection Follow-up",
@@ -1736,7 +1736,7 @@
  },
  {
   "code": "FO-17",
-  "name": "Revenue Accounting",
+  "name": "Revenue Accounting Agent",
   "title_heading": "Revenue Accounting Agent",
   "department": "Finance Operations",
   "job_title": "Revenue Accounting",
@@ -1774,7 +1774,7 @@
  },
  {
   "code": "FO-18",
-  "name": "GL Manager",
+  "name": "GL Manager Agent",
   "title_heading": "GL Manager Agent",
   "department": "Finance Operations",
   "job_title": "GL Manager",
@@ -1814,7 +1814,7 @@
  },
  {
   "code": "FO-19",
-  "name": "Journal Entry",
+  "name": "Journal Entry Agent",
   "title_heading": "Journal Entry Agent",
   "department": "Finance Operations",
   "job_title": "Journal Entry",
@@ -1851,7 +1851,7 @@
  },
  {
   "code": "FO-20",
-  "name": "Bank Reconciliation",
+  "name": "Bank Reconciliation Agent",
   "title_heading": "Bank Reconciliation Agent",
   "department": "Finance Operations",
   "job_title": "Bank Reconciliation",
@@ -1887,7 +1887,7 @@
  },
  {
   "code": "FO-21",
-  "name": "Accruals & Prepayments",
+  "name": "Accruals & Prepayments Agent",
   "title_heading": "Accruals & Prepayments Agent",
   "department": "Finance Operations",
   "job_title": "Accruals & Prepayments",
@@ -1924,7 +1924,7 @@
  },
  {
   "code": "FO-22",
-  "name": "Fixed Assets",
+  "name": "Fixed Assets Agent",
   "title_heading": "Fixed Assets Agent",
   "department": "Finance Operations",
   "job_title": "Fixed Assets",
@@ -1961,7 +1961,7 @@
  },
  {
   "code": "FO-23",
-  "name": "Intercompany Reconciliation",
+  "name": "Intercompany Reconciliation Agent",
   "title_heading": "Intercompany Reconciliation Agent",
   "department": "Finance Operations",
   "job_title": "Intercompany Reconciliation",
@@ -1997,7 +1997,7 @@
  },
  {
   "code": "FO-24",
-  "name": "Month-End & Year-End Closing",
+  "name": "Month-End & Year-End Closing Agent",
   "title_heading": "Month-End & Year-End Closing Agent",
   "department": "Finance Operations",
   "job_title": "Month-End & Year-End Closing",
@@ -2034,7 +2034,7 @@
  },
  {
   "code": "FO-25",
-  "name": "Trial Balance Analysis",
+  "name": "Trial Balance Analysis Agent",
   "title_heading": "Trial Balance Analysis Agent",
   "department": "Finance Operations",
   "job_title": "Trial Balance Analysis",
@@ -2071,7 +2071,7 @@
  },
  {
   "code": "FO-26",
-  "name": "Treasury Manager",
+  "name": "Treasury Manager Agent",
   "title_heading": "Treasury Manager Agent",
   "department": "Finance Operations",
   "job_title": "Treasury Manager",
@@ -2106,7 +2106,7 @@
  },
  {
   "code": "FO-27",
-  "name": "Cash Position",
+  "name": "Cash Position Agent",
   "title_heading": "Cash Position Agent",
   "department": "Finance Operations",
   "job_title": "Cash Position",
@@ -2140,7 +2140,7 @@
  },
  {
   "code": "FO-28",
-  "name": "Cash Flow Forecast",
+  "name": "Cash Flow Forecast Agent",
   "title_heading": "Cash Flow Forecast Agent",
   "department": "Finance Operations",
   "job_title": "Cash Flow Forecast",
@@ -2176,7 +2176,7 @@
  },
  {
   "code": "FO-29",
-  "name": "Liquidity Analysis",
+  "name": "Liquidity Analysis Agent",
   "title_heading": "Liquidity Analysis Agent",
   "department": "Finance Operations",
   "job_title": "Liquidity Analysis",
@@ -2213,7 +2213,7 @@
  },
  {
   "code": "FO-30",
-  "name": "FP&A Manager",
+  "name": "FP&A Manager Agent",
   "title_heading": "FP&A Manager Agent",
   "department": "Finance Operations",
   "job_title": "FP&A Manager",
@@ -2248,7 +2248,7 @@
  },
  {
   "code": "FO-31",
-  "name": "Budgeting",
+  "name": "Budgeting Agent",
   "title_heading": "Budgeting Agent",
   "department": "Finance Operations",
   "job_title": "Budgeting",
@@ -2284,7 +2284,7 @@
  },
  {
   "code": "FO-32",
-  "name": "Financial Forecasting",
+  "name": "Financial Forecasting Agent",
   "title_heading": "Financial Forecasting Agent",
   "department": "Finance Operations",
   "job_title": "Financial Forecasting",
@@ -2322,7 +2322,7 @@
  },
  {
   "code": "FO-33",
-  "name": "Variance Analysis",
+  "name": "Variance Analysis Agent",
   "title_heading": "Variance Analysis Agent",
   "department": "Finance Operations",
   "job_title": "Variance Analysis",
@@ -2358,7 +2358,7 @@
  },
  {
   "code": "FO-34",
-  "name": "Profitability Analysis",
+  "name": "Profitability Analysis Agent",
   "title_heading": "Profitability Analysis Agent",
   "department": "Finance Operations",
   "job_title": "Profitability Analysis",
@@ -2395,7 +2395,7 @@
  },
  {
   "code": "FO-35",
-  "name": "Management Reporting",
+  "name": "Management Reporting Agent",
   "title_heading": "Management Reporting Agent",
   "department": "Finance Operations",
   "job_title": "Management Reporting",
@@ -2432,7 +2432,7 @@
  },
  {
   "code": "RC-01",
-  "name": "Chief Risk & Quality",
+  "name": "Chief Risk & Quality Agent",
   "title_heading": "Chief Risk & Quality Agent",
   "department": "Risk, Quality & Compliance",
   "job_title": "Chief Risk & Quality",
@@ -2484,7 +2484,7 @@
  },
  {
   "code": "RC-02",
-  "name": "Accounting Quality Reviewer",
+  "name": "Accounting Quality Reviewer Agent",
   "title_heading": "Accounting Quality Reviewer Agent",
   "department": "Risk, Quality & Compliance",
   "job_title": "Accounting Quality Reviewer",
@@ -2527,7 +2527,7 @@
  },
  {
   "code": "RC-03",
-  "name": "Reconciliation Audit",
+  "name": "Reconciliation Audit Agent",
   "title_heading": "Reconciliation Audit Agent",
   "department": "Risk, Quality & Compliance",
   "job_title": "Reconciliation Audit",
@@ -2567,7 +2567,7 @@
  },
  {
   "code": "RC-04",
-  "name": "Financial Reporting Reviewer",
+  "name": "Financial Reporting Reviewer Agent",
   "title_heading": "Financial Reporting Reviewer Agent",
   "department": "Risk, Quality & Compliance",
   "job_title": "Financial Reporting Reviewer",
@@ -2606,7 +2606,7 @@
  },
  {
   "code": "RC-05",
-  "name": "Internal Controls Testing",
+  "name": "Internal Controls Testing Agent",
   "title_heading": "Internal Controls Testing Agent",
   "department": "Risk, Quality & Compliance",
   "job_title": "Internal Controls Testing",
@@ -2644,7 +2644,7 @@
  },
  {
   "code": "RC-06",
-  "name": "Fraud & Anomaly Detection",
+  "name": "Fraud & Anomaly Detection Agent",
   "title_heading": "Fraud & Anomaly Detection Agent",
   "department": "Risk, Quality & Compliance",
   "job_title": "Fraud & Anomaly Detection",
@@ -2687,7 +2687,7 @@
  },
  {
   "code": "RC-07",
-  "name": "Compliance Research",
+  "name": "Compliance Research Agent",
   "title_heading": "Compliance Research Agent",
   "department": "Risk, Quality & Compliance",
   "job_title": "Compliance Research",
@@ -2729,7 +2729,7 @@
  },
  {
   "code": "RC-08",
-  "name": "Privacy & Data Protection",
+  "name": "Privacy & Data Protection Agent",
   "title_heading": "Privacy & Data Protection Agent",
   "department": "Risk, Quality & Compliance",
   "job_title": "Privacy & Data Protection",
@@ -2773,7 +2773,7 @@
  },
  {
   "code": "TA-01",
-  "name": "Chief Technology & AI",
+  "name": "Chief Technology & AI Agent",
   "title_heading": "Chief Technology & AI Agent",
   "department": "Technology & AI",
   "job_title": "Chief Technology & AI",
@@ -2817,7 +2817,7 @@
  },
  {
   "code": "TA-02",
-  "name": "AI Workforce Manager",
+  "name": "AI Workforce Manager Agent",
   "title_heading": "AI Workforce Manager Agent",
   "department": "Technology & AI",
   "job_title": "AI Workforce Manager",
@@ -2862,7 +2862,7 @@
  },
  {
   "code": "TA-03",
-  "name": "Agent Architect & Design",
+  "name": "Agent Architect & Design Agent",
   "title_heading": "Agent Architect & Design Agent",
   "department": "Technology & AI",
   "job_title": "Agent Architect & Design",
@@ -2900,7 +2900,7 @@
  },
  {
   "code": "TA-04",
-  "name": "Workflow Orchestration",
+  "name": "Workflow Orchestration Agent",
   "title_heading": "Workflow Orchestration Agent",
   "department": "Technology & AI",
   "job_title": "Workflow Orchestration",
@@ -2942,7 +2942,7 @@
  },
  {
   "code": "TA-05",
-  "name": "Automation & Integration",
+  "name": "Automation & Integration Agent",
   "title_heading": "Automation & Integration Agent",
   "department": "Technology & AI",
   "job_title": "Automation & Integration",
@@ -2981,7 +2981,7 @@
  },
  {
   "code": "TA-06",
-  "name": "Data Engineering",
+  "name": "Data Engineering Agent",
   "title_heading": "Data Engineering Agent",
   "department": "Technology & AI",
   "job_title": "Data Engineering",
@@ -3020,7 +3020,7 @@
  },
  {
   "code": "TA-07",
-  "name": "AI Evaluation & Monitoring",
+  "name": "AI Evaluation & Monitoring Agent",
   "title_heading": "AI Evaluation & Monitoring Agent",
   "department": "Technology & AI",
   "job_title": "AI Evaluation & Monitoring",
@@ -3059,7 +3059,7 @@
  },
  {
   "code": "TA-08",
-  "name": "Identity & Cybersecurity",
+  "name": "Identity & Cybersecurity Agent",
   "title_heading": "Identity & Cybersecurity Agent",
   "department": "Technology & AI",
   "job_title": "Identity & Cybersecurity",
@@ -3098,7 +3098,7 @@
  },
  {
   "code": "TA-09",
-  "name": "Infrastructure Reliability",
+  "name": "Infrastructure Reliability Agent",
   "title_heading": "Infrastructure Reliability Agent",
   "department": "Technology & AI",
   "job_title": "Infrastructure Reliability",
@@ -3138,7 +3138,7 @@
  },
  {
   "code": "TA-10",
-  "name": "Knowledge & Documentation",
+  "name": "Knowledge & Documentation Agent",
   "title_heading": "Knowledge & Documentation Agent",
   "department": "Technology & AI",
   "job_title": "Knowledge & Documentation",
@@ -3177,7 +3177,7 @@
  },
  {
   "code": "CS-01",
-  "name": "Chief Corporate Services",
+  "name": "Chief Corporate Services Agent",
   "title_heading": "Chief Corporate Services Agent",
   "department": "Corporate Services",
   "job_title": "Chief Corporate Services",
@@ -3216,7 +3216,7 @@
  },
  {
   "code": "CS-02",
-  "name": "Internal Accounting",
+  "name": "Internal Accounting Agent",
   "title_heading": "Internal Accounting Agent",
   "department": "Corporate Services",
   "job_title": "Internal Accounting",
@@ -3259,7 +3259,7 @@
  },
  {
   "code": "CS-03",
-  "name": "Billing & Revenue Administration",
+  "name": "Billing & Revenue Administration Agent",
   "title_heading": "Billing & Revenue Administration Agent",
   "department": "Corporate Services",
   "job_title": "Billing & Revenue Administration",
@@ -3301,7 +3301,7 @@
  },
  {
   "code": "CS-04",
-  "name": "Vendor & Procurement",
+  "name": "Vendor & Procurement Agent",
   "title_heading": "Vendor & Procurement Agent",
   "department": "Corporate Services",
   "job_title": "Vendor & Procurement",
@@ -3340,7 +3340,7 @@
  },
  {
   "code": "CS-05",
-  "name": "Legal & Contract Administration",
+  "name": "Legal & Contract Administration Agent",
   "title_heading": "Legal & Contract Administration Agent",
   "department": "Corporate Services",
   "job_title": "Legal & Contract Administration",
@@ -3380,7 +3380,7 @@
  },
  {
   "code": "CS-06",
-  "name": "Internal Financial Planning",
+  "name": "Internal Financial Planning Agent",
   "title_heading": "Internal Financial Planning Agent",
   "department": "Corporate Services",
   "job_title": "Internal Financial Planning",

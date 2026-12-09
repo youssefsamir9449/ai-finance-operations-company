@@ -172,6 +172,33 @@ def seed_agent_roles(session: Session, departments: dict[str, Department]) -> di
         role = session.execute(
             select(AgentRole).where(AgentRole.code == entry["code"])
         ).scalar_one_or_none()
+        spec = {
+            "name": entry["name"],
+            "job_title": entry["job_title"],
+            "reports_to_code": entry.get("reports_to_code"),
+            "reports_to_label": entry.get("reports_to"),
+            "coordinates_with": entry.get("coordinates_with"),
+            "direct_reports": entry.get("direct_reports"),
+            "mission": entry.get("mission"),
+            "responsibilities": entry.get("responsibilities"),
+            "inputs": entry.get("inputs"),
+            "outputs": entry.get("outputs"),
+            "tools": entry.get("tools"),
+            "authority": entry.get("authority"),
+            "prohibitions": entry.get("prohibitions"),
+            "restrictions": entry.get("restrictions"),
+            "escalation": entry.get("escalation"),
+            "kpis": entry.get("kpis"),
+            "priority": entry.get("priority"),
+            "functional_independence": entry.get("functional_independence"),
+            "independent_oversight": entry.get("independent_oversight"),
+        }
+        if role is not None:
+            # Keep the registry in step with the document of record.
+            for field, value in spec.items():
+                if getattr(role, field) != value:
+                    setattr(role, field, value)
+            session.flush()
         if role is None:
             role = AgentRole(
                 code=entry["code"],
