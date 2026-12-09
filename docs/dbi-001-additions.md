@@ -184,3 +184,13 @@ in_progress / resolved / closed, CHECK), `opened_by`, `opened_by_client_user`,
 two notes exists because Part 8.4 forbids showing a client internal discussion.
 Row-level security is forced on the table and the runtime role holds the four
 DML grants, same as every other tenant table.
+
+## Migration 0027: monitoring.cost_records attribution
+
+DBI-001 lists the cost table with nullable attribution columns. TIS-001 Part 16.2
+requires cost to be attributable, so `client_id`, `agent_instance_id`,
+`model_name`, `cost_category`, `provider`, `amount` and `currency` become NOT
+NULL, and a CHECK keeps the amount from going negative. A run that used no tokens
+records a zero amount, which is a fact about the run rather than a missing value.
+The migration refuses to run if any existing row would be left unattributed,
+because inventing an owner is worse than stopping.

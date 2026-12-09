@@ -26,7 +26,8 @@ from app.agent_runtime.client import (
 )
 from app.agent_runtime.context import TaskContext, build_context
 from app.agent_runtime.loader import AgentConfiguration, load_configuration
-from app.agent_runtime.models import AgentRun, CostRecord, UsageRecord
+from app.agent_runtime.cost import record_cost
+from app.agent_runtime.models import AgentRun, UsageRecord
 from app.agent_runtime.validation import OutputValidationError, validate_output
 from app.core.config import settings
 from app.core.exceptions import DomainError
@@ -260,17 +261,18 @@ def run_task(
     db.flush()
     cost = budget.estimate_cost(input_tokens, output_tokens)
     db.add(
-        CostRecord(
+        record_cost(
+            db,
             client_id=task.client_id,
             agent_instance_id=run.agent_instance_id,
             workflow_run_id=task.workflow_run_id,
+            interactive=task.workflow_run_id is None,
             cost_category="model_usage",
             provider="openai",
             model_name=model_client.model_name,
             amount=cost,
             currency="USD",
             usage_record_id=usage.id,
-            recorded_at=datetime.now(timezone.utc),
         )
     )
 

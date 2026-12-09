@@ -62,6 +62,15 @@ def _state(dsn: str) -> dict:
             policies = connection.execute(
                 text("SELECT count(*) FROM pg_policies")
             ).scalar_one()
+            digests = {
+                f"{schema}.{table}": connection.execute(
+                    text(
+                        f'SELECT coalesce(md5(string_agg(t::text, \'|\' ORDER BY t::text)), \'empty\') '
+                        f'FROM "{schema}"."{table}" t'
+                    )
+                ).scalar_one()
+                for schema, table in tables
+            }
             agent_roles = connection.execute(
                 text("SELECT count(*) FROM core.agent_roles")
             ).scalar_one()
@@ -80,6 +89,7 @@ def _state(dsn: str) -> dict:
         engine.dispose()
     return {
         "counts": counts,
+        "digests": digests,
         "constraints": constraints,
         "policies": policies,
         "agent_roles": agent_roles,
@@ -144,8 +154,63 @@ def test_dump_and_restore_preserves_rows_constraints_and_policies(tmp_path):
         if source["counts"][table] != target["counts"][table]
     }
     assert differing == {}
+    # Same rows is not the same content: compare a digest of every row in every
+    # table, so a restore that keeps the counts and loses the values fails here.
+    differing_content = {
+        table: source["digests"][table]
+        for table in source["digests"]
+        if source["digests"][table] != target["digests"][table]
+    }
+    assert differing_content == {}, f"content differs after restore: {sorted(differing_content)[:5]}"
+    assert source["digests"], "no table digests were computed"
+
     assert target["agent_roles"] == source["agent_roles"]
     assert target["constraints"] == source["constraints"]
     assert target["policies"] == source["policies"]
     assert target["policies"] > 0
     assert target["functions"] == source["functions"]
+
+
+def test_the_restored_database_still_enforces_row_level_security(tmp_path):
+    """A restore that brings the data back but drops the policies is not a restore.
+
+    The check runs as the runtime role with no tenant scope set: if the forced
+    policy survived, that role sees no tenant rows at all.
+    """
+    dump_file = tmp_path / "acos-rls.dump"
+    dumped = subprocess.run(
+        # Privileges are kept here on purpose: a restore that drops the grants
+    # leaves a database the runtime role cannot read at all. That is a finding
+    # worth a test, not a flag to hide.
+    [str(BIN / "pg_dump"), "-h", _SOCKET, "-U", "postgres", "-d", "acos_test",
+         "--no-owner", "-f", str(dump_file)],
+        capture_output=True, text=True,
+    )
+    assert dumped.returncode == 0, dumped.stderr
+
+    restore_db = "acos_restore_rls"
+    _SERVER.psql(f"DROP DATABASE IF EXISTS {restore_db};")
+    _SERVER.psql(f"CREATE DATABASE {restore_db} OWNER acos_owner;")
+    restored = subprocess.run(
+        [str(BIN / "psql"), "-h", _SOCKET, "-U", "postgres", "-d", restore_db,
+         "-v", "ON_ERROR_STOP=1", "-q", "-f", str(dump_file)],
+        capture_output=True, text=True,
+    )
+    assert restored.returncode == 0, restored.stderr
+
+    engine = create_engine(f"postgresql://acos_app@/{restore_db}?host={_SOCKET}")
+    try:
+        with engine.connect() as connection:
+            # No app.tenant_id and no corporate scope: the policy must hide every row.
+            visible = connection.execute(text("SELECT count(*) FROM core.clients")).scalar_one()
+            assert visible == 0, "a restored database let the runtime role read tenant rows unscoped"
+            policies = connection.execute(
+                text("SELECT count(*) FROM pg_policies WHERE schemaname = 'core'")
+            ).scalar_one()
+            assert policies > 0
+            granted = connection.execute(
+                text("SELECT has_table_privilege('acos_app', 'core.clients', 'SELECT')")
+            ).scalar_one()
+            assert granted is True, "the restore dropped the runtime role's grants"
+    finally:
+        engine.dispose()

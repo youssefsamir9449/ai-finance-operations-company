@@ -92,6 +92,8 @@ def test_spend_is_measured_from_cost_records(client, founder_headers, db, two_cl
     db.add(
         CostRecord(
             client_id=uuid.UUID(two_clients["a"]),
+            # Part 16.2: a cost record must name the agent it was spent on.
+            agent_instance_id=uuid.uuid4(),
             cost_category="model_usage",
             provider="openai",
             model_name="scripted-model",
