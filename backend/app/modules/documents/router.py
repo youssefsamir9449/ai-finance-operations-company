@@ -19,6 +19,7 @@ from app.core.database import apply_scope, get_db
 from app.core.deps import effective_tenant_filter, ensure_tenant_access, require
 from app.core.exceptions import Conflict, NotFound, RuleViolation, Unauthorized, ValidationFailure
 from app.modules.audit import service as audit
+from app.modules.clients.policy import ensure_client_may_hold_business_data
 from app.modules.clients.models import Client
 from app.modules.documents import scanning, uploads
 from app.modules.documents.models import Document, DocumentExtraction, DocumentVersion
@@ -232,6 +233,9 @@ def initiate_upload(
     bucket path, and the document only leaves that state when they arrive.
     """
     _client(db, payload.client_id, principal)
+    # The client-data rule applies to what hangs off a client, not only to the
+    # client record itself.
+    ensure_client_may_hold_business_data(db, payload.client_id, what="a document")
     document = Document(
         client_id=payload.client_id,
         document_code=payload.document_code,

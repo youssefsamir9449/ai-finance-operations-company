@@ -19,6 +19,7 @@ from app.core.approvals import approved_request
 from app.core.exceptions import Conflict, MappingRequired, NotFound, RuleViolation, ValidationFailure
 from app.modules.audit import service as audit
 from app.modules.clients.models import Client, ClientEntity
+from app.modules.clients.policy import ensure_client_may_hold_business_data
 from app.modules.documents.models import Document
 from app.modules.exceptions.models import ExceptionRecord
 from app.modules.finance import classification, extraction, promotion, service
@@ -298,6 +299,7 @@ def create_transaction_draft(
     document states the vocabulary of that column.
     """
     _client(db, client_id, principal)
+    ensure_client_may_hold_business_data(db, client_id, what="a transaction draft")
     if payload.document_id is not None:
         _evidence_document(db, payload.document_id, client_id)
 

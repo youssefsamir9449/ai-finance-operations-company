@@ -18,6 +18,7 @@ from app.core.database import get_db
 from app.core.deps import ensure_tenant_access, require
 from app.core.exceptions import Conflict, NotFound, ValidationFailure
 from app.modules.audit import service as audit
+from app.modules.clients.policy import ensure_client_may_hold_business_data
 from app.modules.identity.provider import Principal
 from app.modules.sessions.models import AgentSession, AgentSessionTurn
 from app.modules.sessions import retention
@@ -142,6 +143,7 @@ def open_session(
             raise ValidationFailure("agent version does not belong to that agent role")
     ensure_tenant_access(principal, payload.client_id)
 
+    ensure_client_may_hold_business_data(db, payload.client_id, what="an agent session")
     record = AgentSession(
         client_id=payload.client_id,
         agent_role_id=payload.agent_role_id,
