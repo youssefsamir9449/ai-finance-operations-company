@@ -97,12 +97,19 @@ def test_agent_status_lifecycle(client, founder_headers):
 def test_agent_versions(client, founder_headers):
     roles = client.get("/api/v1/agents?q=EX-01", headers=founder_headers).json()
     agent_id = roles[0]["id"]
+
+    # Every seeded role already carries version 1, a draft from the workforce spec.
+    seeded = client.get(f"/api/v1/agents/{agent_id}/versions", headers=founder_headers)
+    assert seeded.status_code == 200
+    assert [version["version_number"] for version in seeded.json()] == [1]
+    assert seeded.json()[0]["status"] == "draft"
+
     created = client.post(
         f"/api/v1/agents/{agent_id}/versions",
-        json={"version_number": 1, "configuration": {"profile": "test-profile"}},
+        json={"version_number": 2, "configuration": {"profile": "test-profile"}},
         headers=founder_headers,
     )
     assert created.status_code == 201, created.text
     versions = client.get(f"/api/v1/agents/{agent_id}/versions", headers=founder_headers)
     assert versions.status_code == 200
-    assert any(version["version_number"] == 1 for version in versions.json())
+    assert [version["version_number"] for version in versions.json()] == [1, 2]

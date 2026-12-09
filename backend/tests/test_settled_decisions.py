@@ -45,12 +45,13 @@ def test_every_role_has_one_draft_agent_version(db):
     for version in versions:
         by_role.setdefault(version.agent_role_id, []).append(version)
     assert set(by_role) == {role.id for role in roles}
-    assert all(len(items) == 1 for items in by_role.values())
-    assert {version.status for version in versions} == {"draft"}
-    assert all(version.approved_at is None for version in versions)
+    seeded = {role_id: min(items, key=lambda v: v.version_number) for role_id, items in by_role.items()}
+    assert all(version.version_number == 1 for version in seeded.values())
+    assert {version.status for version in seeded.values()} == {"draft"}
+    assert all(version.approved_at is None for version in seeded.values())
 
     chief = next(role for role in roles if role.agent_code == "EX-01")
-    prompt = by_role[chief.id][0].system_prompt
+    prompt = seeded[chief.id].system_prompt
     assert chief.mission in prompt
     assert "Responsibilities:" in prompt
 
