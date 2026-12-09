@@ -76,7 +76,7 @@ def test_readiness_checks_gate_activation(client, founder_headers):
     created = client.post(
         "/api/v1/clients",
         headers=founder_headers,
-        json={"client_code": "CL-GATE", "legal_name": "Gate Test Ltd"},
+        json={"client_code": "CL-GATE", "legal_name": "Gate Test Ltd", "data_classification": "synthetic"},
     )
     assert created.status_code == 201
     client_id = created.json()["id"]
@@ -119,7 +119,7 @@ def test_client_lifecycle_cannot_skip_steps(client, founder_headers):
     created = client.post(
         "/api/v1/clients",
         headers=founder_headers,
-        json={"client_code": "CL-SKIP", "legal_name": "Skip Test Ltd"},
+        json={"client_code": "CL-SKIP", "legal_name": "Skip Test Ltd", "data_classification": "synthetic"},
     )
     client_id = created.json()["id"]
     response = client.post(

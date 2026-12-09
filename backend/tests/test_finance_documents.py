@@ -22,7 +22,8 @@ def _client(client, headers, label: str) -> str:
     response = client.post(
         "/api/v1/clients",
         headers=headers,
-        json={"client_code": f"FN-{label}-{suffix}", "legal_name": f"Finance {label} {suffix}"},
+        json={"client_code": f"FN-{label}-{suffix}", "legal_name": f"Finance {label} {suffix}",
+              "data_classification": "synthetic"},
     )
     assert response.status_code == 201, response.text
     return response.json()["id"]

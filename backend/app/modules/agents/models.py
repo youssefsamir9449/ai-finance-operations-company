@@ -156,6 +156,16 @@ class AgentInstance(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         enum_column(AgentStatus, "agent_instance_status"), nullable=False, default=AgentStatus.PROPOSED
     )
 
+    @property
+    def name(self) -> str:
+        """The API calls the column ``name``; the database column is ``instance_name``."""
+        return self.instance_name
+
+    @property
+    def tenant_id(self):
+        """The API calls the tenant key ``tenant_id``; DBI-001 names it ``client_id``."""
+        return self.client_id
+
 
 class AgentPermission(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """Permission profile: what one role may do, where, and with what approval."""

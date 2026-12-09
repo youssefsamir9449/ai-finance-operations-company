@@ -58,6 +58,18 @@ class Settings(BaseSettings):
     model_input_cost_per_million: float = 0.15
     model_output_cost_per_million: float = 0.60
 
+    # --- environment guards ------------------------------------------------
+    # The database engine must be PostgreSQL 19 (Founder decision, 2026-12-09).
+    # The override exists for a local development database only; the runtime
+    # guard refuses it in staging and production.
+    require_postgres_19: bool = True
+    allow_postgres_version_mismatch: bool = False
+    # Until the Egyptian data-protection review is done, only synthetic client
+    # records may be created or stored. Turning this on is a Founder decision.
+    allow_real_client_data: bool = False
+    # Per-run ceiling used when an agent has no budget row of its own.
+    agent_max_tool_calls: int = 10
+
     # --- emergency kill switch (TIS-001 Part 14.6) -------------------------
     # Each flag can only engage a control. Releasing one is a Founder action in
     # the application, recorded with an audit event.
@@ -88,16 +100,42 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.environment.strip().lower() == "production"
 
+    @property
+    def is_development(self) -> bool:
+        return self.environment.strip().lower() in {"development", "test", "local"}
+
     def assert_runtime_safe(self) -> None:
-        """Refuse to start in production with development credentials."""
-        if not self.is_production:
+        """Refuse to start when the environment and the configuration disagree.
+
+        Founder decision 2026-12-09: local password auth exists in Development
+        only, and Auth0 (OIDC) is the identity provider in Staging and
+        Production. A deployment that keeps local auth outside development, or
+        that tries to relax a guard there, must not boot at all.
+        """
+        if self.is_development:
             return
         if self.jwt_secret == INSECURE_DEFAULT_SECRET or len(self.jwt_secret) < 32:
             raise RuntimeError(
-                "JWT_SECRET must be set to a strong value (32+ chars) when ENVIRONMENT=production"
+                f"JWT_SECRET must be set to a strong value (32+ chars) when ENVIRONMENT={self.environment}"
             )
-        if self.auth_provider == "oidc" and not (self.oidc_issuer and self.oidc_audience):
-            raise RuntimeError("OIDC_ISSUER and OIDC_AUDIENCE are required when AUTH_PROVIDER=oidc")
+        if self.auth_provider != "oidc":
+            raise RuntimeError(
+                f"ENVIRONMENT={self.environment} requires AUTH_PROVIDER=oidc; local password auth "
+                "is a development-only provider"
+            )
+        if not (self.oidc_issuer and self.oidc_audience):
+            raise RuntimeError(
+                f"OIDC_ISSUER and OIDC_AUDIENCE are required when ENVIRONMENT={self.environment}"
+            )
+        if not self.require_postgres_19:
+            raise RuntimeError(
+                f"REQUIRE_POSTGRES_19 must stay enabled when ENVIRONMENT={self.environment}"
+            )
+        if self.allow_postgres_version_mismatch:
+            raise RuntimeError(
+                "ALLOW_POSTGRES_VERSION_MISMATCH is a local development override and cannot be "
+                f"enabled when ENVIRONMENT={self.environment}"
+            )
 
 
 @lru_cache

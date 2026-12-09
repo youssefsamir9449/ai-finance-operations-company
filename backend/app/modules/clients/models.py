@@ -52,6 +52,10 @@ class Client(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     timezone: Mapped[str | None] = mapped_column(String(64))
     activated_at: Mapped[date | None] = mapped_column(Date)
     source_reference: Mapped[str | None] = mapped_column(String(200))
+    # Code-only addition (Founder decision 2026-12-09): while real client data is
+    # not allowed, only a record marked "synthetic" may be created. NULL means
+    # the classification is unknown, which is treated as not synthetic.
+    data_classification: Mapped[str | None] = mapped_column(String(32))
 
 
 class ServicePackage(Base, UUIDPrimaryKeyMixin, TimestampMixin):

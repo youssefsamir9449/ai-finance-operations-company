@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from app.core import health
 from app.modules.agents import router as agents
 from app.modules.approvals import router as approvals
+from app.modules.budgets import router as budgets
 from app.modules.clients import router as clients
 from app.modules.dashboard import router as dashboard
 from app.modules.documents import router as documents
@@ -28,6 +29,7 @@ for _module in (
     permissions,
     security,
     approvals,
+    budgets,
     tasks,
     workflows,
     documents,

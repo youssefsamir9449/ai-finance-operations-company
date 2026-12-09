@@ -242,7 +242,12 @@ def test_gateway_returns_a_business_rule_error_for_an_unbalanced_draft(db, two_c
     assert result["error"]["code"] == "business_rule_violation"
 
 
-def test_budget_stops_the_run(db, two_clients):
+def test_budget_stops_the_run(db, two_clients, monkeypatch):
+    """The budget check reads data now, so this drives the limit instead of
+    planting a large cost record: a planted record would sit inside the company
+    ceiling for the rest of the session and stop unrelated runs."""
+    from app.core.config import settings
+
     role = _role(db)
     _approve(db, role)
     task = _task(db, uuid.UUID(two_clients["a"]))
@@ -255,13 +260,8 @@ def test_budget_stops_the_run(db, two_clients):
     )
     assert previous.status == "completed"
 
-    usage = db.execute(
-        select(UsageRecord).where(UsageRecord.agent_run_id == previous.run_id)
-    ).scalar_one()
-    cost = db.execute(select(CostRecord).where(CostRecord.usage_record_id == usage.id)).scalar_one()
-    cost.amount = Decimal("99.00000000")
-    db.flush()
-
+    # FO-01 has no budget row of its own, so the configured default applies.
+    monkeypatch.setattr(settings, "agent_daily_budget_usd", 0.0)
     with pytest.raises(RuleViolation) as excinfo:
         run_task(
             db,

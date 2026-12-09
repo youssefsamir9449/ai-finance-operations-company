@@ -12,6 +12,9 @@ from app.shared.schemas import TimestampedOut
 
 
 class ClientCreate(BaseModel):
+    # Founder decision 2026-12-09: a client record must say whether it is
+    # synthetic while real client data is not permitted.
+    data_classification: str | None = Field(default=None, max_length=32)
     client_code: str = Field(min_length=2, max_length=32)
     legal_name: str = Field(min_length=1, max_length=300)
     organization_name: str | None = Field(default=None, max_length=200)
@@ -33,6 +36,7 @@ class ClientStatusChange(BaseModel):
 
 
 class ClientOut(TimestampedOut):
+    data_classification: str | None = None
     organization_id: uuid.UUID
     client_code: str
     legal_name: str

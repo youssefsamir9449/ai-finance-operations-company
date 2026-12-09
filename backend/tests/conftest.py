@@ -61,6 +61,9 @@ os.environ.update(
     BOOTSTRAP_FOUNDER_PASSWORD="test-founder-password",
     BOOTSTRAP_FOUNDER_NAME="Test Founder",
     ACCESS_TOKEN_TTL_MINUTES="30",
+    # The pinned major is 19; this sandbox only has 16, and the override is
+    # allowed in development and test only.
+    ALLOW_POSTGRES_VERSION_MISMATCH="true",
 )
 
 from alembic import command  # noqa: E402
@@ -170,7 +173,8 @@ def two_clients(client: TestClient, founder_headers: dict[str, str]) -> dict[str
         response = client.post(
             "/api/v1/clients",
             headers=founder_headers,
-            json={"client_code": f"CL-{label}-{suffix}", "legal_name": f"Client {label} {suffix}"},
+            json={"client_code": f"CL-{label}-{suffix}", "legal_name": f"Client {label} {suffix}",
+                  "data_classification": "synthetic"},
         )
         assert response.status_code == 201, response.text
         client_id = response.json()["id"]

@@ -55,6 +55,9 @@ class CostRecord(Base, UUIDPrimaryKeyMixin):
     workflow_run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     cost_category: Mapped[str | None] = mapped_column(String(100))
     provider: Mapped[str | None] = mapped_column(String(100))
+    # Code-only addition (Founder decision 2026-12-09): cost is attributed per
+    # model as well as per agent, client and workflow.
+    model_name: Mapped[str | None] = mapped_column(String(100))
     amount: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
     currency: Mapped[str | None] = mapped_column(CHAR(3))
     usage_record_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))

@@ -1,0 +1,62 @@
+[
+  {
+    "code": "company",
+    "scope": "company",
+    "scope_key": null,
+    "currency": "USD",
+    "per_run_limit": null,
+    "daily_limit": "3.00",
+    "monthly_limit": "75.00",
+    "max_retries": null,
+    "max_tool_calls": null,
+    "source_reference": "Founder decision 2026-12-09: company ceiling 3 USD daily, 75 USD monthly"
+  },
+  {
+    "code": "FO-02",
+    "scope": "agent",
+    "scope_key": "FO-02",
+    "currency": "USD",
+    "per_run_limit": "0.25",
+    "daily_limit": "0.50",
+    "monthly_limit": "10.00",
+    "max_retries": 2,
+    "max_tool_calls": 10,
+    "source_reference": "Founder decision 2026-12-09: FO-02 canary 0.25 per run, 0.50 daily, 10 monthly, 2 retries, 10 tool calls"
+  },
+  {
+    "code": "category.manager_coordinator",
+    "scope": "category",
+    "scope_key": "manager_coordinator",
+    "currency": "USD",
+    "per_run_limit": null,
+    "daily_limit": "1.00",
+    "monthly_limit": "20.00",
+    "max_retries": null,
+    "max_tool_calls": null,
+    "source_reference": "Founder decision 2026-12-09: future manager and coordinator categories 1 USD daily, 20 USD monthly"
+  },
+  {
+    "code": "category.standard_specialist",
+    "scope": "category",
+    "scope_key": "standard_specialist",
+    "currency": "USD",
+    "per_run_limit": null,
+    "daily_limit": "0.50",
+    "monthly_limit": "10.00",
+    "max_retries": null,
+    "max_tool_calls": null,
+    "source_reference": "Founder decision 2026-12-09: standard specialist category 0.50 USD daily, 10 USD monthly"
+  },
+  {
+    "code": "category.document_research",
+    "scope": "category",
+    "scope_key": "document_research",
+    "currency": "USD",
+    "per_run_limit": null,
+    "daily_limit": "2.00",
+    "monthly_limit": "30.00",
+    "max_retries": null,
+    "max_tool_calls": null,
+    "source_reference": "Founder decision 2026-12-09: document and research heavy category 2 USD daily, 30 USD monthly"
+  }
+]

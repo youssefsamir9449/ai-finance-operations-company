@@ -16,13 +16,18 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api import api_router
 from app.core.config import settings
+from app.core.database import get_engine
 from app.core.envelope import ResponseEnvelopeMiddleware, install_error_handlers
+from app.core.pg_version import assert_postgres_19
 from app.core.idempotency import IdempotencyMiddleware
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings.assert_runtime_safe()
+    # Founder decision 2026-12-09: the platform is pinned to PostgreSQL 19, and
+    # the process refuses to serve on any other server.
+    assert_postgres_19(get_engine())
     yield
 
 

@@ -28,6 +28,7 @@ from app.agent_runtime.context import TaskContext, build_context
 from app.agent_runtime.loader import AgentConfiguration, load_configuration
 from app.agent_runtime.models import AgentRun, CostRecord, UsageRecord
 from app.agent_runtime.validation import OutputValidationError, validate_output
+from app.core.config import settings
 from app.core.exceptions import DomainError
 from app.modules.audit import service as audit
 from app.modules.agents.models import AgentInstance, AgentStatus
@@ -86,10 +87,20 @@ def run_task(
     client: ModelClient | None = None,
     instructions: str | None = None,
     version_id: uuid.UUID | None = None,
+    critical: bool = False,
 ) -> RunResult:
     kill_switch.assert_clear(db, kill_switch.Control.AGENT_RUNTIME_PAUSED)
     configuration = load_configuration(db, agent_role_id, version_id=version_id)
-    budget.assert_within_budget(db, agent_role_id, configuration.role.agent_code)
+    # Founder decision 2026-12-09: 70% warns, 85% throttles new work, 100% stops it.
+    budget_state = budget.assert_within_budget(
+        db, agent_role_id, configuration.role.agent_code, critical=critical
+    )
+    per_run_limit = budget_state.per_run_limit
+    max_tool_calls = int(
+        configuration.extra.get("max_tool_calls")
+        or budget_state.max_tool_calls
+        or settings.agent_max_tool_calls
+    )
 
     task = db.get(Task, task_id)
     if task is None:
@@ -110,7 +121,12 @@ def run_task(
         execution_status="running",
         trace_reference=f"trace-{uuid.uuid4()}",
         started_at=datetime.now(timezone.utc),
-        input_summary=context.as_dict(),
+        input_summary={
+            **context.as_dict(),
+            "budget_state": budget_state.state,
+            "budget_warnings": budget_state.reasons,
+            "budget_codes": budget_state.codes,
+        },
     )
     db.add(run)
     db.flush()
@@ -179,6 +195,11 @@ def run_task(
                 }
             )
             for call in response.tool_calls:
+                if tool_call_count >= max_tool_calls:
+                    failure = (
+                        f"the run reached its tool call limit of {max_tool_calls} without a final answer"
+                    )
+                    break
                 try:
                     arguments = json.loads(call["arguments"] or "{}")
                 except json.JSONDecodeError:
@@ -198,6 +219,14 @@ def run_task(
                         "content": json.dumps(result, default=str),
                     }
                 )
+            if failure is not None:
+                break
+            if per_run_limit is not None and budget.estimate_cost(input_tokens, output_tokens) > per_run_limit:
+                failure = (
+                    f"the run exceeded its per-run budget of {per_run_limit} USD "
+                    f"(estimated {budget.estimate_cost(input_tokens, output_tokens)})"
+                )
+                break
             continue
         content = response.content
         break
@@ -233,8 +262,11 @@ def run_task(
     db.add(
         CostRecord(
             client_id=task.client_id,
+            agent_instance_id=run.agent_instance_id,
+            workflow_run_id=task.workflow_run_id,
             cost_category="model_usage",
             provider="openai",
+            model_name=model_client.model_name,
             amount=cost,
             currency="USD",
             usage_record_id=usage.id,

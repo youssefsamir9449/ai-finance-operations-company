@@ -34,6 +34,7 @@ from app.core.database import get_admin_engine, session_factory
 from app.core.database import apply_scope
 from app.modules.agents.models import AgentVersion, AgentRole, AgentStatus
 from app.modules.approvals.models import ApprovalPolicy
+from app.modules.budgets.models import Budget
 from app.modules.clients.models import (
     PackagePrice,
     PackageService,
@@ -389,6 +390,7 @@ def seed_all(session: Session) -> dict[str, int]:
     versions = seed_agent_versions(session)
     packages = seed_service_packages(session)
     catalogue = seed_catalogue(session)
+    budgets = seed_budgets(session)
     counts = {
         "permissions_created": permissions,
         "organizations": session.query(Organization).count(),
@@ -407,6 +409,8 @@ def seed_all(session: Session) -> dict[str, int]:
         "catalogue_packages_created": catalogue["packages_created"],
         "package_prices": session.query(PackagePrice).count(),
         "package_services": session.query(PackageService).count(),
+        "budgets": session.query(Budget).count(),
+        "budgets_created": budgets["created"],
         "roles": session.query(Role).count(),
         "users": session.query(User).count(),
         "founder_account": 1 if founder else 0,
@@ -442,6 +446,40 @@ PACKAGE_REQUIRED_FIELDS = (
     "included_transactions",
     "included_bank_accounts",
 )
+
+
+def seed_budgets(session: Session) -> dict:
+    """Spend limits from the founder's 2026-12-09 decision (``data/budgets.json``).
+
+    Idempotent: an existing row keeps its current limits, so a limit raised
+    through the approved path is never reset by re-running the seed.
+    """
+    payload = json.loads((DATA_DIR / "budgets.json").read_text())
+    created = 0
+    for row in payload:
+        existing = session.execute(select(Budget).where(Budget.code == row["code"])).scalar_one_or_none()
+        if existing is not None:
+            continue
+        session.add(
+            Budget(
+                code=row["code"],
+                scope=row["scope"],
+                scope_key=row["scope_key"],
+                currency=row["currency"],
+                per_run_limit=row["per_run_limit"],
+                daily_limit=row["daily_limit"],
+                monthly_limit=row["monthly_limit"],
+                max_retries=row["max_retries"],
+                max_tool_calls=row["max_tool_calls"],
+                warn_threshold_pct=70,
+                throttle_threshold_pct=85,
+                hard_stop_threshold_pct=100,
+                source_reference=row["source_reference"],
+            )
+        )
+        created += 1
+    session.flush()
+    return {"created": created}
 
 
 def seed_catalogue(session: Session) -> dict:

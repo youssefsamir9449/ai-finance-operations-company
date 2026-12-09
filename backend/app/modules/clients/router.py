@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.deps import ensure_tenant_access, effective_tenant_filter, require
+from app.core.config import settings
 from app.core.exceptions import Conflict, NotFound, RuleViolation, ValidationFailure
 from app.modules.identity.provider import Principal
 from app.core.database import get_db
@@ -49,6 +50,8 @@ from app.modules.clients.schemas import (
     ServiceScopeOut,
 )
 from app.modules.audit import service as audit
+
+SYNTHETIC = "synthetic"
 
 router = APIRouter(tags=["client"])
 
@@ -102,6 +105,14 @@ def create_client(
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("client:controlled_write")),
 ) -> Client:
+    # Founder decision 2026-12-09: until the Egyptian data-protection review
+    # clears real client data, only a synthetic client record may be created.
+    if not settings.allow_real_client_data and payload.data_classification != SYNTHETIC:
+        raise RuleViolation(
+            "real client data is not allowed yet: a client record must be marked "
+            "data_classification=synthetic while ALLOW_REAL_CLIENT_DATA is off",
+            details={"data_classification": payload.data_classification},
+        )
     organization = db.execute(select(Organization).limit(1)).scalar_one_or_none()
     if organization is None:
         raise NotFound("no organization exists yet")

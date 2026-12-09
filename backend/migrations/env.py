@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.core.config import settings  # noqa: E402
 from app.core.database import Base  # noqa: E402
+from app.core.pg_version import assert_postgres_19  # noqa: E402
 import app.shared.models  # noqa: E402,F401  (registers every table on Base.metadata)
 
 config = context.config
@@ -49,6 +50,10 @@ def run_migrations_online() -> None:
         poolclass=pool.NullPool,
     )
     with connectable.connect() as connection:
+        # Founder decision 2026-12-09: nothing is applied to a server that is
+        # not the pinned PostgreSQL 19. The check reads the live server.
+        settings.assert_runtime_safe()
+        assert_postgres_19(connectable)
         context.configure(
             connection=connection, target_metadata=target_metadata, compare_type=True
         )

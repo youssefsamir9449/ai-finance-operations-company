@@ -283,6 +283,59 @@ def create_agent_version(
     return {"id": str(version.id), "version_number": version.version_number}
 
 
+@router.post("/agents/{agent_id}/versions/{version_id}/approve")
+def approve_agent_version(
+    agent_id: uuid.UUID,
+    version_id: uuid.UUID,
+    approval_request_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("agent:controlled_write")),
+) -> dict:
+    """Move a version from draft to approved, but only behind an approval.
+
+    TIS-001 Part 6.5: "Agent production activation must go through a controlled
+    change and approval process." The approval request has to be approved
+    already, and it has to name this exact version.
+    """
+    from datetime import datetime, timezone
+
+    from app.modules.approvals.models import ApprovalRequest, ApprovalStatus
+
+    role = _get_role(db, agent_id)
+    version = db.get(AgentVersion, version_id)
+    if version is None or version.agent_role_id != role.id:
+        raise NotFound("agent version not found for this role")
+    request = db.get(ApprovalRequest, approval_request_id)
+    if request is None:
+        raise NotFound("approval request not found")
+    if request.status is not ApprovalStatus.APPROVED:
+        raise RuleViolation(
+            "the approval request is not approved; a version cannot be approved without one",
+            details={"status": request.status.value},
+        )
+    if request.target_type != "agent_version" or request.target_id != str(version.id):
+        raise RuleViolation("the approval request does not cover this version")
+
+    version.status = "approved"
+    version.approved_at = datetime.now(timezone.utc)
+    db.flush()
+    audit.record(
+        db,
+        event_type="agent_version.approved",
+        entity_type="agent_version",
+        entity_id=version.id,
+        actor_user_id=principal.user_id,
+        summary=f"agent version {role.agent_code} v{version.version_number} approved",
+        payload={"approval_request_id": str(request.id)},
+    )
+    return {
+        "id": str(version.id),
+        "status": version.status,
+        "approved_at": version.approved_at.isoformat(),
+        "approval_request_id": str(request.id),
+    }
+
+
 @router.get("/agents/{agent_id}/permissions", response_model=list[AgentPermissionOut])
 def list_agent_permissions(
     agent_id: uuid.UUID,
@@ -373,8 +426,8 @@ def create_agent_instance(
     instance = AgentInstance(
         agent_role_id=role.id,
         agent_version_id=payload.agent_version_id,
-        tenant_id=payload.tenant_id,
-        name=payload.agent_name,
+        client_id=payload.tenant_id,
+        instance_name=payload.name,
     )
     db.add(instance)
     db.flush()

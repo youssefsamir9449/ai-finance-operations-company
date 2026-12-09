@@ -1,63 +1,98 @@
-"""Budget controls (TIS-001 Part 16.3).
+"""Budget controls (TIS-001 Part 16.3, Founder decision 2026-12-09).
 
-Daily and monthly spend per agent role, plus the run limits the runner enforces:
-maximum model calls and maximum execution time.
+The limits are data now: ``monitoring.budgets`` holds the company ceiling, the
+FO-02 canary and the three agent categories, and ``app.modules.budgets.service``
+measures spend against them. This module is the runtime's entry point, so the
+runner does not need to know where a limit came from.
+
+Behaviour at a threshold:
+
+* ``warn`` (70%) - the run proceeds and the warning is recorded on the run.
+* ``throttle`` (85%) - a new run is refused unless the caller marks it critical.
+* ``hard_stop`` (100%) - no new run starts; the cap has to be raised through the
+  approved path in ``app.modules.budgets.router``.
 """
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, time, timedelta, timezone
+from datetime import datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agent_runtime.models import AgentRun, CostRecord, UsageRecord
 from app.core.config import settings
 from app.core.exceptions import RuleViolation
 from app.modules.agents.models import AgentVersion
+from app.modules.budgets import service as budget_service
+
+OK = budget_service.OK
+WARN = budget_service.WARN
+THROTTLE = budget_service.THROTTLE
+HARD_STOP = budget_service.HARD_STOP
 
 
 def _spend_since(db: Session, agent_role_id: uuid.UUID, since: datetime) -> Decimal:
-    total = db.execute(
-        select(func.coalesce(func.sum(CostRecord.amount), 0))
-        .join(UsageRecord, UsageRecord.id == CostRecord.usage_record_id)
-        .join(AgentRun, AgentRun.id == UsageRecord.agent_run_id)
-        .join(AgentVersion, AgentVersion.id == AgentRun.agent_version_id)
-        .where(
-            AgentVersion.agent_role_id == agent_role_id,
-            CostRecord.recorded_at >= since,
-        )
-    ).scalar_one()
-    return Decimal(str(total))
+    return budget_service.agent_spend(db, agent_role_id, since)
 
 
 def daily_spend(db: Session, agent_role_id: uuid.UUID) -> Decimal:
-    start = datetime.combine(datetime.now(timezone.utc).date(), time.min, tzinfo=timezone.utc)
-    return _spend_since(db, agent_role_id, start)
+    return _spend_since(db, agent_role_id, budget_service.day_start())
 
 
 def monthly_spend(db: Session, agent_role_id: uuid.UUID) -> Decimal:
-    now = datetime.now(timezone.utc)
-    start = datetime(now.year, now.month, 1, tzinfo=timezone.utc)
-    return _spend_since(db, agent_role_id, start)
+    return _spend_since(db, agent_role_id, budget_service.month_start())
 
 
-def assert_within_budget(db: Session, agent_role_id: uuid.UUID, agent_code: str) -> None:
-    daily = daily_spend(db, agent_role_id)
-    if daily >= Decimal(str(settings.agent_daily_budget_usd)):
+def category_of(db: Session, agent_role_id: uuid.UUID) -> str | None:
+    """The budget category the agent's newest version declares, if any."""
+    configuration = db.execute(
+        select(AgentVersion.configuration)
+        .where(AgentVersion.agent_role_id == agent_role_id)
+        .order_by(AgentVersion.version_number.desc())
+    ).scalars().first()
+    if isinstance(configuration, dict):
+        value = configuration.get("budget_category")
+        return str(value) if value else None
+    return None
+
+
+def evaluate(db: Session, agent_role_id: uuid.UUID, agent_code: str) -> budget_service.BudgetDecision:
+    return budget_service.evaluate(
+        db,
+        agent_role_id=agent_role_id,
+        agent_code=agent_code,
+        category=category_of(db, agent_role_id),
+    )
+
+
+def assert_within_budget(
+    db: Session, agent_role_id: uuid.UUID, agent_code: str, *, critical: bool = False
+) -> budget_service.BudgetDecision:
+    decision = evaluate(db, agent_role_id, agent_code)
+    if decision.state == HARD_STOP:
         raise RuleViolation(
-            "the agent has reached its daily budget; the run is paused",
-            details={"agent_code": agent_code, "daily_spend": str(daily),
-                     "daily_budget": settings.agent_daily_budget_usd},
+            "the agent has reached its budget; the run is paused",
+            details={
+                "agent_code": agent_code,
+                "reasons": decision.reasons,
+                "spend": decision.spend,
+                "limits": decision.limits,
+                "budgets": decision.codes,
+            },
         )
-    monthly = monthly_spend(db, agent_role_id)
-    if monthly >= Decimal(str(settings.agent_monthly_budget_usd)):
+    if decision.state == THROTTLE and not critical:
         raise RuleViolation(
-            "the agent has reached its monthly budget; the run is paused",
-            details={"agent_code": agent_code, "monthly_spend": str(monthly),
-                     "monthly_budget": settings.agent_monthly_budget_usd},
+            "the agent is over its throttling threshold; only a critical run may start",
+            details={
+                "agent_code": agent_code,
+                "reasons": decision.reasons,
+                "spend": decision.spend,
+                "limits": decision.limits,
+            },
         )
+    return decision
 
 
 def estimate_cost(input_tokens: int, output_tokens: int) -> Decimal:
@@ -66,3 +101,17 @@ def estimate_cost(input_tokens: int, output_tokens: int) -> Decimal:
         + Decimal(output_tokens) * Decimal(str(settings.model_output_cost_per_million))
     ) / Decimal(1_000_000)
     return cost.quantize(Decimal("0.00000001"))
+
+
+__all__ = [
+    "OK",
+    "WARN",
+    "THROTTLE",
+    "HARD_STOP",
+    "assert_within_budget",
+    "category_of",
+    "daily_spend",
+    "estimate_cost",
+    "evaluate",
+    "monthly_spend",
+]
