@@ -1,11 +1,14 @@
 # DBI-001 gap diff (column level)
 
 Source: DBI-001 Database Implementation Blueprint v1.0.
-Current side: ORM models on `main` (schemas moved, ops tables aligned).
+Current side: `main` after the schema move and the missing-table build.
 
 - conforming: 0
 - present, columns differ: 26
 - missing table: 24
+
+Extra columns that the document does not name are deliberate and each one is listed with its
+reason in `dbi-001-additions.md`; the pairs that are really a rename are listed there too.
 
 ## Missing tables
 
@@ -37,8 +40,6 @@ Current side: ORM models on `main` (schemas moved, ops tables aligned).
 | monitoring.system_health_events | 0 |
 
 ## Present, columns differ
-
-`missing` = DBI-001 columns the code does not have; `extra` = code columns DBI-001 does not name.
 
 | Table | Missing in code | Extra in code |
 |---|---|---|
