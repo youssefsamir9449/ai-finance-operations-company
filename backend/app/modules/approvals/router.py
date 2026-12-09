@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.deps import require
-from app.core.exceptions import Forbidden, NotFound, ValidationFailure
+from app.core.exceptions import Conflict, Forbidden, NotFound, ValidationFailure
 from app.modules.identity.provider import Principal
 from app.core.permissions import ApprovalType
 from app.core.database import get_db
@@ -20,6 +21,7 @@ from app.modules.approvals.models import (
     DecisionKind,
 )
 from app.modules.approvals.schemas import (
+    ApprovalAction,
     ApprovalDecisionOut,
     ApprovalPolicyOut,
     ApprovalRequestCreate,
@@ -133,6 +135,130 @@ def list_decisions(
             .order_by(ApprovalDecision.decided_at)
         ).scalars()
     )
+
+
+def _authorize_decision(request: ApprovalRequest, principal: Principal) -> None:
+    """Who may decide which approval type (Master Blueprint Part 11.2)."""
+    if request.approval_type is ApprovalType.FOUNDER and not principal.is_founder:
+        raise Forbidden("only the founder can decide a founder approval")
+    if request.approval_type is ApprovalType.CLIENT:
+        # The founder is not a substitute for the client's own decision-maker.
+        if principal.corporate_scope or principal.tenant_id != request.tenant_id:
+            raise Forbidden("a client approval must be decided inside the client tenant")
+    if request.approval_type is ApprovalType.EXTERNAL_PROFESSIONAL:
+        raise Forbidden(
+            "external professional approvals require an external professional identity, "
+            "which Phase 1 does not provision"
+        )
+
+
+def _expire_if_due(db: Session, request: ApprovalRequest) -> None:
+    if (
+        request.status is ApprovalStatus.PENDING
+        and request.expires_at is not None
+        and request.expires_at <= datetime.now(timezone.utc)
+    ):
+        request.status = ApprovalStatus.EXPIRED
+        request.decided_at = datetime.now(timezone.utc)
+        db.flush()
+        raise Conflict("the approval request has expired")
+
+
+def _decide(
+    db: Session,
+    request: ApprovalRequest,
+    principal: Principal,
+    decision: DecisionKind,
+    payload: ApprovalAction | None,
+    event: str,
+) -> ApprovalRequest:
+    if payload is not None and payload.payload_hash and payload.payload_hash != request.payload_hash:
+        raise Conflict(
+            "the payload no longer matches this approval; a new approval is required",
+            details={"expected": request.payload_hash, "received": payload.payload_hash},
+        )
+    approval_service.decide(
+        db,
+        request_id=request.id,
+        decision=decision,
+        decided_by_user_id=principal.user_id,
+        decided_by_label=principal.email,
+        rationale=payload.rationale if payload else None,
+        evidence_reference=payload.evidence_reference if payload else None,
+    )
+    audit.record(
+        db,
+        event_type=event,
+        entity_type="approval_request",
+        entity_id=request.id,
+        tenant_id=request.tenant_id,
+        actor_user_id=principal.user_id,
+        summary=f"{decision.value}: {request.activity}",
+        payload={"decision": decision.value},
+    )
+    db.refresh(request)
+    return request
+
+
+@router.post("/approvals/{request_id}/approve", response_model=ApprovalRequestOut)
+def approve_request(
+    request_id: uuid.UUID,
+    payload: ApprovalAction | None = None,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("approval:controlled_write")),
+) -> ApprovalRequest:
+    """Approve the exact action the request names (TIS-001 Part 6.9)."""
+    request = _get_request(db, request_id, principal)
+    _authorize_decision(request, principal)
+    _expire_if_due(db, request)
+    return _decide(db, request, principal, DecisionKind.APPROVED, payload, "approval.approved")
+
+
+@router.post("/approvals/{request_id}/reject", response_model=ApprovalRequestOut)
+def reject_request(
+    request_id: uuid.UUID,
+    payload: ApprovalAction | None = None,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("approval:controlled_write")),
+) -> ApprovalRequest:
+    request = _get_request(db, request_id, principal)
+    _authorize_decision(request, principal)
+    _expire_if_due(db, request)
+    return _decide(db, request, principal, DecisionKind.REJECTED, payload, "approval.rejected")
+
+
+@router.post("/approvals/{request_id}/expire", response_model=ApprovalRequestOut)
+def expire_request(
+    request_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("approval:controlled_write")),
+) -> ApprovalRequest:
+    """Expire a pending approval (TIS-001 Part 6.9).
+
+    An approval past its ``expires_at`` can be expired by any authorized
+    approver; before then only the founder may retire it early.
+    """
+    request = _get_request(db, request_id, principal)
+    _authorize_decision(request, principal)
+    if request.status is not ApprovalStatus.PENDING:
+        raise Conflict(f"approval request is already {request.status.value}")
+    now = datetime.now(timezone.utc)
+    if (request.expires_at is None or request.expires_at > now) and not principal.is_founder:
+        raise Forbidden("only the founder can expire an approval before its expiry time")
+    request.status = ApprovalStatus.EXPIRED
+    request.decided_at = now
+    db.flush()
+    audit.record(
+        db,
+        event_type="approval.expired",
+        entity_type="approval_request",
+        entity_id=request.id,
+        tenant_id=request.tenant_id,
+        actor_user_id=principal.user_id,
+        summary=f"expired: {request.activity}",
+    )
+    db.refresh(request)
+    return request
 
 
 @router.post("/approvals/{request_id}/decide", response_model=ApprovalRequestOut)

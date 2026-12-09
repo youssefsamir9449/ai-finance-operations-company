@@ -1,53 +1,13 @@
-"""All ORM models, imported so Alembic sees complete metadata."""
-from app.modules.agents.models import (
-    AgentInstance,
-    AgentPermission,
-    AgentPrompt,
-    AgentRole,
-    AgentStatus,
-    AgentToolProfile,
-    AgentVersion,
-)
-from app.modules.approvals.models import (
-    ApprovalDecision,
-    ApprovalPolicy,
-    ApprovalRequest,
-    ApprovalStatus,
-    DecisionKind,
-    ExecutionStatus,
-)
-from app.modules.audit.models import AccessLog, AuditEvent
-from app.modules.clients.models import (
-    Client,
-    ClientAccountingConfiguration,
-    ClientContact,
-    ClientEntity,
-    ClientReadinessCheck,
-    ClientStatus,
-    Contract,
-    Engagement,
-    ReadinessCheckType,
-    ReadinessStatus,
-    ServicePackage,
-    ServiceScope,
-)
-from app.modules.identity.models import Permission, Role, RolePermission, User, UserRole, UserStatus
-from app.modules.organization.models import (
-    Department,
-    Organization,
-    Position,
-    RecordStatus,
-    RelationshipType,
-    ReportingRelationship,
-)
+"""Import every ORM model so ``Base.metadata`` is complete.
 
-__all__ = [
-    "AccessLog", "AgentInstance", "AgentPermission", "AgentPrompt", "AgentRole", "AgentStatus",
-    "AgentToolProfile", "AgentVersion", "ApprovalDecision", "ApprovalPolicy", "ApprovalRequest",
-    "ApprovalStatus", "AuditEvent", "Client", "ClientAccountingConfiguration", "ClientContact",
-    "ClientEntity", "ClientReadinessCheck", "ClientStatus", "Contract", "DecisionKind",
-    "Department", "Engagement", "ExecutionStatus", "Organization", "Permission", "Position",
-    "ReadinessCheckType", "ReadinessStatus", "RecordStatus", "RelationshipType",
-    "ReportingRelationship", "Role", "RolePermission", "ServicePackage", "ServiceScope", "User",
-    "UserRole", "UserStatus",
-]
+Alembic's env and the test harness import this module once; SQLAlchemy then
+knows every table, whether or not the import order of the modules is stable.
+"""
+from app.modules.identity import models as identity_models  # noqa: F401
+from app.modules.organization import models as organization_models  # noqa: F401
+from app.modules.agents import models as agent_models  # noqa: F401
+from app.modules.clients import models as client_models  # noqa: F401
+from app.modules.engagements import models as engagement_models  # noqa: F401
+from app.modules.approvals import models as approval_models  # noqa: F401
+from app.modules.audit import models as audit_models  # noqa: F401
+from app.core.idempotency import IdempotencyKey  # noqa: F401

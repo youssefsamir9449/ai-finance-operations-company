@@ -1,10 +1,11 @@
-"""Organization registry (ACOS-001 Module ACOS-01, Part 10.2)."""
+"""Organization registry (ACOS-001 Module ACOS-01, TIS-001 Part 4.3 A)."""
 from __future__ import annotations
 
 import enum
 import uuid
+from datetime import datetime
 
-from sqlalchemy import Boolean, ForeignKey, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -22,6 +23,9 @@ class Organization(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     name: Mapped[str] = mapped_column(String(200), nullable=False, unique=True)
     legal_name: Mapped[str | None] = mapped_column(String(300))
+    # TIS-001 Part 4.3 A. Null means the source documents do not state a value.
+    base_currency: Mapped[str | None] = mapped_column(String(3))
+    timezone: Mapped[str | None] = mapped_column(String(64))
     status: Mapped[RecordStatus] = mapped_column(
         enum_column(RecordStatus, "organization_status"), nullable=False, default=RecordStatus.ACTIVE
     )
@@ -34,8 +38,8 @@ class Department(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     organization_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    code: Mapped[str] = mapped_column(String(16), nullable=False, unique=True)
-    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    department_code: Mapped[str] = mapped_column(String(16), nullable=False, unique=True)
+    department_name: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     parent_department_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("departments.id", ondelete="SET NULL")
@@ -61,8 +65,9 @@ class Department(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 class Position(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """A logical position. Execution instances live in ``agent_instances``.
 
-    ACOS-001 Part 4.1: "The system must distinguish logical positions from
-    active execution instances."
+    ACOS-001 Part 4.1 requires a Position ID in the agent registry; TIS-001
+    Part 4.3 A does not list a positions table, so it is kept as an ACOS-001
+    addition and ``agent_roles.position_id`` points at it.
     """
 
     __tablename__ = "positions"
@@ -82,25 +87,35 @@ class Position(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class RelationshipType(str, enum.Enum):
-    LINE = "line"
-    COORDINATION = "coordination"
-    INDEPENDENT_ESCALATION = "independent_escalation"
+    """TIS-001 Part 4.3 A: "Direct or functional"."""
+
+    DIRECT = "direct"
+    FUNCTIONAL = "functional"
 
 
 class ReportingRelationship(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """Versioned reporting line between two registered Agent roles.
+
+    TIS-001 Part 4.3 A: relationships must be versioned and must not create
+    circular chains (the cycle check lives in ``app.modules.organization.service``).
+    """
+
     __tablename__ = "reporting_relationships"
 
-    subordinate_position_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("positions.id", ondelete="CASCADE"), nullable=False, index=True
+    subordinate_role_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    manager_position_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("positions.id", ondelete="SET NULL")
+    manager_role_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="SET NULL"), index=True
     )
-    # Manager named in the source document but not a position (e.g. "Founder & CEO").
+    # Manager named in the source document but not a registered role
+    # (e.g. "Founder & CEO").
     manager_label: Mapped[str | None] = mapped_column(String(200))
     relationship_type: Mapped[RelationshipType] = mapped_column(
         enum_column(RelationshipType, "relationship_type"),
         nullable=False,
-        default=RelationshipType.LINE,
+        default=RelationshipType.DIRECT,
     )
+    valid_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     source_reference: Mapped[str | None] = mapped_column(String(200))

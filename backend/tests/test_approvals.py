@@ -27,7 +27,7 @@ def test_restricted_action_requires_approved_request(client, founder_headers):
         json={"permissions": [{"permission_code": "client:read"}]},
     )
     assert blocked.status_code == 409
-    assert blocked.json()["error"] == "approval_required"
+    assert blocked.json()["error"]["code"] == "APPROVAL_REQUIRED"
 
     request = client.post(
         "/api/v1/approvals",
@@ -44,7 +44,7 @@ def test_restricted_action_requires_approved_request(client, founder_headers):
     assert request.status_code == 201
     request_id = request.json()["id"]
     assert request.json()["status"] == "pending"
-    assert request.json()["fingerprint"]
+    assert request.json()["payload_hash"]
 
     still_pending = client.put(
         f"/api/v1/agents/{agent_id}/permissions",
@@ -52,7 +52,7 @@ def test_restricted_action_requires_approved_request(client, founder_headers):
         json={"permissions": [{"permission_code": "client:read"}], "approval_request_id": request_id},
     )
     assert still_pending.status_code == 409
-    assert "pending" in still_pending.json()["message"]
+    assert "pending" in still_pending.json()["error"]["message"]
 
     approved = client.post(
         f"/api/v1/approvals/{request_id}/decide",
@@ -112,7 +112,7 @@ def test_approval_cannot_be_reused_for_a_different_target(client, founder_header
         json={"permissions": [{"permission_code": "client:read"}], "approval_request_id": request_id},
     )
     assert mismatched.status_code == 409
-    assert "new approval" in mismatched.json()["message"]
+    assert "new approval" in mismatched.json()["error"]["message"]
 
 
 def test_double_decision_is_rejected(client, founder_headers):
@@ -199,7 +199,7 @@ def test_external_professional_approval_is_not_available_in_phase_one(client, fo
         json={"decision": "approved"},
     )
     assert decided.status_code == 403
-    assert "external professional" in decided.json()["message"]
+    assert "external professional" in decided.json()["error"]["message"]
 
 
 def test_pending_approvals_are_listed(client, founder_headers):

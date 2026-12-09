@@ -17,19 +17,16 @@ from app.core.deps import ensure_tenant_access, effective_tenant_filter, require
 from app.core.exceptions import Conflict, NotFound, RuleViolation
 from app.modules.identity.provider import Principal
 from app.core.database import get_db
-from app.modules.clients.models import (
-    Client,
+from app.modules.engagements.models import (
     ClientAccountingConfiguration,
-    ClientContact,
-    ClientEntity,
     ClientReadinessCheck,
-    ClientStatus,
     Contract,
     Engagement,
     ReadinessCheckType,
     ReadinessStatus,
     ServiceScope,
 )
+from app.modules.clients.models import Client, ClientContact, ClientEntity, ClientStatus
 from app.modules.organization.models import Organization
 from app.modules.clients.schemas import (
     AccountingConfigurationCreate,
@@ -90,7 +87,7 @@ def list_clients(
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("client:read")),
 ) -> list[Client]:
-    statement = select(Client).order_by(Client.code)
+    statement = select(Client).order_by(Client.client_code)
     tenant = effective_tenant_filter(principal)
     if tenant is not None:
         statement = statement.where(Client.id == tenant)
@@ -108,7 +105,7 @@ def create_client(
     organization = db.execute(select(Organization).limit(1)).scalar_one_or_none()
     if organization is None:
         raise NotFound("no organization exists yet")
-    if db.execute(select(Client).where(Client.code == payload.code)).scalar_one_or_none():
+    if db.execute(select(Client).where(Client.client_code == payload.client_code)).scalar_one_or_none():
         raise Conflict("client code already exists")
     client = Client(organization_id=organization.id, **payload.model_dump())
     db.add(client)
@@ -128,7 +125,7 @@ def create_client(
         entity_id=client.id,
         tenant_id=client.id,
         actor_user_id=principal.user_id,
-        summary=f"client {client.code} created",
+        summary=f"client {client.client_code} created",
     )
     return client
 
@@ -161,7 +158,7 @@ def update_client(
         entity_id=client.id,
         tenant_id=client.id,
         actor_user_id=principal.user_id,
-        summary=f"client {client.code} updated",
+        summary=f"client {client.client_code} updated",
         payload={"changed": sorted(changes)},
     )
     return client
@@ -214,7 +211,7 @@ def change_client_status(
         entity_id=client.id,
         tenant_id=client.id,
         actor_user_id=principal.user_id,
-        summary=f"client {client.code}: {previous.value} -> {payload.status.value}",
+        summary=f"client {client.client_code}: {previous.value} -> {payload.status.value}",
         payload={"from": previous.value, "to": payload.status.value, "reason": payload.reason},
     )
     return client
@@ -423,6 +420,7 @@ def create_contract(
     return contract
 
 
+@router.get("/clients/{client_id}/services", response_model=list[ServiceScopeOut])
 @router.get("/clients/{client_id}/service-scopes", response_model=list[ServiceScopeOut])
 def list_service_scopes(
     client_id: uuid.UUID,

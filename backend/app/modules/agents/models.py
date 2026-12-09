@@ -1,10 +1,11 @@
-"""Agent registry (ACOS-001 Module ACOS-02, Part 10.2)."""
+"""Agent registry (ACOS-001 Module ACOS-02, TIS-001 Part 4.3 B)."""
 from __future__ import annotations
 
 import enum
 import uuid
+from datetime import datetime
 
-from sqlalchemy import Boolean, ForeignKey, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -29,10 +30,14 @@ class AgentRole(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     __tablename__ = "agent_roles"
 
-    code: Mapped[str] = mapped_column(String(16), nullable=False, unique=True, index=True)
-    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    agent_code: Mapped[str] = mapped_column(String(16), nullable=False, unique=True, index=True)
+    agent_name: Mapped[str] = mapped_column(String(200), nullable=False)
     department_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("departments.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    # ACOS-001 Part 4.1 requires the Position ID alongside the logical role.
+    position_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("positions.id", ondelete="SET NULL"), index=True
     )
     job_title: Mapped[str] = mapped_column(String(200), nullable=False)
     role_version: Mapped[str] = mapped_column(String(32), nullable=False, default="1.0")
@@ -44,8 +49,8 @@ class AgentRole(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     # manager is itself a registered role.
     reports_to_code: Mapped[str | None] = mapped_column(String(32))
     reports_to_label: Mapped[str | None] = mapped_column(String(200))
-    reports_to_role_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="SET NULL")
+    manager_role_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="SET NULL"), index=True
     )
     coordinates_with: Mapped[str | None] = mapped_column(String(200))
     direct_reports: Mapped[str | None] = mapped_column(Text)
@@ -72,22 +77,35 @@ class AgentRole(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class AgentVersion(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Configuration version. Every execution must name the version used."""
+    """Versioned Agent specification (TIS-001 Part 4.3 B).
+
+    Production Agents must use immutable approved versions: a row becomes
+    executable only when ``approval_status`` is ``approved`` and ``approved_at``
+    is set.
+    """
 
     __tablename__ = "agent_versions"
+    __table_args__ = (
+        UniqueConstraint("agent_role_id", "version_number", name="uq_agent_version_number"),
+    )
 
     agent_role_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    version_label: Mapped[str] = mapped_column(String(32), nullable=False)
-    model_profile: Mapped[str | None] = mapped_column(String(200))
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    notes: Mapped[str | None] = mapped_column(Text)
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    system_prompt: Mapped[str | None] = mapped_column(Text)
+    input_schema: Mapped[dict | None] = mapped_column(JSONB)
+    output_schema: Mapped[dict | None] = mapped_column(JSONB)
+    configuration: Mapped[dict | None] = mapped_column(JSONB)
+    approval_status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     agent_role: Mapped[AgentRole] = relationship(back_populates="versions")
 
 
 class AgentPrompt(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """Prompt history. ACOS-001 Part 3.2: agent instructions are version-controlled."""
+
     __tablename__ = "agent_prompts"
 
     agent_role_id: Mapped[uuid.UUID] = mapped_column(
@@ -108,7 +126,11 @@ class AgentToolProfile(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class AgentInstance(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """An operational instance of a role, optionally bound to one client tenant."""
+    """An operational instance of a role, optionally bound to one client tenant.
+
+    TIS-001 Part 4.3 B: client-specific instances must have explicitly assigned
+    client scopes.
+    """
 
     __tablename__ = "agent_instances"
 
@@ -118,10 +140,12 @@ class AgentInstance(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     agent_version_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("agent_versions.id", ondelete="SET NULL")
     )
-    tenant_id: Mapped[uuid.UUID | None] = mapped_column(
+    # TIS-001 Part 4.3 B names this column client_id; it is the tenant key.
+    client_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), index=True
     )
-    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    instance_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    runtime_profile: Mapped[dict | None] = mapped_column(JSONB)
     status: Mapped[AgentStatus] = mapped_column(
         enum_column(AgentStatus, "agent_instance_status"), nullable=False, default=AgentStatus.PROPOSED
     )

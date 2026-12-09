@@ -4,6 +4,15 @@ import uuid
 
 from pydantic import BaseModel, Field
 
+
+class AgentVersionCreate(BaseModel):
+    version_number: int = Field(ge=1)
+    system_prompt: str | None = None
+    input_schema: dict | None = None
+    output_schema: dict | None = None
+    configuration: dict | None = None
+
+
 from app.core.permissions import ApprovalType
 from app.modules.agents.models import AgentStatus
 from app.shared.schemas import TimestampedOut
@@ -12,8 +21,8 @@ from app.shared.schemas import TimestampedOut
 class AgentRoleCreate(BaseModel):
     """Register a logical role. Only stated fields; anything unknown stays null."""
 
-    code: str = Field(min_length=2, max_length=16)
-    name: str = Field(min_length=1, max_length=200)
+    agent_code: str = Field(min_length=2, max_length=16)
+    agent_name: str = Field(min_length=1, max_length=200)
     department_id: uuid.UUID
     job_title: str = Field(min_length=1, max_length=200)
     role_version: str = Field(default="1.0", max_length=32)
@@ -63,15 +72,15 @@ class AgentStatusChange(BaseModel):
 
 
 class AgentRoleOut(TimestampedOut):
-    code: str
-    name: str
+    agent_code: str
+    agent_name: str
     department_id: uuid.UUID
     job_title: str
     role_version: str
     status: AgentStatus
     reports_to_code: str | None
     reports_to_label: str | None
-    reports_to_role_id: uuid.UUID | None
+    manager_role_id: uuid.UUID | None
     coordinates_with: str | None
     direct_reports: str | None
     mission: str | None

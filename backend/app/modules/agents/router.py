@@ -25,6 +25,7 @@ from app.modules.agents.models import (
 )
 from app.modules.organization.models import Department
 from app.modules.agents.schemas import (
+    AgentVersionCreate,
     AgentInstanceCreate,
     AgentInstanceOut,
     AgentPermissionOut,
@@ -67,17 +68,17 @@ def list_agents(
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("agent:read")),
 ) -> list[AgentRole]:
-    statement = select(AgentRole).order_by(AgentRole.code)
+    statement = select(AgentRole).order_by(AgentRole.agent_code)
     if department_code:
         statement = statement.join(Department, AgentRole.department_id == Department.id).where(
-            Department.code == department_code
+            Department.department_code == department_code
         )
     if status is not None:
         statement = statement.where(AgentRole.status == status)
     if q:
         pattern = f"%{q}%"
         statement = statement.where(
-            or_(AgentRole.name.ilike(pattern), AgentRole.code.ilike(pattern))
+            or_(AgentRole.agent_name.ilike(pattern), AgentRole.agent_code.ilike(pattern))
         )
     return list(db.execute(statement).scalars())
 
@@ -90,7 +91,7 @@ def register_agent_role(
 ) -> AgentRole:
     if db.get(Department, payload.department_id) is None:
         raise NotFound("department not found")
-    if db.execute(select(AgentRole).where(AgentRole.code == payload.code)).scalar_one_or_none():
+    if db.execute(select(AgentRole).where(AgentRole.agent_code == payload.agent_code)).scalar_one_or_none():
         raise Conflict("agent role code already exists")
 
     data = payload.model_dump()
@@ -98,12 +99,12 @@ def register_agent_role(
     manager = None
     if manager_code:
         manager = db.execute(
-            select(AgentRole).where(AgentRole.code == manager_code)
+            select(AgentRole).where(AgentRole.agent_code == manager_code)
         ).scalar_one_or_none()
 
     role = AgentRole(**data)
     if manager is not None:
-        role.reports_to_role_id = manager.id
+        role.manager_role_id = manager.id
     db.add(role)
     db.flush()
     audit.record(
@@ -112,7 +113,7 @@ def register_agent_role(
         entity_type="agent_role",
         entity_id=role.id,
         actor_user_id=principal.user_id,
-        summary=f"agent role {role.code} registered",
+        summary=f"agent role {role.agent_code} registered",
     )
     return role
 
@@ -146,7 +147,7 @@ def update_agent(
         entity_type="agent_role",
         entity_id=role.id,
         actor_user_id=principal.user_id,
-        summary=f"agent role {role.code} updated",
+        summary=f"agent role {role.agent_code} updated",
         payload={"changed": sorted(changes)},
     )
     return role
@@ -178,10 +179,59 @@ def change_agent_status(
         entity_type="agent_role",
         entity_id=role.id,
         actor_user_id=principal.user_id,
-        summary=f"agent role {role.code}: {previous.value} -> {payload.status.value}",
+        summary=f"agent role {role.agent_code}: {previous.value} -> {payload.status.value}",
         payload={"from": previous.value, "to": payload.status.value, "reason": payload.reason},
     )
     return role
+
+
+def _set_status(
+    db: Session, role: AgentRole, status: AgentStatus, principal: Principal, reason: str
+) -> AgentRole:
+    if role.status is status:
+        raise Conflict(f"agent role is already {status.value}")
+    if status not in ALLOWED_TRANSITIONS[role.status]:
+        raise RuleViolation(
+            f"cannot move agent role from {role.status.value} to {status.value}",
+            details={"allowed": sorted(item.value for item in ALLOWED_TRANSITIONS[role.status])},
+        )
+    previous = role.status
+    role.status = status
+    db.flush()
+    audit.record(
+        db,
+        event_type="agent_role.status_changed",
+        entity_type="agent_role",
+        entity_id=role.id,
+        actor_user_id=principal.user_id,
+        summary=f"agent role {role.agent_code}: {previous.value} -> {status.value}",
+        payload={"from": previous.value, "to": status.value, "reason": reason},
+    )
+    return role
+
+
+@router.post("/agents/{agent_id}/activate", response_model=AgentRoleOut)
+def activate_agent(
+    agent_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("agent:controlled_write")),
+) -> AgentRole:
+    """Request Agent activation (TIS-001 Part 6.5).
+
+    Part 6.5 also requires a controlled change and approval before a version runs
+    in production; the approval wiring for that belongs to Milestone 6, so this
+    endpoint records the status change and the audit event only.
+    """
+    return _set_status(db, _get_role(db, agent_id), AgentStatus.ACTIVE, principal, "activate")
+
+
+@router.post("/agents/{agent_id}/suspend", response_model=AgentRoleOut)
+def suspend_agent(
+    agent_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("agent:controlled_write")),
+) -> AgentRole:
+    return _set_status(db, _get_role(db, agent_id), AgentStatus.SUSPENDED, principal, "suspend")
 
 
 @router.get("/agents/{agent_id}/versions")
@@ -199,9 +249,10 @@ def list_agent_versions(
     return [
         {
             "id": str(version.id),
-            "version_label": version.version_label,
-            "model_profile": version.model_profile,
-            "is_active": version.is_active,
+            "version_number": version.version_number,
+            "approval_status": version.approval_status,
+            "approved_at": version.approved_at.isoformat() if version.approved_at else None,
+            "configuration": version.configuration,
             "created_at": version.created_at.isoformat(),
         }
         for version in versions
@@ -211,15 +262,14 @@ def list_agent_versions(
 @router.post("/agents/{agent_id}/versions", status_code=201)
 def create_agent_version(
     agent_id: uuid.UUID,
-    version_label: str = Query(min_length=1, max_length=32),
-    model_profile: str | None = Query(default=None, max_length=200),
+    payload: AgentVersionCreate,
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("agent:controlled_write")),
 ) -> dict:
+    """Register a new version. It starts as ``draft``: TIS-001 Part 4.3 B only
+    allows an approved version to run in production."""
     _get_role(db, agent_id)
-    version = AgentVersion(
-        agent_role_id=agent_id, version_label=version_label, model_profile=model_profile
-    )
+    version = AgentVersion(agent_role_id=agent_id, **payload.model_dump())
     db.add(version)
     db.flush()
     audit.record(
@@ -228,9 +278,9 @@ def create_agent_version(
         entity_type="agent_version",
         entity_id=version.id,
         actor_user_id=principal.user_id,
-        summary=f"agent version {version_label} created",
+        summary=f"agent version {version.version_number} created",
     )
-    return {"id": str(version.id), "version_label": version.version_label}
+    return {"id": str(version.id), "version_number": version.version_number}
 
 
 @router.get("/agents/{agent_id}/permissions", response_model=list[AgentPermissionOut])
@@ -292,7 +342,7 @@ def set_agent_permissions(
         entity_type="agent_role",
         entity_id=role.id,
         actor_user_id=principal.user_id,
-        summary=f"agent role {role.code} permissions replaced ({len(created)} entries)",
+        summary=f"agent role {role.agent_code} permissions replaced ({len(created)} entries)",
         payload={
             "approval_request_id": str(request.id),
             "permission_codes": [item.permission_code for item in payload.permissions],
@@ -324,7 +374,7 @@ def create_agent_instance(
         agent_role_id=role.id,
         agent_version_id=payload.agent_version_id,
         tenant_id=payload.tenant_id,
-        name=payload.name,
+        name=payload.agent_name,
     )
     db.add(instance)
     db.flush()
@@ -335,6 +385,6 @@ def create_agent_instance(
         entity_id=instance.id,
         tenant_id=payload.tenant_id,
         actor_user_id=principal.user_id,
-        summary=f"instance of {role.code} created",
+        summary=f"instance of {role.agent_code} created",
     )
     return instance

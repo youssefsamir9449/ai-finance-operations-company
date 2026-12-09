@@ -34,10 +34,10 @@ def test_client_user_cannot_write_corporate_registry(client, client_user):
     response = client.post(
         "/api/v1/departments",
         headers=client_user["headers"],
-        json={"code": "ZZ", "name": "Should Not Exist"},
+        json={"department_code": "ZZ", "department_name": "Should Not Exist"},
     )
     assert response.status_code == 403
-    assert response.json()["error"] == "forbidden"
+    assert response.json()["error"]["code"] == "PERMISSION_DENIED"
 
 
 def test_row_level_security_filters_by_tenant(runtime_engine, two_clients):
@@ -76,7 +76,7 @@ def test_readiness_checks_gate_activation(client, founder_headers):
     created = client.post(
         "/api/v1/clients",
         headers=founder_headers,
-        json={"code": "CL-GATE", "legal_name": "Gate Test Ltd"},
+        json={"client_code": "CL-GATE", "legal_name": "Gate Test Ltd"},
     )
     assert created.status_code == 201
     client_id = created.json()["id"]
@@ -91,8 +91,8 @@ def test_readiness_checks_gate_activation(client, founder_headers):
         f"/api/v1/clients/{client_id}/status", headers=founder_headers, json={"status": "active"}
     )
     assert blocked.status_code == 409
-    assert blocked.json()["error"] == "rule_violation"
-    assert set(blocked.json()["details"]["unmet_checks"]) == {
+    assert blocked.json()["error"]["code"] == "RULE_VIOLATION"
+    assert set(blocked.json()["error"]["details"]["unmet_checks"]) == {
         "contract",
         "onboarding",
         "security",
@@ -119,11 +119,11 @@ def test_client_lifecycle_cannot_skip_steps(client, founder_headers):
     created = client.post(
         "/api/v1/clients",
         headers=founder_headers,
-        json={"code": "CL-SKIP", "legal_name": "Skip Test Ltd"},
+        json={"client_code": "CL-SKIP", "legal_name": "Skip Test Ltd"},
     )
     client_id = created.json()["id"]
     response = client.post(
         f"/api/v1/clients/{client_id}/status", headers=founder_headers, json={"status": "active"}
     )
     assert response.status_code == 409
-    assert response.json()["error"] == "rule_violation"
+    assert response.json()["error"]["code"] == "RULE_VIOLATION"

@@ -1,9 +1,15 @@
 # AI-COS API — Phase 1 Foundation
 
-Backend for the AI Company Operating System described in **ACOS-001 v1.0**
-(`docs/` in the repository root). This is Phase 1 only, as Part 18 defines it:
-authentication, organization registry, department registry, agent registry,
-client registry, database foundation and permission management.
+Backend for the AI Company Operating System described in **ACOS-001 v1.0** and
+**TIS-001 v1.0** (`docs/` in the repository root). This is Phase 1 only, as
+ACOS-001 Part 18 defines it: authentication, organization registry, department
+registry, agent registry, client registry, database foundation and permission
+management.
+
+The repository layout follows TIS-001 Part 3.1 (`backend/`, `frontend/`,
+`workers/`, `integrations/`, `shared-contracts/`, `infrastructure/`,
+`documentation/`). Where TIS-001 and ACOS-001 disagree on implementation detail,
+TIS-001 is followed and the choice is recorded in "TIS-001 conformance" below.
 
 The web app in `frontend/src/` is untouched. Nothing here is imported by it yet.
 
@@ -87,15 +93,16 @@ The API container runs `alembic upgrade head` and the seeder before serving.
 
 ## Schema
 
-29 tables (plus Alembic's own `alembic_version`), grouped as ACOS-001 Part 10.2 names them.
+32 tables (plus Alembic's own `alembic_version`). Column names follow TIS-001
+Part 4.3 wherever it names a column; ACOS-001-only additions are marked below.
 
 | Group | Tables |
 |---|---|
-| Corporate organization | `organizations`, `departments`, `positions`, `reporting_relationships` |
+| Corporate organization | `organizations`, `departments`, `positions` (ACOS-001 Part 4.1 only), `reporting_relationships` |
 | Agent management | `agent_roles`, `agent_instances`, `agent_versions`, `agent_prompts`, `agent_tool_profiles`, `agent_permissions` |
 | Client management | `clients`, `client_entities`, `client_contacts`, `engagements`, `contracts`, `service_packages`, `service_scopes`, `client_accounting_configurations`, `client_readiness_checks` |
 | Approval management | `approval_policies`, `approval_requests`, `approval_decisions` |
-| Identity and permission | `users`, `roles`, `permissions`, `role_permissions`, `user_roles` |
+| Identity and permission | `users`, `client_users`, `user_sessions`, `roles`, `permissions`, `role_permissions`, `user_roles`, `idempotency_keys` |
 | Audit | `audit_events`, `access_logs` |
 
 Not in Phase 1 (Part 18 puts them later): tasks, workflows, documents,
@@ -149,15 +156,100 @@ provisioned in Phase 1.
 
 | Area | Routes |
 |---|---|
-| Identity | `POST /auth/login`, `POST /auth/token`, `GET /auth/me`, `GET /auth/users` |
-| Organization | `/organizations`, `/departments`, `/positions`, `/reporting-relationships`, `/org-chart` |
-| Agents | `/agents`, `/agents/{id}`, `/agents/{id}/status`, `/agents/{id}/versions`, `/agents/{id}/permissions`, `/agent-instances` |
-| Clients | `/clients`, `/clients/{id}`, `/clients/{id}/status`, `/clients/{id}/readiness`, `/clients/{id}/entities`, `/clients/{id}/contacts`, `/clients/{id}/engagements`, `/clients/{id}/contracts`, `/clients/{id}/service-scopes`, `/clients/{id}/accounting-configuration` |
+| Identity | `GET /auth/me`, `POST /auth/logout`, `GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `POST /auth/login`, `POST /auth/token`, `GET /auth/users` |
+| Organization | `GET /organization`, `GET /organization/chart` (alias `/org-chart`), `/departments`, `/positions`, `/reporting-relationships`, `/organizations` |
+| Agents | `/agents`, `/agents/{id}`, `/agents/{id}/activate`, `/agents/{id}/suspend`, `/agents/{id}/status`, `/agents/{id}/versions`, `/agents/{id}/permissions`, `/agent-instances` |
+| Clients | `/clients`, `/clients/{id}`, `/clients/{id}/status`, `/clients/{id}/readiness`, `/clients/{id}/entities`, `/clients/{id}/contacts`, `/clients/{id}/engagements`, `/clients/{id}/contracts`, `/clients/{id}/services` (alias `/service-scopes`), `/clients/{id}/accounting-configuration` |
 | Permissions | `/permissions`, `/roles`, `/roles/{id}/permissions`, `/users`, `/users/{id}/roles` |
-| Approvals | `/approval-policies`, `/approvals`, `/approvals/{id}`, `/approvals/{id}/decide`, `/approvals/{id}/decisions` |
+| Approvals | `/approval-policies`, `/approvals`, `/approvals/{id}`, `/approvals/{id}/approve`, `/approvals/{id}/reject`, `/approvals/{id}/expire`, `/approvals/{id}/decide`, `/approvals/{id}/decisions` |
 | Health | `/health`, `/health/db` |
 
 All under `API_PREFIX` (default `/api/v1`).
+
+## Response envelope
+
+Every JSON response is wrapped once, in middleware (TIS-001 Part 6.2):
+
+```json
+{"success": true, "data": {}, "meta": {"request_id": "…", "timestamp": "…Z"}, "error": null}
+{"success": false, "data": null, "meta": {"request_id": "…"},
+ "error": {"code": "PERMISSION_DENIED", "message": "…", "details": {}}}
+```
+
+`X-Request-ID` echoes `meta.request_id`. Error codes: `VALIDATION_ERROR`,
+`UNAUTHORIZED`, `PERMISSION_DENIED`, `NOT_FOUND`, `CONFLICT`, `RULE_VIOLATION`,
+`APPROVAL_REQUIRED`, `IDEMPOTENCY_KEY_REUSED`, `INTERNAL_ERROR`.
+
+## Idempotency
+
+Any `POST`/`PUT`/`PATCH`/`DELETE` accepts `Idempotency-Key`. The first response
+is stored (`idempotency_keys`); a repeat with the same key and payload returns
+the stored response, and a repeat with a different payload returns 409
+`IDEMPOTENCY_KEY_REUSED` (TIS-001 Part 7.4).
+
+## TIS-001 conformance
+
+Milestones 1-3 (Application Foundation, Organization & Agent Registry, Client &
+Tenant Management) are aligned with TIS-001:
+
+* **Part 3.1 layout** — `backend/app/core`, `backend/app/modules/<module>`,
+  `agent_runtime/`, `workflow_engine/`, `tool_gateway/`, `approval_engine/`,
+  `security_engine/`, `shared/`, `backend/migrations`, `backend/tests`, plus
+  `workers/`, `integrations/`, `shared-contracts/`, `infrastructure/`,
+  `documentation/` at the repository root and the web app in `frontend/`.
+* **Part 4.3 columns** — `departments.department_code/department_name`,
+  `agent_roles.agent_code/agent_name/manager_role_id`,
+  `agent_versions.version_number/system_prompt/input_schema/output_schema/configuration/approval_status/approved_at`,
+  `agent_instances.client_id/instance_name/runtime_profile`,
+  `clients.client_code/organization_name/country_code/preferred_language/reporting_currency/timezone`,
+  `client_entities.country_code/reporting_framework/fiscal_year_end/status`,
+  `engagements.engagement_code/contract_id/package_id/start_date/end_date`,
+  `service_scopes.service_code/transaction_limit/bank_account_limit/delivery_frequency/sla_configuration`,
+  `reporting_relationships.subordinate_role_id/manager_role_id/relationship_type(direct|functional)/valid_from/valid_until`,
+  `organizations.base_currency/timezone`.
+* **Part 4.4 rules** — monetary columns are `NUMERIC`, timestamps are
+  `TIMESTAMPTZ`, JSONB only for configuration and schemas, and the Part 4.4
+  index list is created for the tables that exist.
+* **Part 4.5 tenant-safe relationships** — `engagements` and `contracts` carry a
+  unique `(client_id, id)`, and `service_scopes(client_id, engagement_id)` /
+  `engagements(client_id, contract_id)` are composite foreign keys, so the
+  database rejects a cross-client parent.
+* **Part 5** — row level security is enabled and forced on every tenant table;
+  the runtime role is not the owner and has no `BYPASSRLS`; tenant context is
+  transaction scoped.
+* **Part 6** — the response envelope, `/organization`, `/organization/chart`,
+  `/agents/{id}/activate`, `/agents/{id}/suspend`, `/clients/{id}/services`,
+  `/approvals/{id}/approve|reject|expire` and the `/auth` session endpoints.
+* **Part 7** — `payload_hash` binding on approvals, and `Idempotency-Key`.
+
+Deliberate deviations, all in ACOS-001's favour or documented as open:
+
+1. **`positions` stays.** TIS-001 Part 4.3 A has no positions table, but
+   ACOS-001 Part 4.1 requires a Position ID in the agent registry. The table is
+   kept and `agent_roles.position_id` points at it; reporting lines themselves
+   follow TIS-001 and link roles.
+2. **`users` is not tenant scoped.** Authentication happens before any tenant is
+   known, so a tenant predicate on `users` would make login impossible. Portal
+   identities carry their tenant in `client_users`, which is tenant scoped.
+3. **Local password authentication still exists** for development. TIS-001 Part
+   6.3 requires OIDC and forbids custom auth protocols; `AUTH_PROVIDER=oidc`
+   validates issuer, audience, signature, expiry and claims against the
+   provider's JWKS, and `assert_runtime_safe()` refuses to start in production
+   with the local provider.
+4. **`/approvals/{id}/decide` is kept** as an alias beside the Part 6.9
+   `approve`/`reject` endpoints, and `/org-chart`, `/service-scopes` remain as
+   aliases of the Part 6 paths.
+5. **`agent_runs`, `tasks`, `workflows`, `documents`, `knowledge`, `exceptions`,
+   `integration_connections`, `tool_execution_logs`, `security_incidents`,
+   `usage_records`, `cost_records`, `system_health_events` are not created**:
+   TIS-001 Part 20 puts them in Milestone 4 and later.
+6. **`client_users` columns are minimal** (`client_id`, `user_id`, `status`):
+   TIS-001 lists the table but not its columns.
+7. **Database role separation is partial in development**: the migration role
+   and the runtime role exist and are separated; the read-only reporting, backup
+   and restricted-integration roles are created by
+   `infrastructure/docker/init/01-runtime-role.sh` and granted by migration 0003
+   when present.
 
 ## Seed data
 

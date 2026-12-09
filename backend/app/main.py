@@ -2,19 +2,19 @@
 
 Phase 1 Foundation (ACOS-001 Part 18): authentication, organization registry,
 agent registry, department registry, client registry, database foundation and
-permission management.
+permission management. Layout follows TIS-001 Part 3.1.
 """
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 
 from app.api import api_router
 from app.core.config import settings
-from app.core.exceptions import DomainError
+from app.core.envelope import ResponseEnvelopeMiddleware, install_error_handlers
+from app.core.idempotency import IdempotencyMiddleware
 
 
 @asynccontextmanager
@@ -34,21 +34,20 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+install_error_handlers(app)
+
+# Added innermost first: the envelope wraps handler output, the idempotency
+# store records the wrapped body, and CORS stays outermost.
+app.add_middleware(ResponseEnvelopeMiddleware)
+app.add_middleware(IdempotencyMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Request-ID"],
 )
-
-
-@app.exception_handler(DomainError)
-async def domain_error_handler(request: Request, exc: DomainError) -> JSONResponse:
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"error": exc.code, "message": exc.message, "details": exc.details},
-    )
 
 
 @app.get("/", include_in_schema=False)

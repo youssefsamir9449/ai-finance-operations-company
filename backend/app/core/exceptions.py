@@ -24,7 +24,9 @@ class Conflict(DomainError):
 
 class Forbidden(DomainError):
     status_code = 403
-    code = "forbidden"
+    # TIS-001 Part 6.2 uses PERMISSION_DENIED for "the requested action is not
+    # authorized", which is exactly this case.
+    code = "permission_denied"
 
 
 class Unauthorized(DomainError):

@@ -81,7 +81,7 @@ def get_organization(
 def list_departments(
     db: Session = Depends(get_db), principal: Principal = Depends(require("organization:read"))
 ) -> list[Department]:
-    return list(db.execute(select(Department).order_by(Department.code)).scalars())
+    return list(db.execute(select(Department).order_by(Department.department_code)).scalars())
 
 
 @router.post("/departments", response_model=DepartmentOut, status_code=201)
@@ -93,7 +93,7 @@ def create_department(
     organization = db.execute(select(Organization).limit(1)).scalar_one_or_none()
     if organization is None:
         raise NotFound("no organization exists yet")
-    if db.execute(select(Department).where(Department.code == payload.code)).scalar_one_or_none():
+    if db.execute(select(Department).where(Department.department_code == payload.department_code)).scalar_one_or_none():
         raise Conflict("department code already exists")
     department = Department(organization_id=organization.id, **payload.model_dump())
     db.add(department)
@@ -104,7 +104,7 @@ def create_department(
         entity_type="department",
         entity_id=department.id,
         actor_user_id=principal.user_id,
-        summary=f"department {department.code} created",
+        summary=f"department {department.department_code} created",
     )
     return department
 
@@ -141,7 +141,7 @@ def update_department(
         entity_type="department",
         entity_id=department.id,
         actor_user_id=principal.user_id,
-        summary=f"department {department.code} updated",
+        summary=f"department {department.department_code} updated",
         payload={"changed": sorted(changes)},
     )
     return department
@@ -169,7 +169,7 @@ def list_positions(
     statement = select(Position).order_by(Position.code)
     if department_code:
         statement = statement.join(Department, Position.department_id == Department.id).where(
-            Department.code == department_code
+            Department.department_code == department_code
         )
     return list(db.execute(statement).scalars())
 
@@ -215,10 +215,12 @@ def create_reporting_relationship(
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("organization:controlled_write")),
 ) -> ReportingRelationship:
-    if db.get(Position, payload.subordinate_position_id) is None:
-        raise NotFound("subordinate position not found")
-    if payload.manager_position_id and db.get(Position, payload.manager_position_id) is None:
-        raise NotFound("manager position not found")
+    if db.get(AgentRole, payload.subordinate_role_id) is None:
+        raise NotFound("subordinate role not found")
+    if payload.manager_role_id and db.get(AgentRole, payload.manager_role_id) is None:
+        raise NotFound("manager role not found")
+    if payload.manager_role_id is not None and payload.manager_role_id == payload.subordinate_role_id:
+        raise ValidationFailure("a role cannot report to itself")
     relationship = ReportingRelationship(**payload.model_dump())
     db.add(relationship)
     db.flush()
@@ -233,13 +235,31 @@ def create_reporting_relationship(
     return relationship
 
 
+@router.get("/organization", response_model=OrganizationOut)
+def get_organization(
+    db: Session = Depends(get_db), principal: Principal = Depends(require("organization:read"))
+) -> Organization:
+    """Retrieve the organization profile (TIS-001 Part 6.4)."""
+    organization = db.execute(select(Organization).limit(1)).scalar_one_or_none()
+    if organization is None:
+        raise NotFound("no organization exists yet")
+    return organization
+
+
+@router.get("/organization/chart", response_model=OrgChartOut)
 @router.get("/org-chart", response_model=OrgChartOut)
 def org_chart(
     db: Session = Depends(get_db), principal: Principal = Depends(require("organization:read"))
 ) -> OrgChartOut:
+    """Organization hierarchy, built from Agent roles and their reporting lines.
+
+    TIS-001 Part 4.3 A puts reporting relationships between Agent roles, so the
+    chart reads ``agent_roles`` rather than the ACOS-001 position registry.
+    """
     organization = db.execute(select(Organization).limit(1)).scalar_one_or_none()
-    departments = list(db.execute(select(Department).order_by(Department.code)).scalars())
-    positions = {position.id: position for position in db.execute(select(Position)).scalars()}
+    departments = list(
+        db.execute(select(Department).order_by(Department.department_code)).scalars()
+    )
     roles = {role.id: role for role in db.execute(select(AgentRole)).scalars()}
     department_by_id = {department.id: department for department in departments}
 
@@ -247,17 +267,17 @@ def org_chart(
     for relationship in db.execute(
         select(ReportingRelationship).order_by(ReportingRelationship.created_at)
     ).scalars():
-        subordinate = positions.get(relationship.subordinate_position_id)
+        subordinate = roles.get(relationship.subordinate_role_id)
         if subordinate is None:
             continue
-        manager = positions.get(relationship.manager_position_id)
+        manager = roles.get(relationship.manager_role_id)
         department = department_by_id.get(subordinate.department_id)
         lines.append(
             OrgChartNode(
-                code=subordinate.code,
-                title=subordinate.title,
-                department_code=department.code if department else "",
-                reports_to=manager.code if manager else relationship.manager_label,
+                code=subordinate.agent_code,
+                title=subordinate.job_title,
+                department_code=department.department_code if department else "",
+                reports_to=manager.agent_code if manager else relationship.manager_label,
                 relationship_type=relationship.relationship_type.value,
             )
         )
@@ -267,10 +287,10 @@ def org_chart(
         head = roles.get(department.head_agent_role_id)
         department_rows.append(
             {
-                "code": department.code,
-                "name": department.name,
-                "head_agent_code": head.code if head else None,
-                "head_agent_name": head.name if head else None,
+                "code": department.department_code,
+                "name": department.department_name,
+                "head_agent_code": head.agent_code if head else None,
+                "head_agent_name": head.agent_name if head else None,
                 "parent_department_id": str(department.parent_department_id)
                 if department.parent_department_id
                 else None,

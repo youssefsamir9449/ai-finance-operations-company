@@ -7,7 +7,10 @@ from collections.abc import Callable
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
+from sqlalchemy import select
+
 from app.core.exceptions import Forbidden, NotFound, Unauthorized
+from app.core.security import TokenError, decode_access_token
 from app.modules.identity.provider import Principal, get_identity_provider
 from app.core.database import get_db
 from app.core.database import apply_scope
@@ -26,8 +29,35 @@ def get_principal(request: Request, db: Session = Depends(get_db)) -> Principal:
     provider = get_identity_provider()
     principal = provider.principal_from_token(db, token.strip())
     apply_scope(db, principal.tenant_id, principal.corporate_scope)
+    _assert_session_active(db, token.strip())
     request.state.principal = principal
     return principal
+
+
+def token_id_of(token: str) -> str | None:
+    try:
+        return decode_access_token(token).get("jti")
+    except TokenError:
+        return None
+
+
+def _assert_session_active(db: Session, token: str) -> None:
+    """A token is only valid while its session row exists and is not revoked.
+
+    TIS-001 Part 6.3 requires session revocation and Part 14.1 requires session
+    management; OIDC tokens carry no local session, so the check only applies to
+    a token that names one.
+    """
+    token_id = token_id_of(token)
+    if token_id is None:
+        return
+    from app.modules.identity.models import UserSession
+
+    session_row = db.execute(
+        select(UserSession).where(UserSession.token_id == token_id)
+    ).scalar_one_or_none()
+    if session_row is None or session_row.revoked_at is not None:
+        raise Unauthorized("session is not active")
 
 
 def require(permission: str) -> Callable[..., Principal]:

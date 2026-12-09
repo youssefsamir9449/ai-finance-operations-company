@@ -25,7 +25,7 @@ def test_login_rejects_wrong_password(client):
         json={"email": "founder@test.local", "password": "wrong-password"},
     )
     assert response.status_code == 401
-    assert response.json()["error"] == "unauthorized"
+    assert response.json()["error"]["code"] == "UNAUTHORIZED"
 
 
 def test_login_rejects_unknown_user(client):

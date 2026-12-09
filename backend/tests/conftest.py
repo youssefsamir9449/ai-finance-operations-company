@@ -88,10 +88,62 @@ def _migrate_and_seed() -> None:
 _migrate_and_seed()
 
 
+class ApiResponse:
+    """Test view of the TIS-001 Part 6.2 envelope.
+
+    ``json()`` returns the payload of a successful response (``data``) and the
+    whole envelope for a failed one, so a test can assert on ``error.code``.
+    """
+
+    def __init__(self, response) -> None:
+        self._response = response
+
+    @property
+    def status_code(self) -> int:
+        return self._response.status_code
+
+    @property
+    def text(self) -> str:
+        return self._response.text
+
+    @property
+    def headers(self):
+        return self._response.headers
+
+    def json(self):
+        body = self._response.json()
+        if isinstance(body, dict) and "success" in body:
+            return body["data"] if body.get("success") else body
+        return body
+
+
+class ApiClient:
+    def __init__(self, client: TestClient) -> None:
+        self._client = client
+
+    def request(self, *args, **kwargs) -> ApiResponse:
+        return ApiResponse(self._client.request(*args, **kwargs))
+
+    def get(self, *args, **kwargs) -> ApiResponse:
+        return ApiResponse(self._client.get(*args, **kwargs))
+
+    def post(self, *args, **kwargs) -> ApiResponse:
+        return ApiResponse(self._client.post(*args, **kwargs))
+
+    def put(self, *args, **kwargs) -> ApiResponse:
+        return ApiResponse(self._client.put(*args, **kwargs))
+
+    def patch(self, *args, **kwargs) -> ApiResponse:
+        return ApiResponse(self._client.patch(*args, **kwargs))
+
+    def delete(self, *args, **kwargs) -> ApiResponse:
+        return ApiResponse(self._client.delete(*args, **kwargs))
+
+
 @pytest.fixture(scope="session")
-def client() -> TestClient:
+def client() -> ApiClient:
     with TestClient(app) as test_client:
-        yield test_client
+        yield ApiClient(test_client)
 
 
 @pytest.fixture(scope="session")
@@ -118,7 +170,7 @@ def two_clients(client: TestClient, founder_headers: dict[str, str]) -> dict[str
         response = client.post(
             "/api/v1/clients",
             headers=founder_headers,
-            json={"code": f"CL-{label}-{suffix}", "legal_name": f"Client {label} {suffix}"},
+            json={"client_code": f"CL-{label}-{suffix}", "legal_name": f"Client {label} {suffix}"},
         )
         assert response.status_code == 201, response.text
         client_id = response.json()["id"]

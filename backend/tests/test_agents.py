@@ -6,7 +6,7 @@ def test_registry_holds_all_eighty_one_roles(client, founder_headers):
     assert response.status_code == 200
     roles = response.json()
     assert len(roles) == 81
-    assert {role["code"][:2] for role in roles} == {"EX", "CG", "CX", "FO", "RC", "TA", "CS"}
+    assert {role["agent_code"][:2] for role in roles} == {"EX", "CG", "CX", "FO", "RC", "TA", "CS"}
     assert all(role["status"] == "proposed" for role in roles)
 
 
@@ -16,12 +16,12 @@ def test_filter_agents_by_department(client, founder_headers):
     assert len(response.json()) == 35
     search = client.get("/api/v1/agents?q=Chief%20of%20Staff", headers=founder_headers)
     assert search.status_code == 200
-    assert [role["code"] for role in search.json()] == ["EX-01"]
+    assert [role["agent_code"] for role in search.json()] == ["EX-01"]
 
 
 def test_role_carries_job_specification(client, founder_headers):
     roles = client.get("/api/v1/agents", headers=founder_headers).json()
-    ex01 = next(role for role in roles if role["code"] == "EX-01")
+    ex01 = next(role for role in roles if role["agent_code"] == "EX-01")
     assert ex01["mission"].startswith("Coordinate the AI organization")
     assert len(ex01["responsibilities"]) == 12
     assert ex01["reports_to_label"] == "Founder & CEO"
@@ -30,10 +30,10 @@ def test_role_carries_job_specification(client, founder_headers):
 
 def test_register_agent_role_and_duplicate(client, founder_headers):
     departments = client.get("/api/v1/departments", headers=founder_headers).json()
-    finance = next(d for d in departments if d["code"] == "FO")
+    finance = next(d for d in departments if d["department_code"] == "FO")
     payload = {
-        "code": "FO-99",
-        "name": "Test Specialist",
+        "agent_code": "FO-99",
+        "agent_name": "Test Specialist",
         "department_id": finance["id"],
         "job_title": "Test Specialist",
         "reports_to_code": "FO-02",
@@ -42,7 +42,7 @@ def test_register_agent_role_and_duplicate(client, founder_headers):
     created = client.post("/api/v1/agents", headers=founder_headers, json=payload)
     assert created.status_code == 201, created.text
     body = created.json()
-    assert body["reports_to_role_id"] is not None
+    assert body["manager_role_id"] is not None
     # Fields the caller did not state stay null rather than being invented.
     assert body["tools"] is None
     assert body["kpis"] is None
@@ -52,13 +52,13 @@ def test_register_agent_role_and_duplicate(client, founder_headers):
 
 def test_agent_status_lifecycle(client, founder_headers):
     departments = client.get("/api/v1/departments", headers=founder_headers).json()
-    finance = next(d for d in departments if d["code"] == "FO")
+    finance = next(d for d in departments if d["department_code"] == "FO")
     created = client.post(
         "/api/v1/agents",
         headers=founder_headers,
         json={
-            "code": "FO-98",
-            "name": "Lifecycle Probe",
+            "agent_code": "FO-98",
+            "agent_name": "Lifecycle Probe",
             "department_id": finance["id"],
             "job_title": "Lifecycle Probe",
         },
@@ -69,7 +69,7 @@ def test_agent_status_lifecycle(client, founder_headers):
         f"/api/v1/agents/{agent_id}/status", headers=founder_headers, json={"status": "active"}
     )
     assert skip.status_code == 409
-    assert skip.json()["error"] == "rule_violation"
+    assert skip.json()["error"]["code"] == "RULE_VIOLATION"
 
     for status in ("development", "testing", "pilot", "active"):
         response = client.post(
@@ -98,10 +98,11 @@ def test_agent_versions(client, founder_headers):
     roles = client.get("/api/v1/agents?q=EX-01", headers=founder_headers).json()
     agent_id = roles[0]["id"]
     created = client.post(
-        f"/api/v1/agents/{agent_id}/versions?version_label=1.0&model_profile=test-profile",
+        f"/api/v1/agents/{agent_id}/versions",
+        json={"version_number": 1, "configuration": {"profile": "test-profile"}},
         headers=founder_headers,
     )
     assert created.status_code == 201, created.text
     versions = client.get(f"/api/v1/agents/{agent_id}/versions", headers=founder_headers)
     assert versions.status_code == 200
-    assert any(version["version_label"] == "1.0" for version in versions.json())
+    assert any(version["version_number"] == 1 for version in versions.json())

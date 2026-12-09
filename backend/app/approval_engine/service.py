@@ -27,7 +27,7 @@ from app.modules.approvals.models import (
 )
 
 
-def fingerprint(
+def payload_hash(
     *,
     requested_action: str,
     target_type: str,
@@ -88,7 +88,7 @@ def create_request(
         required_decider=required_decider,
         requested_by_user_id=requested_by_user_id,
         policy_id=policy_id,
-        fingerprint=fingerprint(
+        payload_hash=payload_hash(
             requested_action=requested_action,
             target_type=target_type,
             target_id=target_id,
@@ -126,6 +126,7 @@ def decide(
     now = datetime.now(timezone.utc)
     session.add(
         ApprovalDecision(
+            tenant_id=request.tenant_id,
             approval_request_id=request.id,
             decision=decision,
             decided_by_user_id=decided_by_user_id,
@@ -173,7 +174,7 @@ def require_approved(
         )
     if request.execution_status is ExecutionStatus.EXECUTED:
         raise Conflict("approval request has already been executed")
-    expected = fingerprint(
+    expected = payload_hash(
         requested_action=requested_action,
         target_type=target_type,
         target_id=target_id,
@@ -181,7 +182,7 @@ def require_approved(
         currency=currency,
         beneficiary=beneficiary,
     )
-    if expected != request.fingerprint:
+    if expected != request.payload_hash:
         raise Conflict(
             "the approved details changed; a new approval request is required",
             details={"approval_request_id": str(request.id)},

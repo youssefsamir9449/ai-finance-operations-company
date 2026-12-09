@@ -47,8 +47,8 @@ def test_missing_permission_is_forbidden_with_detail(client, client_user):
     response = client.get("/api/v1/permissions", headers=client_user["headers"])
     assert response.status_code == 403
     body = response.json()
-    assert body["error"] == "forbidden"
-    assert body["details"]["required_permission"] == "identity:read"
+    assert body["error"]["code"] == "PERMISSION_DENIED"
+    assert body["error"]["details"]["required_permission"] == "identity:read"
 
 
 def test_role_permission_change_requires_approval(client, founder_headers):
@@ -61,7 +61,7 @@ def test_role_permission_change_requires_approval(client, founder_headers):
         json={"permission_codes": ["client:read"]},
     )
     assert without.status_code == 409
-    assert without.json()["error"] == "approval_required"
+    assert without.json()["error"]["code"] == "APPROVAL_REQUIRED"
 
     approval = client.post(
         "/api/v1/approvals",

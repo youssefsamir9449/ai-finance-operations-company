@@ -6,24 +6,25 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
-from app.modules.clients.models import ClientStatus, ReadinessCheckType, ReadinessStatus
+from app.modules.clients.models import ClientStatus
+from app.modules.engagements.models import ReadinessCheckType, ReadinessStatus
 from app.shared.schemas import TimestampedOut
 
 
 class ClientCreate(BaseModel):
-    code: str = Field(min_length=2, max_length=32)
+    client_code: str = Field(min_length=2, max_length=32)
     legal_name: str = Field(min_length=1, max_length=300)
-    display_name: str | None = Field(default=None, max_length=200)
-    country: str | None = Field(default=None, min_length=2, max_length=2)
-    base_currency: str | None = Field(default=None, min_length=3, max_length=3)
+    organization_name: str | None = Field(default=None, max_length=200)
+    country_code: str | None = Field(default=None, min_length=2, max_length=2)
+    reporting_currency: str | None = Field(default=None, min_length=3, max_length=3)
     source_reference: str | None = Field(default=None, max_length=200)
 
 
 class ClientUpdate(BaseModel):
     legal_name: str | None = Field(default=None, min_length=1, max_length=300)
-    display_name: str | None = Field(default=None, max_length=200)
-    country: str | None = Field(default=None, min_length=2, max_length=2)
-    base_currency: str | None = Field(default=None, min_length=3, max_length=3)
+    organization_name: str | None = Field(default=None, max_length=200)
+    country_code: str | None = Field(default=None, min_length=2, max_length=2)
+    reporting_currency: str | None = Field(default=None, min_length=3, max_length=3)
 
 
 class ClientStatusChange(BaseModel):
@@ -33,12 +34,14 @@ class ClientStatusChange(BaseModel):
 
 class ClientOut(TimestampedOut):
     organization_id: uuid.UUID
-    code: str
+    client_code: str
     legal_name: str
-    display_name: str | None
+    organization_name: str | None
     status: ClientStatus
-    country: str | None
-    base_currency: str | None
+    country_code: str | None
+    preferred_language: str | None
+    reporting_currency: str | None
+    timezone: str | None
     activated_at: date | None
     source_reference: str | None
 
@@ -46,8 +49,10 @@ class ClientOut(TimestampedOut):
 class ClientEntityCreate(BaseModel):
     legal_name: str = Field(min_length=1, max_length=300)
     registration_number: str | None = Field(default=None, max_length=120)
-    country: str | None = Field(default=None, min_length=2, max_length=2)
+    country_code: str | None = Field(default=None, min_length=2, max_length=2)
     functional_currency: str | None = Field(default=None, min_length=3, max_length=3)
+    reporting_framework: str | None = Field(default=None, max_length=64)
+    fiscal_year_end: date | None = None
     is_primary: bool = False
 
 
@@ -56,8 +61,11 @@ class ClientEntityOut(TimestampedOut):
     client_id: uuid.UUID
     legal_name: str
     registration_number: str | None
-    country: str | None
+    country_code: str | None
     functional_currency: str | None
+    reporting_framework: str | None
+    fiscal_year_end: date | None
+    status: str
     is_primary: bool
 
 
@@ -82,11 +90,13 @@ class ClientContactOut(TimestampedOut):
 
 
 class EngagementCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
-    service_package_id: uuid.UUID | None = None
+    name: str | None = Field(default=None, max_length=200)
+    engagement_code: str | None = Field(default=None, max_length=32)
+    contract_id: uuid.UUID | None = None
+    package_id: uuid.UUID | None = None
     status: str = Field(default="draft", max_length=32)
-    starts_on: date | None = None
-    ends_on: date | None = None
+    start_date: date | None = None
+    end_date: date | None = None
     sla_definition: dict | None = None
     service_limits: dict | None = None
 
@@ -94,11 +104,13 @@ class EngagementCreate(BaseModel):
 class EngagementOut(TimestampedOut):
     tenant_id: uuid.UUID
     client_id: uuid.UUID
-    service_package_id: uuid.UUID | None
-    name: str
+    engagement_code: str | None
+    contract_id: uuid.UUID | None
+    package_id: uuid.UUID | None
+    name: str | None
     status: str
-    starts_on: date | None
-    ends_on: date | None
+    start_date: date | None
+    end_date: date | None
     sla_definition: dict | None
     service_limits: dict | None
 
@@ -124,8 +136,13 @@ class ContractOut(TimestampedOut):
 
 
 class ServiceScopeCreate(BaseModel):
-    scope_description: str = Field(min_length=1)
+    scope_description: str | None = None
+    service_code: str | None = Field(default=None, max_length=64)
     engagement_id: uuid.UUID | None = None
+    transaction_limit: int | None = Field(default=None, ge=0)
+    bank_account_limit: int | None = Field(default=None, ge=0)
+    delivery_frequency: str | None = Field(default=None, max_length=64)
+    sla_configuration: dict | None = None
     status: str = Field(default="active", max_length=32)
 
 
@@ -133,7 +150,12 @@ class ServiceScopeOut(TimestampedOut):
     tenant_id: uuid.UUID
     client_id: uuid.UUID
     engagement_id: uuid.UUID | None
-    scope_description: str
+    service_code: str | None
+    transaction_limit: int | None
+    bank_account_limit: int | None
+    delivery_frequency: str | None
+    sla_configuration: dict | None
+    scope_description: str | None
     status: str
 
 
@@ -151,7 +173,7 @@ class AccountingConfigurationOut(TimestampedOut):
     accounting_system: str | None
     external_entity_reference: str | None
     base_currency: str | None
-    fiscal_year_start_month: Decimal | None
+    fiscal_year_start_month: int | None
     status: str
 
 

@@ -16,7 +16,7 @@ from app.core.exceptions import Conflict, NotFound, ValidationFailure
 from app.modules.identity.provider import Principal
 from app.core.security import hash_password
 from app.core.database import get_db
-from app.modules.identity.models import Permission, Role, RolePermission, User, UserRole
+from app.modules.identity.models import ClientUser, Permission, Role, RolePermission, User, UserRole
 from app.modules.permissions.schemas import (
     PermissionOut,
     RoleCreate,
@@ -170,6 +170,14 @@ def create_user(
     )
     db.add(user)
     db.flush()
+    if payload.tenant_id is not None:
+        # TIS-001 Part 4.3 H: a portal identity is bound to its client tenant.
+        db.add(
+            ClientUser(
+                tenant_id=payload.tenant_id, client_id=payload.tenant_id, user_id=user.id
+            )
+        )
+        db.flush()
     if payload.role_codes:
         roles = list(
             db.execute(select(Role).where(Role.code.in_(payload.role_codes))).scalars()

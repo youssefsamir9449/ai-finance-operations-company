@@ -62,7 +62,7 @@ class ApprovalRequestOut(TimestampedOut):
     required_decider: str | None
     requested_by_user_id: uuid.UUID | None
     requesting_agent_role_id: uuid.UUID | None
-    fingerprint: str
+    payload_hash: str
     decided_at: datetime | None
     execution_status: ExecutionStatus
     executed_at: datetime | None
@@ -76,3 +76,16 @@ class ApprovalDecisionOut(TimestampedOut):
     rationale: str | None
     evidence_reference: str | None
     decided_at: datetime
+
+
+class ApprovalAction(BaseModel):
+    """Body of an approve/reject call (TIS-001 Part 6.9, Part 7.3).
+
+    ``payload_hash`` is optional; when supplied it must match the hash stored on
+    the request, which is how a modified payload stops an existing approval from
+    authorizing execution.
+    """
+
+    rationale: str | None = Field(default=None, max_length=2000)
+    evidence_reference: str | None = Field(default=None, max_length=300)
+    payload_hash: str | None = Field(default=None, min_length=16, max_length=64)

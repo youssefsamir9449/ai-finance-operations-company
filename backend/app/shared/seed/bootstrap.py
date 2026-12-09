@@ -151,13 +151,13 @@ def seed_departments(session: Session, organization: Organization) -> dict[str, 
     departments: dict[str, Department] = {}
     for entry in _load("departments.json"):
         department = session.execute(
-            select(Department).where(Department.code == entry["code"])
+            select(Department).where(Department.department_code == entry["code"])
         ).scalar_one_or_none()
         if department is None:
             department = Department(
                 organization_id=organization.id,
-                code=entry["code"],
-                name=entry["name"],
+                department_code=entry["code"],
+                department_name=entry["name"],
                 source_reference=entry["source_reference"],
             )
             session.add(department)
@@ -170,10 +170,10 @@ def seed_agent_roles(session: Session, departments: dict[str, Department]) -> di
     roles: dict[str, AgentRole] = {}
     for entry in _load("roles.json"):
         role = session.execute(
-            select(AgentRole).where(AgentRole.code == entry["code"])
+            select(AgentRole).where(AgentRole.agent_code == entry["code"])
         ).scalar_one_or_none()
         spec = {
-            "name": entry["name"],
+            "agent_name": entry["name"],
             "job_title": entry["job_title"],
             "reports_to_code": entry.get("reports_to_code"),
             "reports_to_label": entry.get("reports_to"),
@@ -201,8 +201,8 @@ def seed_agent_roles(session: Session, departments: dict[str, Department]) -> di
             session.flush()
         if role is None:
             role = AgentRole(
-                code=entry["code"],
-                name=entry["name"],
+                agent_code=entry["code"],
+                agent_name=entry["name"],
                 department_id=departments[_dept_code(entry)].id,
                 job_title=entry["job_title"],
                 reports_to_code=entry.get("reports_to_code"),
@@ -274,26 +274,28 @@ def seed_positions(session: Session, departments: dict[str, Department], roles: 
     return positions
 
 
-def seed_reporting_lines(session: Session, positions: dict[str, Position], roles: dict[str, AgentRole]) -> int:
+def seed_reporting_lines(session: Session, roles: dict[str, AgentRole]) -> int:
+    """One row per "Reports To" line in the workforce specification.
+
+    TIS-001 Part 4.3 A links reporting relationships between Agent roles; the
+    document states a direct line, so every seeded row is ``direct``.
+    """
     existing = {
-        (link.subordinate_position_id, link.manager_position_id)
+        (link.subordinate_role_id, link.manager_role_id)
         for link in session.execute(select(ReportingRelationship)).scalars()
     }
     created = 0
     for code, role in roles.items():
-        subordinate = positions.get(code)
-        if subordinate is None:
-            continue
-        manager = positions.get(role.reports_to_code) if role.reports_to_code else None
-        key = (subordinate.id, manager.id if manager else None)
+        manager = roles.get(role.reports_to_code) if role.reports_to_code else None
+        key = (role.id, manager.id if manager else None)
         if key in existing:
             continue
         session.add(
             ReportingRelationship(
-                subordinate_position_id=subordinate.id,
-                manager_position_id=manager.id if manager else None,
+                subordinate_role_id=role.id,
+                manager_role_id=manager.id if manager else None,
                 manager_label=None if manager else role.reports_to_label,
-                relationship_type=RelationshipType.LINE,
+                relationship_type=RelationshipType.DIRECT,
                 source_reference=f"{SOURCE_WORKFORCE}#{code}",
             )
         )
@@ -363,7 +365,7 @@ def seed_all(session: Session) -> dict[str, int]:
     roles = seed_agent_roles(session, departments)
     seed_department_heads(session, departments, roles)
     positions = seed_positions(session, departments, roles)
-    lines = seed_reporting_lines(session, positions, roles)
+    lines = seed_reporting_lines(session, roles)
     policies = seed_approval_policies(session)
     founder = seed_founder(session)
     counts = {

@@ -43,6 +43,7 @@ def create_access_token(
     corporate_scope: bool,
     is_founder: bool,
     ttl_minutes: int | None = None,
+    token_id: str | None = None,
 ) -> str:
     now = dt.datetime.now(dt.timezone.utc)
     expires = now + dt.timedelta(minutes=ttl_minutes or settings.access_token_ttl_minutes)
@@ -52,6 +53,7 @@ def create_access_token(
         "tenant_id": str(tenant_id) if tenant_id else None,
         "corporate_scope": bool(corporate_scope),
         "is_founder": bool(is_founder),
+        "jti": token_id or uuid.uuid4().hex,
         "iat": int(now.timestamp()),
         "exp": int(expires.timestamp()),
         "iss": "ai-cos",

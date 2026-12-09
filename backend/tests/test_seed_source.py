@@ -22,12 +22,12 @@ def source_roles() -> list[dict]:
 
 def test_every_source_role_exists_with_its_fields(admin_session, source_roles):
     stored = {
-        role.code: role for role in admin_session.execute(select(AgentRole)).scalars()
+        role.agent_code: role for role in admin_session.execute(select(AgentRole)).scalars()
     }
     assert set(stored) >= {entry["code"] for entry in source_roles}
     for entry in source_roles:
         role = stored[entry["code"]]
-        assert role.name == entry["name"], entry["code"]
+        assert role.agent_name == entry["name"], entry["code"]
         assert role.job_title == entry["job_title"], entry["code"]
         assert role.reports_to_label == entry["reports_to"], entry["code"]
         assert role.mission == entry["mission"], entry["code"]
@@ -39,7 +39,7 @@ def test_every_source_role_exists_with_its_fields(admin_session, source_roles):
 
 def test_unstated_fields_stay_null(admin_session, source_roles):
     """Nothing is invented: fields the document omits are NULL in the database."""
-    stored = {role.code: role for role in admin_session.execute(select(AgentRole)).scalars()}
+    stored = {role.agent_code: role for role in admin_session.execute(select(AgentRole)).scalars()}
     null_tools = [entry for entry in source_roles if entry.get("tools") is None]
     assert null_tools, "the source leaves tools unstated for some roles"
     for entry in null_tools:
@@ -47,7 +47,7 @@ def test_unstated_fields_stay_null(admin_session, source_roles):
 
 
 def test_departments_match_the_master_blueprint(admin_session):
-    codes = {department.code for department in admin_session.execute(select(Department)).scalars()}
+    codes = {department.department_code for department in admin_session.execute(select(Department)).scalars()}
     assert {"EX", "CG", "CX", "FO", "RC", "TA", "CS"} <= codes
 
 

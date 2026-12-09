@@ -78,8 +78,11 @@ class ApprovalRequest(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     requesting_agent_role_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="SET NULL")
     )
-    # Canonical fingerprint of the material details; a change requires a new approval.
-    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    # TIS-001 Part 7.3: the approval is bound to the exact action. ``payload_hash``
+    # is the sha256 of the canonical material fields; if they change the approval
+    # no longer authorizes execution.
+    payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     execution_status: Mapped[ExecutionStatus] = mapped_column(
         enum_column(ExecutionStatus, "approval_execution_status"),
@@ -97,6 +100,11 @@ class DecisionKind(str, enum.Enum):
 class ApprovalDecision(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "approval_decisions"
 
+    # Decisions are tenant scoped through their request; the column is carried
+    # so row level security can be enforced on the table itself.
+    tenant_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), index=True
+    )
     approval_request_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("approval_requests.id", ondelete="CASCADE"), nullable=False, index=True
     )

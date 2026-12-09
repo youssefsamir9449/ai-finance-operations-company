@@ -9,7 +9,14 @@ from sqlalchemy import Boolean, DateTime, ForeignKey, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base, TimestampMixin, UUIDPrimaryKeyMixin, enum_column
+from app.core.database import (
+    Base,
+    TenantScopedMixin,
+    TimestampMixin,
+    UUIDPrimaryKeyMixin,
+    enum_column,
+    utcnow,
+)
 
 
 class UserStatus(str, enum.Enum):
@@ -91,3 +98,48 @@ class UserRole(Base):
     role_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True
     )
+
+
+class ClientUser(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
+    """A portal identity bound to one client tenant (TIS-001 Part 4.3 H).
+
+    TIS-001 lists the table but not its columns; the minimum it must hold is the
+    client, the user and a status.
+    """
+
+    __tablename__ = "client_users"
+    __table_args__ = (UniqueConstraint("client_id", "user_id", name="uq_client_user"),)
+
+    client_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    status: Mapped[UserStatus] = mapped_column(
+        enum_column(UserStatus, "client_user_status"), nullable=False, default=UserStatus.ACTIVE
+    )
+
+
+class UserSession(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
+    """Application session (TIS-001 Part 6.3, Part 14.1).
+
+    One row per issued access token, keyed by its ``jti``. Revoking the row
+    revokes the token: the request guard refuses a token whose session is gone
+    or revoked.
+    """
+
+    __tablename__ = "user_sessions"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_id: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    issued_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_reason: Mapped[str | None] = mapped_column(String(200))
+    ip_address: Mapped[str | None] = mapped_column(String(64))
+    user_agent: Mapped[str | None] = mapped_column(String(400))

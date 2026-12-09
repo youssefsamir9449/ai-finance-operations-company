@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel, Field
 
@@ -11,19 +12,23 @@ from app.shared.schemas import TimestampedOut
 class OrganizationCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     legal_name: str | None = Field(default=None, max_length=300)
+    base_currency: str | None = Field(default=None, min_length=3, max_length=3)
+    timezone: str | None = Field(default=None, max_length=64)
     source_reference: str | None = Field(default=None, max_length=200)
 
 
 class OrganizationOut(TimestampedOut):
     name: str
     legal_name: str | None
+    base_currency: str | None
+    timezone: str | None
     status: RecordStatus
     source_reference: str | None
 
 
 class DepartmentCreate(BaseModel):
-    code: str = Field(min_length=2, max_length=16)
-    name: str = Field(min_length=1, max_length=200)
+    department_code: str = Field(min_length=2, max_length=16)
+    department_name: str = Field(min_length=1, max_length=200)
     description: str | None = None
     parent_department_id: uuid.UUID | None = None
     head_agent_role_id: uuid.UUID | None = None
@@ -31,7 +36,7 @@ class DepartmentCreate(BaseModel):
 
 
 class DepartmentUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=200)
+    department_name: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = None
     parent_department_id: uuid.UUID | None = None
     head_agent_role_id: uuid.UUID | None = None
@@ -40,8 +45,8 @@ class DepartmentUpdate(BaseModel):
 
 class DepartmentOut(TimestampedOut):
     organization_id: uuid.UUID
-    code: str
-    name: str
+    department_code: str
+    department_name: str
     description: str | None
     parent_department_id: uuid.UUID | None
     head_agent_role_id: uuid.UUID | None
@@ -67,17 +72,22 @@ class PositionOut(TimestampedOut):
 
 
 class ReportingRelationshipCreate(BaseModel):
-    subordinate_position_id: uuid.UUID
-    manager_position_id: uuid.UUID | None = None
+    subordinate_role_id: uuid.UUID
+    manager_role_id: uuid.UUID | None = None
     manager_label: str | None = Field(default=None, max_length=200)
-    relationship_type: RelationshipType = RelationshipType.LINE
+    relationship_type: RelationshipType = RelationshipType.DIRECT
+    valid_from: datetime | None = None
+    valid_until: datetime | None = None
     source_reference: str | None = Field(default=None, max_length=200)
 
 
 class ReportingRelationshipOut(TimestampedOut):
-    subordinate_position_id: uuid.UUID
-    manager_position_id: uuid.UUID | None
+    subordinate_role_id: uuid.UUID
+    manager_role_id: uuid.UUID | None
     manager_label: str | None
+    relationship_type: RelationshipType
+    valid_from: datetime | None
+    valid_until: datetime | None
     relationship_type: RelationshipType
     source_reference: str | None
 

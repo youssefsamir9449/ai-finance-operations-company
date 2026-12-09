@@ -9,9 +9,9 @@ def test_seeded_departments(client, founder_headers):
     assert response.status_code == 200
     departments = response.json()
     assert len(departments) == 7
-    assert {department["code"] for department in departments} == EXPECTED_DEPARTMENTS
-    finance = next(d for d in departments if d["code"] == "FO")
-    assert finance["name"] == "Finance Operations"
+    assert {department["department_code"] for department in departments} == EXPECTED_DEPARTMENTS
+    finance = next(d for d in departments if d["department_code"] == "FO")
+    assert finance["department_name"] == "Finance Operations"
     assert finance["head_agent_role_id"] is not None
 
 
@@ -41,23 +41,23 @@ def test_create_and_update_department(client, founder_headers):
     created = client.post(
         "/api/v1/departments",
         headers=founder_headers,
-        json={"code": "QA", "name": "Quality Assurance", "source_reference": "test"},
+        json={"department_code": "QA", "department_name": "Quality Assurance", "source_reference": "test"},
     )
     assert created.status_code == 201, created.text
     department_id = created.json()["id"]
 
     duplicate = client.post(
-        "/api/v1/departments", headers=founder_headers, json={"code": "QA", "name": "Again"}
+        "/api/v1/departments", headers=founder_headers, json={"department_code": "QA", "department_name": "Again"}
     )
     assert duplicate.status_code == 409
 
     updated = client.patch(
         f"/api/v1/departments/{department_id}",
         headers=founder_headers,
-        json={"name": "Quality Assurance Unit"},
+        json={"department_name": "Quality Assurance Unit"},
     )
     assert updated.status_code == 200
-    assert updated.json()["name"] == "Quality Assurance Unit"
+    assert updated.json()["department_name"] == "Quality Assurance Unit"
 
 
 def test_reporting_relationship_endpoint(client, founder_headers):
