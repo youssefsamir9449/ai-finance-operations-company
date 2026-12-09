@@ -60,11 +60,23 @@ configuration is read from the environment today.
 
 ## Part 15 - frontend
 
-Founder: F-01 overview, F-05 tasks, F-07 approvals, F-08 exceptions, F-09 agent
-performance, reporting, documents, ledger, budgets, security.
-**Not built:** F-02 organization chart, F-03 agent workforce as its own screen,
-F-04 client management as its own screen, F-06 workflow monitor, F-10 system
-health screen, real-time updates (Part 15.3).
+Founder: F-01 overview, F-02 organization chart, F-03 agent workforce, F-04
+client management, F-05 tasks, F-06 workflow monitor, F-07 approvals, F-08
+exceptions, F-09 agent performance, F-10 system health, reporting, documents,
+ledger, budgets, security.
+
+The five screens added last, field by field against Part 8.3:
+
+| Screen | Shown from the API | Specified but not recorded, so not shown |
+| --- | --- | --- |
+| F-02 organization chart | departments, code, status, head role, position count, agent count, parent department, reporting lines with type | department navigation as a drill-down tree (parent column only, no hierarchy seed) |
+| F-03 agent workforce | code, name, job title, status, department, version count, instances with client | current tasks, success rate, cost, last execution; inspect, job specification, prompt version, execution history, suspend, request activation, create version |
+| F-04 client management | code, legal name, status, country, data classification, reporting currency, timezone | market, active engagements, monthly contract value, package, service scope, onboarding status, outstanding issues; create and edit |
+| F-06 workflow monitor | definition code, name, status, runs with status, start, end, failure reason | workflow version on the run row, client, current step, assigned agents, duration, approval interruptions, timeline |
+| F-10 system health | database status, kill switches defined, engaged now, which ones | queue, agent worker, integration, storage status, security alerts, metrics, alerting |
+
+**Not built:** real-time updates (Part 15.3), and the actions and fields listed in
+the right-hand column above.
 
 Client portal: overview, documents, reports, service status, reconciliations,
 support, approvals, contract and billing, messages - all nine Part 8.4 functions
@@ -129,7 +141,8 @@ posting.
 ## The shortest list of what is genuinely missing
 
 1. Agent sessions (11.5) and real-time frontend updates (15.3).
-2. Six founder screens: F-02, F-03, F-04, F-06, F-10.
+2. The actions and the unrecorded fields on F-03, F-04, F-06 and F-10 (see the
+   table under Part 15).
 3. All four integration families: accounting, banking, email, n8n.
 4. Workload identity and a secrets manager (14.3, 14.4).
 5. CI pipeline, images, and a non-local environment (19.4).
