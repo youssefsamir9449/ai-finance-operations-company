@@ -12,15 +12,16 @@ from app.core.database import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 class AuditEvent(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "audit_events"
+    __table_args__ = {"schema": "audit"}
 
     tenant_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), index=True
     )
     actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("identity.users.id", ondelete="SET NULL")
     )
     actor_agent_role_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="SET NULL")
     )
     event_type: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
     entity_type: Mapped[str] = mapped_column(String(120), nullable=False)
@@ -33,10 +34,10 @@ class AccessLog(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "access_logs"
 
     user_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("identity.users.id", ondelete="SET NULL")
     )
     tenant_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), index=True
     )
     method: Mapped[str] = mapped_column(String(10), nullable=False)
     path: Mapped[str] = mapped_column(String(500), nullable=False)

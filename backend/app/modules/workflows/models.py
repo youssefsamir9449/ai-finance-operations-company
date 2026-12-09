@@ -58,11 +58,12 @@ class StepStatus(str, enum.Enum):
 
 class WorkflowDefinition(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "workflow_definitions"
+    __table_args__ = {"schema": "ops"}
 
     workflow_code: Mapped[str] = mapped_column(String(32), nullable=False, unique=True, index=True)
     workflow_name: Mapped[str] = mapped_column(String(200), nullable=False)
     owner_agent_role_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="SET NULL")
     )
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[WorkflowStatus] = mapped_column(
@@ -73,12 +74,11 @@ class WorkflowDefinition(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 class WorkflowVersion(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "workflow_versions"
     __table_args__ = (
-        UniqueConstraint("workflow_definition_id", "version_number", name="uq_workflow_version"),
-    )
+        UniqueConstraint("workflow_definition_id", "version_number", name="uq_workflow_version"), {"schema": "ops"})
 
     workflow_definition_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("workflow_definitions.id", ondelete="CASCADE"),
+        ForeignKey("ops.workflow_definitions.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -88,18 +88,19 @@ class WorkflowVersion(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     output_schema: Mapped[dict | None] = mapped_column(JSONB)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     approved_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("identity.users.id", ondelete="SET NULL")
     )
 
 
 class WorkflowRun(Base, UUIDPrimaryKeyMixin, OptionalTenantMixin, TimestampMixin):
     __tablename__ = "workflow_runs"
+    __table_args__ = {"schema": "ops"}
 
     workflow_version_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("workflow_versions.id", ondelete="RESTRICT"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("ops.workflow_versions.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     client_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), index=True
     )
     engagement_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
     status: Mapped[RunStatus] = mapped_column(
@@ -119,18 +120,17 @@ class WorkflowRun(Base, UUIDPrimaryKeyMixin, OptionalTenantMixin, TimestampMixin
 class WorkflowStep(Base, UUIDPrimaryKeyMixin, OptionalTenantMixin, TimestampMixin):
     __tablename__ = "workflow_steps"
     __table_args__ = (
-        UniqueConstraint("workflow_run_id", "step_code", name="uq_workflow_step_code"),
-    )
+        UniqueConstraint("workflow_run_id", "step_code", name="uq_workflow_step_code"), {"schema": "ops"})
 
     workflow_run_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("workflow_runs.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("ops.workflow_runs.id", ondelete="CASCADE"), nullable=False, index=True
     )
     step_code: Mapped[str] = mapped_column(String(64), nullable=False)
     assigned_agent_role_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="SET NULL")
     )
     task_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tasks.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("ops.tasks.id", ondelete="SET NULL")
     )
     sequence_number: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     status: Mapped[StepStatus] = mapped_column(

@@ -32,7 +32,7 @@ def test_primary_keys_default_to_uuidv7_in_the_database(db):
     default = db.execute(
         text(
             "SELECT column_default FROM information_schema.columns "
-            "WHERE table_schema = 'public' AND table_name = 'departments' AND column_name = 'id'"
+            "WHERE table_schema = 'core' AND table_name = 'departments' AND column_name = 'id'"
         )
     ).scalar()
     assert default and "uuidv7" in default
@@ -75,15 +75,15 @@ def test_department_head_must_be_an_existing_agent_role(db):
 def test_seed_binds_every_department_head_by_agent_code(db):
     expected = {row["code"]: row["head"] for row in json.loads((DATA_DIR / "departments.json").read_text())}
     rows = db.execute(
-        text("SELECT department_code, head_agent_code FROM departments")
+        text("SELECT department_code, head_agent_code FROM core.departments")
     ).all()
     actual = {code: head for code, head in rows}
     assert actual == expected
     # And the head code resolves to a real agent role.
     resolved = db.execute(
         text(
-            "SELECT count(*) FROM departments d "
-            "JOIN agent_roles r ON r.agent_code = d.head_agent_code"
+            "SELECT count(*) FROM core.departments d "
+            "JOIN core.agent_roles r ON r.agent_code = d.head_agent_code"
         )
     ).scalar()
     assert resolved == len(expected)

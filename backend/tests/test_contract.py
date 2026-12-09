@@ -106,7 +106,7 @@ def test_agent_activate_and_suspend(client, founder_headers, admin_session):
 
     apply_scope(admin_session, None, True)
     admin_session.execute(
-        text("DELETE FROM agent_roles WHERE agent_code = :code"), {"code": f"FO-{suffix}"}
+        text("DELETE FROM core.agent_roles WHERE agent_code = :code"), {"code": f"FO-{suffix}"}
     )
     admin_session.commit()
     apply_scope(admin_session, None, True)
@@ -199,7 +199,7 @@ def test_session_listing_and_logout_revokes_the_token(client):
 def _drop_department(admin_session, code: str) -> None:
     apply_scope(admin_session, None, True)
     admin_session.execute(
-        text("DELETE FROM departments WHERE department_code = :code"), {"code": code}
+        text("DELETE FROM core.departments WHERE department_code = :code"), {"code": code}
     )
     admin_session.commit()
     # the scope is transaction local, so restore it for the next test
@@ -278,7 +278,7 @@ def test_cross_client_engagement_scope_is_rejected_by_the_database(
 def test_client_users_are_tenant_scoped(client_user, runtime_engine, two_clients):
     from tests.conftest import scoped_rows
 
-    own_tenant = scoped_rows(runtime_engine, client_user["tenant_id"], "client_users")
-    other_tenant = scoped_rows(runtime_engine, two_clients["b"], "client_users")
+    own_tenant = scoped_rows(runtime_engine, client_user["tenant_id"], "identity.client_memberships")
+    other_tenant = scoped_rows(runtime_engine, two_clients["b"], "identity.client_memberships")
     assert len(own_tenant) >= 1
     assert other_tenant == []

@@ -41,11 +41,11 @@ def test_client_user_cannot_write_corporate_registry(client, client_user):
 
 
 def test_row_level_security_filters_by_tenant(runtime_engine, two_clients):
-    rows = scoped_rows(runtime_engine, two_clients["a"], "engagements")
+    rows = scoped_rows(runtime_engine, two_clients["a"], "core.engagements")
     assert rows, "tenant A should see its own engagement"
     assert {str(row.tenant_id) for row in rows} == {two_clients["a"]}
 
-    other_rows = scoped_rows(runtime_engine, two_clients["b"], "engagements")
+    other_rows = scoped_rows(runtime_engine, two_clients["b"], "core.engagements")
     assert {str(row.tenant_id) for row in other_rows} == {two_clients["b"]}
 
 
@@ -57,7 +57,7 @@ def test_row_level_security_blocks_cross_tenant_insert(runtime_engine, two_clien
         with pytest.raises(Exception) as excinfo:
             connection.execute(
                 text(
-                    "INSERT INTO engagements (id, tenant_id, client_id, name, status, created_at, updated_at) "
+                    "INSERT INTO core.engagements (id, tenant_id, client_id, name, status, created_at, updated_at) "
                     "VALUES (gen_random_uuid(), :tenant, :tenant, 'sneaky', 'active', now(), now())"
                 ),
                 {"tenant": two_clients["b"]},
@@ -67,7 +67,7 @@ def test_row_level_security_blocks_cross_tenant_insert(runtime_engine, two_clien
 
 
 def test_corporate_scope_sees_all_tenants(runtime_engine, two_clients):
-    rows = scoped_rows(runtime_engine, None, "engagements")
+    rows = scoped_rows(runtime_engine, None, "core.engagements")
     tenants = {str(row.tenant_id) for row in rows}
     assert set(two_clients.values()) <= tenants
 

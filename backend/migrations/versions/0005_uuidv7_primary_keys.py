@@ -33,7 +33,7 @@ BEGIN
         JOIN information_schema.tables t
           ON t.table_schema = c.table_schema AND t.table_name = c.table_name
         WHERE c.column_name = 'id'
-          AND c.table_schema IN ('public', 'core')
+          AND c.table_schema IN ('public', 'core', 'identity', 'security', 'ops', 'docs', 'knowledge', 'finance', 'integrations', 'audit', 'monitoring', 'app')
           AND t.table_type = 'BASE TABLE'
     LOOP
         EXECUTE format(
@@ -64,7 +64,7 @@ def downgrade() -> None:
                 JOIN information_schema.tables t
                   ON t.table_schema = c.table_schema AND t.table_name = c.table_name
                 WHERE c.column_name = 'id'
-                  AND c.table_schema IN ('public', 'core')
+                  AND c.table_schema IN ('public', 'core', 'identity', 'security', 'ops', 'docs', 'knowledge', 'finance', 'integrations', 'audit', 'monitoring', 'app')
                   AND t.table_type = 'BASE TABLE'
             LOOP
                 EXECUTE format(

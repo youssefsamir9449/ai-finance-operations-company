@@ -53,24 +53,24 @@ class DependencyType(str, enum.Enum):
 
 class Task(Base, UUIDPrimaryKeyMixin, OptionalTenantMixin, TimestampMixin):
     __tablename__ = "tasks"
-    __table_args__ = (UniqueConstraint("client_id", "id", name="uq_task_client_id_id"),)
+    __table_args__ = (UniqueConstraint("client_id", "id", name="uq_task_client_id_id"), {"schema": "ops"})
 
     client_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), index=True
     )
     engagement_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
     workflow_run_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("workflow_runs.id", ondelete="SET NULL"), index=True
+        UUID(as_uuid=True), ForeignKey("ops.workflow_runs.id", ondelete="SET NULL"), index=True
     )
     task_code: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     task_type: Mapped[str] = mapped_column(String(64), nullable=False)
     title: Mapped[str] = mapped_column(String(300), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     assigned_agent_instance_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_instances.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("core.agent_instances.id", ondelete="SET NULL")
     )
     supervising_agent_role_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="SET NULL"), index=True
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="SET NULL"), index=True
     )
     priority: Mapped[Priority] = mapped_column(
         enum_column(Priority, "task_priority"), nullable=False, default=Priority.P3
@@ -91,9 +91,10 @@ class Task(Base, UUIDPrimaryKeyMixin, OptionalTenantMixin, TimestampMixin):
 
 class TaskEvent(Base, UUIDPrimaryKeyMixin, OptionalTenantMixin, TimestampMixin):
     __tablename__ = "task_events"
+    __table_args__ = {"schema": "ops"}
 
     task_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("ops.tasks.id", ondelete="CASCADE"), nullable=False, index=True
     )
     event_type: Mapped[str] = mapped_column(String(64), nullable=False)
     previous_status: Mapped[str | None] = mapped_column(String(32))
@@ -108,14 +109,13 @@ class TaskDependency(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __table_args__ = (
         # TIS-001 Part 4.3 D: the database must reject invalid self-dependencies.
         CheckConstraint("task_id <> depends_on_task_id", name="ck_task_dependency_not_self"),
-        UniqueConstraint("task_id", "depends_on_task_id", name="uq_task_dependency"),
-    )
+        UniqueConstraint("task_id", "depends_on_task_id", name="uq_task_dependency"), {"schema": "ops"})
 
     task_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("ops.tasks.id", ondelete="CASCADE"), nullable=False, index=True
     )
     depends_on_task_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("ops.tasks.id", ondelete="CASCADE"), nullable=False, index=True
     )
     dependency_type: Mapped[DependencyType] = mapped_column(
         enum_column(DependencyType, "task_dependency_type"),
@@ -133,15 +133,16 @@ class TaskHandoff(Base, UUIDPrimaryKeyMixin, OptionalTenantMixin, TimestampMixin
     """
 
     __tablename__ = "task_handoffs"
+    __table_args__ = {"schema": "ops"}
 
     task_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("ops.tasks.id", ondelete="CASCADE"), nullable=False, index=True
     )
     from_agent_role_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="SET NULL")
     )
     to_agent_role_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="SET NULL"), index=True
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="SET NULL"), index=True
     )
     reason: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="completed")

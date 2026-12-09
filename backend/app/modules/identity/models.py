@@ -27,6 +27,7 @@ class UserStatus(str, enum.Enum):
 
 class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "users"
+    __table_args__ = {"schema": "identity"}
 
     email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False, index=True)
     full_name: Mapped[str | None] = mapped_column(String(200))
@@ -38,7 +39,7 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     # Client portal users belong to one tenant. Corporate users have none.
     tenant_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="SET NULL"), index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="SET NULL"), index=True
     )
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -64,7 +65,8 @@ class Role(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class Permission(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    __tablename__ = "permissions"
+    __tablename__ = "permission_catalog"
+    __table_args__ = {"schema": "security"}
 
     code: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
     resource: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -84,7 +86,7 @@ class RolePermission(Base):
         UUID(as_uuid=True), ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True
     )
     permission_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("permissions.id", ondelete="CASCADE"), primary_key=True
+        UUID(as_uuid=True), ForeignKey("security.permission_catalog.id", ondelete="CASCADE"), primary_key=True
     )
 
 
@@ -93,7 +95,7 @@ class UserRole(Base):
     __table_args__ = (UniqueConstraint("user_id", "role_id", name="uq_user_role"),)
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+        UUID(as_uuid=True), ForeignKey("identity.users.id", ondelete="CASCADE"), primary_key=True
     )
     role_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True
@@ -107,14 +109,14 @@ class ClientUser(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     client, the user and a status.
     """
 
-    __tablename__ = "client_users"
-    __table_args__ = (UniqueConstraint("client_id", "user_id", name="uq_client_user"),)
+    __tablename__ = "client_memberships"
+    __table_args__ = (UniqueConstraint("client_id", "user_id", name="uq_client_user"), {"schema": "identity"})
 
     client_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), nullable=False, index=True
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("identity.users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     status: Mapped[UserStatus] = mapped_column(
         enum_column(UserStatus, "client_user_status"), nullable=False, default=UserStatus.ACTIVE
@@ -135,7 +137,7 @@ class UserSession(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     __tablename__ = "user_sessions"
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("identity.users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     token_id: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
     issued_at: Mapped[datetime] = mapped_column(

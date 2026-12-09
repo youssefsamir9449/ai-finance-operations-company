@@ -25,6 +25,7 @@ class OutboxStatus(str, enum.Enum):
 
 class OutboxEvent(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "outbox_events"
+    __table_args__ = {"schema": "ops"}
 
     event_type: Mapped[str] = mapped_column(String(96), nullable=False, index=True)
     aggregate_type: Mapped[str] = mapped_column(String(64), nullable=False)

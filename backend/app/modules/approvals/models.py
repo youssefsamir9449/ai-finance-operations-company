@@ -31,6 +31,7 @@ class ApprovalPolicy(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """One row per line of the Master Blueprint Part 11.2 approval matrix."""
 
     __tablename__ = "approval_policies"
+    __table_args__ = {"schema": "security"}
 
     activity: Mapped[str] = mapped_column(String(200), nullable=False, unique=True)
     preparing_agent: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -48,13 +49,14 @@ class ApprovalPolicy(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 class ApprovalRequest(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "approval_requests"
+    __table_args__ = {"schema": "ops"}
 
     tenant_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), index=True
     )
     activity: Mapped[str] = mapped_column(String(200), nullable=False)
     policy_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("approval_policies.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("security.approval_policies.id", ondelete="SET NULL")
     )
     approval_type: Mapped[ApprovalType] = mapped_column(
         enum_column(ApprovalType, "approval_request_type"), nullable=False
@@ -73,10 +75,10 @@ class ApprovalRequest(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     required_decider: Mapped[str | None] = mapped_column(String(200))
     requested_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("identity.users.id", ondelete="SET NULL")
     )
     requesting_agent_role_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="SET NULL")
     )
     # TIS-001 Part 7.3: the approval is bound to the exact action. ``payload_hash``
     # is the sha256 of the canonical material fields; if they change the approval
@@ -99,20 +101,21 @@ class DecisionKind(str, enum.Enum):
 
 class ApprovalDecision(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "approval_decisions"
+    __table_args__ = {"schema": "ops"}
 
     # Decisions are tenant scoped through their request; the column is carried
     # so row level security can be enforced on the table itself.
     tenant_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), index=True
     )
     approval_request_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("approval_requests.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("ops.approval_requests.id", ondelete="CASCADE"), nullable=False, index=True
     )
     decision: Mapped[DecisionKind] = mapped_column(
         enum_column(DecisionKind, "approval_decision_kind"), nullable=False
     )
     decided_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("identity.users.id", ondelete="SET NULL")
     )
     decided_by_label: Mapped[str | None] = mapped_column(String(200))
     rationale: Mapped[str | None] = mapped_column(Text)

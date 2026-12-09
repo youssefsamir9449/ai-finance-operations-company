@@ -20,6 +20,7 @@ class RecordStatus(str, enum.Enum):
 
 class Organization(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "organizations"
+    __table_args__ = {"schema": "core"}
 
     name: Mapped[str] = mapped_column(String(200), nullable=False, unique=True)
     legal_name: Mapped[str | None] = mapped_column(String(300))
@@ -34,22 +35,23 @@ class Organization(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 class Department(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "departments"
+    __table_args__ = {"schema": "core"}
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.organizations.id", ondelete="CASCADE"), nullable=False, index=True
     )
     department_code: Mapped[str] = mapped_column(String(16), nullable=False, unique=True)
     department_name: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     parent_department_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("departments.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("core.departments.id", ondelete="SET NULL")
     )
     # Database Blueprint seed order: departments are inserted without a head,
     # the 81 agent roles follow, and the head is then bound by agent_code.
     head_agent_code: Mapped[str | None] = mapped_column(
         String(16),
         ForeignKey(
-            "agent_roles.agent_code",
+            "core.agent_roles.agent_code",
             ondelete="SET NULL",
             use_alter=True,
             name="fk_department_head_agent",
@@ -59,7 +61,7 @@ class Department(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     head_agent_role_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey(
-            "agent_roles.id",
+            "core.agent_roles.id",
             ondelete="SET NULL",
             use_alter=True,
             name="fk_departments_head_agent_role",
@@ -84,7 +86,7 @@ class Position(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "positions"
 
     department_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("departments.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.departments.id", ondelete="CASCADE"), nullable=False, index=True
     )
     code: Mapped[str] = mapped_column(String(16), nullable=False, unique=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -114,10 +116,10 @@ class ReportingRelationship(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "reporting_relationships"
 
     subordinate_role_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
     )
     manager_role_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="SET NULL"), index=True
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="SET NULL"), index=True
     )
     # Manager named in the source document but not a registered role
     # (e.g. "Founder & CEO").

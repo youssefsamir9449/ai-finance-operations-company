@@ -18,17 +18,19 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column("departments", sa.Column("head_agent_code", sa.String(16), nullable=True))
+    op.add_column("departments", sa.Column("head_agent_code", sa.String(16), nullable=True), schema="core")
     op.create_foreign_key(
         "fk_department_head_agent",
         "departments",
         "agent_roles",
         ["head_agent_code"],
         ["agent_code"],
+        source_schema="core",
+        referent_schema="core",
         ondelete="SET NULL",
     )
 
 
 def downgrade() -> None:
-    op.drop_constraint("fk_department_head_agent", "departments", type_="foreignkey")
-    op.drop_column("departments", "head_agent_code")
+    op.drop_constraint("fk_department_head_agent", "departments", schema="core", type_="foreignkey")
+    op.drop_column("departments", "head_agent_code", schema="core")

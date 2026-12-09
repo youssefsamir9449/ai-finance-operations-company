@@ -25,7 +25,7 @@ def health_db(db: Session = Depends(get_db)) -> dict:
     version = db.execute(text("SELECT version()")).scalar_one()
     role = db.execute(text("SELECT current_user")).scalar_one()
     row_security = db.execute(
-        text("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND rowsecurity")
+        text("SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema', 'pg_toast') AND rowsecurity")
     ).scalar_one()
     return {
         "status": "ok",

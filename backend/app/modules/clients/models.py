@@ -33,9 +33,10 @@ class ClientStatus(str, enum.Enum):
 
 class Client(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "clients"
+    __table_args__ = {"schema": "core"}
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="RESTRICT"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.organizations.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     client_code: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
     legal_name: Mapped[str] = mapped_column(String(300), nullable=False)
@@ -56,6 +57,7 @@ class ServicePackage(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """Commercial catalogue entry. Corporate data, not tenant scoped."""
 
     __tablename__ = "service_packages"
+    __table_args__ = {"schema": "core"}
 
     code: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -65,9 +67,10 @@ class ServicePackage(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 class ClientEntity(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     __tablename__ = "client_entities"
+    __table_args__ = {"schema": "core"}
 
     client_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), nullable=False, index=True
     )
     legal_name: Mapped[str] = mapped_column(String(300), nullable=False)
     registration_number: Mapped[str | None] = mapped_column(String(120))
@@ -83,7 +86,7 @@ class ClientContact(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin
     __tablename__ = "client_contacts"
 
     client_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), nullable=False, index=True
     )
     full_name: Mapped[str] = mapped_column(String(200), nullable=False)
     email: Mapped[str | None] = mapped_column(String(320))

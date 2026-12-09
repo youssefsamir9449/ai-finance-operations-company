@@ -77,7 +77,7 @@ class OptionalTenantMixin:
 
     tenant_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("clients.id", ondelete="SET NULL"),
+        ForeignKey("core.clients.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
@@ -87,7 +87,7 @@ class TenantScopedMixin:
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("clients.id", ondelete="CASCADE"),
+        ForeignKey("core.clients.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )

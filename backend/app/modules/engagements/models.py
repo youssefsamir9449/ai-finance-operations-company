@@ -35,10 +35,10 @@ class ReadinessStatus(str, enum.Enum):
 
 class Contract(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     __tablename__ = "contracts"
-    __table_args__ = (UniqueConstraint("client_id", "id", name="uq_contract_client_id_id"),)
+    __table_args__ = (UniqueConstraint("client_id", "id", name="uq_contract_client_id_id"), {"schema": "core"})
 
     client_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), nullable=False, index=True
     )
     reference: Mapped[str] = mapped_column(String(120), nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
@@ -52,13 +52,13 @@ class Engagement(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     __tablename__ = "engagements"
 
     client_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), nullable=False, index=True
     )
     engagement_code: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
     # Composite tenant-safe FK: the contract must belong to the same client.
     contract_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     package_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("service_packages.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("core.service_packages.id", ondelete="SET NULL")
     )
     name: Mapped[str | None] = mapped_column(String(200))
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
@@ -71,11 +71,10 @@ class Engagement(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
         UniqueConstraint("client_id", "id", name="uq_engagement_client_id_id"),
         ForeignKeyConstraint(
             ["client_id", "contract_id"],
-            ["contracts.client_id", "contracts.id"],
+            ["core.contracts.client_id", "core.contracts.id"],
             name="fk_engagement_contract_same_client",
             ondelete="SET NULL",
-        ),
-    )
+        ), {"schema": "core"})
 
 
 class ServiceScope(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
@@ -83,14 +82,13 @@ class ServiceScope(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin)
     __table_args__ = (
         ForeignKeyConstraint(
             ["client_id", "engagement_id"],
-            ["engagements.client_id", "engagements.id"],
+            ["core.engagements.client_id", "core.engagements.id"],
             name="fk_service_scope_engagement_same_client",
             ondelete="CASCADE",
-        ),
-    )
+        ), {"schema": "core"})
 
     client_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), nullable=False, index=True
     )
     engagement_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
     service_code: Mapped[str | None] = mapped_column(String(64))
@@ -105,9 +103,10 @@ class ServiceScope(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin)
 
 class ClientAccountingConfiguration(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     __tablename__ = "client_accounting_configurations"
+    __table_args__ = {"schema": "core"}
 
     client_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), nullable=False, index=True
     )
     accounting_system: Mapped[str | None] = mapped_column(String(120))
     external_entity_reference: Mapped[str | None] = mapped_column(String(200), index=True)
@@ -120,7 +119,7 @@ class ClientReadinessCheck(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, Timesta
     __tablename__ = "client_readiness_checks"
 
     client_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), nullable=False, index=True
     )
     check_type: Mapped[ReadinessCheckType] = mapped_column(
         enum_column(ReadinessCheckType, "readiness_check_type"), nullable=False

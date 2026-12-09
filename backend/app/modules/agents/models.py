@@ -29,11 +29,12 @@ class AgentRole(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """The logical role: one row per position in the workforce specification."""
 
     __tablename__ = "agent_roles"
+    __table_args__ = {"schema": "core"}
 
     agent_code: Mapped[str] = mapped_column(String(16), nullable=False, unique=True, index=True)
     agent_name: Mapped[str] = mapped_column(String(200), nullable=False)
     department_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("departments.id", ondelete="RESTRICT"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.departments.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     # ACOS-001 Part 4.1 requires the Position ID alongside the logical role.
     position_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -50,7 +51,7 @@ class AgentRole(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     reports_to_code: Mapped[str | None] = mapped_column(String(32))
     reports_to_label: Mapped[str | None] = mapped_column(String(200))
     manager_role_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="SET NULL"), index=True
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="SET NULL"), index=True
     )
     coordinates_with: Mapped[str | None] = mapped_column(String(200))
     direct_reports: Mapped[str | None] = mapped_column(Text)
@@ -86,11 +87,10 @@ class AgentVersion(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     __tablename__ = "agent_versions"
     __table_args__ = (
-        UniqueConstraint("agent_role_id", "version_number", name="uq_agent_version_number"),
-    )
+        UniqueConstraint("agent_role_id", "version_number", name="uq_agent_version_number"), {"schema": "core"})
 
     agent_role_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
     )
     version_number: Mapped[int] = mapped_column(Integer, nullable=False)
     system_prompt: Mapped[str | None] = mapped_column(Text)
@@ -109,7 +109,7 @@ class AgentPrompt(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "agent_prompts"
 
     agent_role_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
     )
     version_label: Mapped[str] = mapped_column(String(32), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
@@ -119,7 +119,7 @@ class AgentToolProfile(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "agent_tool_profiles"
 
     agent_role_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
     )
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     tools: Mapped[list | None] = mapped_column(JSONB)
@@ -133,16 +133,17 @@ class AgentInstance(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """
 
     __tablename__ = "agent_instances"
+    __table_args__ = {"schema": "core"}
 
     agent_role_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
     )
     agent_version_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_versions.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("core.agent_versions.id", ondelete="SET NULL")
     )
     # TIS-001 Part 4.3 B names this column client_id; it is the tenant key.
     client_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), index=True
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), index=True
     )
     instance_name: Mapped[str] = mapped_column(String(200), nullable=False)
     runtime_profile: Mapped[dict | None] = mapped_column(JSONB)
@@ -157,11 +158,11 @@ class AgentPermission(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "agent_permissions"
 
     agent_role_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
     )
     permission_code: Mapped[str] = mapped_column(String(120), nullable=False)
     client_scope: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE")
+        UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE")
     )
     engagement_scope: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     data_classification: Mapped[str | None] = mapped_column(String(64))
@@ -170,6 +171,6 @@ class AgentPermission(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         enum_column(ApprovalType, "agent_permission_approval_type")
     )
     granted_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("identity.users.id", ondelete="SET NULL")
     )
     approval_request_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
