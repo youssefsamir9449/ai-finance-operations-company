@@ -1,0 +1,148 @@
+{
+  "source": "AI Finance Operations Agency Database Build Pack v1.0, sql/migrations/0003_seed_reference_data.sql",
+  "note": "Values copied verbatim from the pack's own seed. The pack states no package price, so starting_price stays NULL and core.package_prices stays empty. The pack also seeds no package-to-service links, so core.package_services stays empty.",
+  "services": [
+    {
+      "service_code": "FIN-01",
+      "service_name": "Bookkeeping",
+      "service_category": "Accounting",
+      "description": "Transaction processing and bookkeeping"
+    },
+    {
+      "service_code": "FIN-02",
+      "service_name": "Accounts Payable",
+      "service_category": "Accounting",
+      "description": "Supplier invoice and payable operations"
+    },
+    {
+      "service_code": "FIN-03",
+      "service_name": "Accounts Receivable",
+      "service_category": "Accounting",
+      "description": "Customer billing and receivable operations"
+    },
+    {
+      "service_code": "FIN-04",
+      "service_name": "Bank Reconciliation",
+      "service_category": "Accounting",
+      "description": "Bank and ledger matching"
+    },
+    {
+      "service_code": "FIN-05",
+      "service_name": "General Ledger",
+      "service_category": "Accounting",
+      "description": "GL maintenance and period-end adjustments"
+    },
+    {
+      "service_code": "FIN-06",
+      "service_name": "Month-End Closing",
+      "service_category": "Accounting",
+      "description": "Period-end closing coordination"
+    },
+    {
+      "service_code": "FIN-07",
+      "service_name": "Financial Statements",
+      "service_category": "Reporting",
+      "description": "Financial statement preparation"
+    },
+    {
+      "service_code": "FIN-08",
+      "service_name": "Management Reporting",
+      "service_category": "Reporting",
+      "description": "Management reports and KPIs"
+    },
+    {
+      "service_code": "FIN-09",
+      "service_name": "Treasury",
+      "service_category": "Finance",
+      "description": "Cash and liquidity reporting"
+    },
+    {
+      "service_code": "FIN-10",
+      "service_name": "FP&A",
+      "service_category": "Finance",
+      "description": "Budgeting, forecasting and analysis"
+    },
+    {
+      "service_code": "FIN-11",
+      "service_name": "Payroll Support",
+      "service_category": "Specialized",
+      "description": "Payroll data processing and preparation"
+    },
+    {
+      "service_code": "FIN-12",
+      "service_name": "Tax Preparation Support",
+      "service_category": "Specialized",
+      "description": "Tax data preparation and supporting schedules"
+    }
+  ],
+  "packages": [
+    {
+      "package_code": "EG-ESSENTIAL",
+      "package_name": "Essential",
+      "market": "EG",
+      "currency": "EGP",
+      "included_transactions": 100,
+      "included_bank_accounts": 1,
+      "package_configuration": {
+        "tier": "essential"
+      }
+    },
+    {
+      "package_code": "EG-GROWTH",
+      "package_name": "Growth",
+      "market": "EG",
+      "currency": "EGP",
+      "included_transactions": 300,
+      "included_bank_accounts": 3,
+      "package_configuration": {
+        "tier": "growth"
+      }
+    },
+    {
+      "package_code": "EG-FINANCE-PARTNER",
+      "package_name": "Finance Partner",
+      "market": "EG",
+      "currency": "EGP",
+      "included_transactions": 800,
+      "included_bank_accounts": 5,
+      "package_configuration": {
+        "tier": "finance_partner"
+      }
+    },
+    {
+      "package_code": "INT-ESSENTIAL",
+      "package_name": "Essential International",
+      "market": "INTERNATIONAL",
+      "currency": "USD",
+      "included_transactions": 100,
+      "included_bank_accounts": 1,
+      "package_configuration": {
+        "tier": "essential"
+      }
+    },
+    {
+      "package_code": "INT-GROWTH",
+      "package_name": "Growth International",
+      "market": "INTERNATIONAL",
+      "currency": "USD",
+      "included_transactions": 300,
+      "included_bank_accounts": 3,
+      "package_configuration": {
+        "tier": "growth"
+      }
+    },
+    {
+      "package_code": "INT-FINANCE-PARTNER",
+      "package_name": "Finance Partner International",
+      "market": "INTERNATIONAL",
+      "currency": "USD",
+      "included_transactions": 800,
+      "included_bank_accounts": 5,
+      "package_configuration": {
+        "tier": "finance_partner"
+      }
+    }
+  ],
+  "prices": [],
+  "package_services": []
+}

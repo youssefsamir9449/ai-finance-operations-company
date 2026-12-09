@@ -9,9 +9,10 @@ from __future__ import annotations
 import enum
 import uuid
 from datetime import date
+from decimal import Decimal
 
-from sqlalchemy import Boolean, Date, ForeignKey, String, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Boolean, Date, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, TenantScopedMixin, TimestampMixin, UUIDPrimaryKeyMixin, enum_column
@@ -54,15 +55,73 @@ class Client(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
 
 class ServicePackage(Base, UUIDPrimaryKeyMixin, TimestampMixin):
-    """Commercial catalogue entry. Corporate data, not tenant scoped."""
+    """Commercial catalogue entry. Corporate data, not tenant scoped.
+
+    The columns below ``description`` come from the Database Build Pack v1.0
+    seed. ``starting_price`` stays empty: neither DBI-001 nor the pack states a
+    package price, and prices belong to ``core.package_prices``.
+    """
 
     __tablename__ = "service_packages"
     __table_args__ = {"schema": "core"}
 
-    package_code: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
+    package_code: Mapped[str] = mapped_column(String(60), nullable=False, unique=True)
     package_name: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
+    market: Mapped[str | None] = mapped_column(String(30))
+    currency: Mapped[str | None] = mapped_column(String(3))
+    included_transactions: Mapped[int | None] = mapped_column(Integer)
+    included_bank_accounts: Mapped[int | None] = mapped_column(Integer)
+    package_configuration: Mapped[dict | None] = mapped_column(JSONB)
+    starting_price: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="active")
+
+
+class ServiceCatalog(Base, UUIDPrimaryKeyMixin):
+    """One service the agency sells (Database Build Pack v1.0)."""
+
+    __tablename__ = "service_catalog"
+    __table_args__ = {"schema": "core"}
+
+    service_code: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
+    service_name: Mapped[str] = mapped_column(String(150), nullable=False)
+    service_category: Mapped[str] = mapped_column(String(100), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
+
+
+class PackageService(Base, UUIDPrimaryKeyMixin):
+    """Which catalogue services a package includes (Database Build Pack v1.0)."""
+
+    __tablename__ = "package_services"
+    __table_args__ = {"schema": "core"}
+
+    package_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("core.service_packages.id"), nullable=False
+    )
+    service_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("core.service_catalog.id"), nullable=False
+    )
+    included: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    configuration: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+
+
+class PackagePrice(Base, UUIDPrimaryKeyMixin):
+    """A package price range (Database Build Pack v1.0). No rows are seeded."""
+
+    __tablename__ = "package_prices"
+    __table_args__ = {"schema": "core"}
+
+    package_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("core.service_packages.id"), nullable=False
+    )
+    country_code: Mapped[str | None] = mapped_column(String(2))
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    minimum_monthly_fee: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    maximum_monthly_fee: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    effective_from: Mapped[date] = mapped_column(Date, nullable=False)
+    effective_until: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
 
 
 class ClientEntity(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):

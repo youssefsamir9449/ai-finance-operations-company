@@ -33,7 +33,10 @@ def test_service_package_catalogue_is_not_invented(db):
     }
     for row in report["skipped"]:
         assert set(row["missing"]) == set(PACKAGE_REQUIRED_FIELDS)
-    assert db.execute(select(ServicePackage)).scalars().all() == []
+    # The Database Build Pack v1.0 seeds its own six packages (tests/test_pack_catalogue.py);
+    # none of the blueprint's three is among them, because the blueprint states no code.
+    names = {row.package_name for row in db.execute(select(ServicePackage)).scalars().all()}
+    assert names.isdisjoint({row["package_name"] for row in report["skipped"]})
 
 
 def test_every_role_has_one_draft_agent_version(db):

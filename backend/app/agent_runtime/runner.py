@@ -94,6 +94,7 @@ def run_task(
     run = AgentRun(
         agent_instance_id=_instance_for(db, configuration),
         agent_version_id=configuration.version.id,
+        agent_role_id=configuration.role.id,
         task_id=task_id,
         client_id=task.client_id,
         model_name=model_client.model_name,

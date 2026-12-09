@@ -34,7 +34,12 @@ from app.core.database import get_admin_engine, session_factory
 from app.core.database import apply_scope
 from app.modules.agents.models import AgentVersion, AgentRole, AgentStatus
 from app.modules.approvals.models import ApprovalPolicy
-from app.modules.clients.models import ServicePackage  # noqa: F401  (table created by migration)
+from app.modules.clients.models import (
+    PackagePrice,
+    PackageService,
+    ServiceCatalog,
+    ServicePackage,
+)
 from app.modules.identity.models import Permission, Role, RolePermission, User, UserRole
 from app.modules.organization.models import Department, Organization, Position, RelationshipType, ReportingRelationship
 
@@ -383,6 +388,7 @@ def seed_all(session: Session) -> dict[str, int]:
     founder = seed_founder(session)
     versions = seed_agent_versions(session)
     packages = seed_service_packages(session)
+    catalogue = seed_catalogue(session)
     counts = {
         "permissions_created": permissions,
         "organizations": session.query(Organization).count(),
@@ -396,6 +402,11 @@ def seed_all(session: Session) -> dict[str, int]:
         "agent_versions_created": versions,
         "service_packages_created": packages["created"],
         "service_packages_skipped": packages["skipped"],
+        "service_catalog": session.query(ServiceCatalog).count(),
+        "service_catalog_created": catalogue["services_created"],
+        "catalogue_packages_created": catalogue["packages_created"],
+        "package_prices": session.query(PackagePrice).count(),
+        "package_services": session.query(PackageService).count(),
         "roles": session.query(Role).count(),
         "users": session.query(User).count(),
         "founder_account": 1 if founder else 0,
@@ -431,6 +442,50 @@ PACKAGE_REQUIRED_FIELDS = (
     "included_transactions",
     "included_bank_accounts",
 )
+
+
+def seed_catalogue(session: Session) -> dict:
+    """Seed the service catalogue and the six packages from Database Build Pack v1.0.
+
+    The values are the pack's own seed values, copied verbatim into
+    ``data/catalogue.json``. The pack states no package price and no
+    package-to-service links, so ``core.package_prices`` and
+    ``core.package_services`` stay empty rather than being filled with guesses.
+    """
+    payload = _load("catalogue.json")
+    source = payload["source"]
+    services_created = 0
+    for entry in payload["services"]:
+        existing = session.execute(
+            select(ServiceCatalog).where(ServiceCatalog.service_code == entry["service_code"])
+        ).scalar_one_or_none()
+        if existing is not None:
+            continue
+        session.add(ServiceCatalog(**entry))
+        services_created += 1
+
+    packages_created = 0
+    for entry in payload["packages"]:
+        existing = session.execute(
+            select(ServicePackage).where(ServicePackage.package_code == entry["package_code"])
+        ).scalar_one_or_none()
+        if existing is not None:
+            continue
+        session.add(
+            ServicePackage(
+                package_code=entry["package_code"],
+                package_name=entry["package_name"],
+                market=entry["market"],
+                currency=entry["currency"],
+                included_transactions=entry["included_transactions"],
+                included_bank_accounts=entry["included_bank_accounts"],
+                package_configuration={**entry["package_configuration"], "source": source},
+                status="draft",
+            )
+        )
+        packages_created += 1
+    session.flush()
+    return {"services_created": services_created, "packages_created": packages_created}
 
 
 def seed_service_packages(session: Session) -> dict:
