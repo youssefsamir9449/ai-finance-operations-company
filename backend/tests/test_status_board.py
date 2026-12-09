@@ -90,6 +90,21 @@ def test_no_count_is_typed_into_the_board() -> None:
     )
 
 
+def test_the_api_base_url_lives_in_one_constant() -> None:
+    """One configurable constant, not scattered literals."""
+    config = (BOARD / "api" / "config.ts").read_text(encoding="utf-8")
+    hosts = re.findall(r"https?://[a-z0-9.\-]+", config)
+    assert hosts, "api/config.ts no longer names an API host"
+    for path in BOARD.rglob("*"):
+        if path.is_file() and path.suffix in {".ts", ".tsx"} and path.name != "config.ts":
+            text = path.read_text(encoding="utf-8")
+            for host in hosts:
+                assert host not in text, (
+                    f"{path.relative_to(ROOT)} hard-codes the API host {host}; it belongs in "
+                    "api/config.ts alone"
+                )
+
+
 def test_no_credential_is_stored_in_the_file() -> None:
     """The File carries the login screen, never the account."""
     literal = re.compile(r"""password\s*[:=]\s*['"][^'"]+['"]""")
@@ -120,18 +135,9 @@ def test_file_copies_match_their_source_of_truth() -> None:
     )
 
 
-def test_the_app_tab_says_where_the_dashboard_runs() -> None:
-    """The File cannot call the API, so it points at the deployed dashboard.
-
-    A hosted File is served in an iframe sandboxed without `allow-same-origin`,
-    so its requests arrive as `Origin: null` and the API refuses the preflight,
-    and its storage throws. A login form here would be a form that cannot work.
-    """
-    signpost = (BOARD / "signpost.tsx").read_text(encoding="utf-8")
-    assert "https://preview-chat-29dc44b7-7813-4a6d-af4d-ad1d5e294ac3.space-z.ai/app/" in signpost
-    assert "allow-same-origin" in signpost
-    assert "AppSignpost" in (BOARD / "App.tsx").read_text(encoding="utf-8")
-    for path in BOARD.rglob("*"):
-        if path.is_file() and path.suffix in {".ts", ".tsx"}:
-            text = path.read_text(encoding="utf-8")
-            assert 'type="password"' not in text, f"{path.relative_to(ROOT)} carries a login form"
+def test_the_file_carries_every_live_screen() -> None:
+    """A screen missing from the File is a screen the published app does not have."""
+    for source in sorted((ROOT / "frontend" / "src" / "live").iterdir()):
+        if source.suffix not in {".tsx", ".css"}:
+            continue
+        assert (BOARD / "live" / source.name).exists(), f"{source.name} is not in the File"

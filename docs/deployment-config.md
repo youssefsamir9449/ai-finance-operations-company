@@ -64,11 +64,21 @@ passes, because it needs no preflight; sign-in and every authenticated call do
 not. The same sandbox makes `sessionStorage` and `localStorage` throw
 `SecurityError`, so a session could not survive a reload there either.
 
-The fix would be adding `null` to `CORS_ORIGINS`. **It is deliberately not
-enabled.** `Origin: null` is what *any* sandboxed iframe on the web sends, so the
-allow-list would cover every sandboxed page rather than this one File. The File
-therefore shows a signpost to the deployed dashboard at `/app/` instead of
-embedding it; see `frontend/file-status/src/signpost.tsx`.
+The fix is adding `null` to `CORS_ORIGINS`. The repository does not do it, and
+the default here stays closed: `Origin: null` is what *any* sandboxed iframe on
+the web sends, so the allow-list would cover every sandboxed page rather than
+this one File, and the protection would rest on the bearer token alone.
+
+**Founder decision, 2026-12-09:** he enabled it himself, in `backend/.env` on his
+sandbox deployment only, deliberately not in this repository. Measured after the
+change: the preflight for `Origin: null` answers 200 with
+`access-control-allow-origin: null`, the login POST answers 200, and any other
+origin still gets 400, so `null` was opened and nothing else. With that in place
+the File's app tab runs the real dashboard against the API again, signing in on
+its own login screen; no frontend change was needed, because the client already
+falls back to an in-memory token when storage throws inside the sandbox. A
+deployment that wants the same behaviour sets the same variable in its own
+environment.
 
 ## Identity
 
