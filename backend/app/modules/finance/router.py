@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -17,12 +18,13 @@ from app.core.deps import ensure_tenant_access, require
 from app.core.approvals import approved_request
 from app.core.exceptions import Conflict, MappingRequired, NotFound, RuleViolation, ValidationFailure
 from app.modules.audit import service as audit
-from app.modules.clients.models import Client
+from app.modules.clients.models import Client, ClientEntity
 from app.modules.documents.models import Document
 from app.modules.exceptions.models import ExceptionRecord
 from app.modules.finance import promotion, service
 from app.modules.finance.models import (
     AccountCodeMapping,
+    ClientAccount,
     JournalDraft,
     JournalDraftLine,
     ReconciliationItem,
@@ -39,6 +41,8 @@ from app.modules.finance.schemas import (
     ReconciliationOut,
     AccountCodeMappingIn,
     AccountCodeMappingOut,
+    ClientAccountIn,
+    ClientAccountOut,
     EvidenceDocumentOut,
     JournalLineEvidenceOut,
     MappingAppliedOut,
@@ -434,22 +438,78 @@ def link_journal_line_evidence(
 
 
 # ---------------------------------------------------------------------------
-# Account-code mappings (data, seeded empty) and the promotion
+# The client's chart of accounts, and the mapping rules that resolve against it
 # ---------------------------------------------------------------------------
 
 
+def _client_scope(db: Session, client_id: uuid.UUID, principal: Principal) -> None:
+    ensure_tenant_access(principal, client_id)
+    if db.get(Client, client_id) is None:
+        raise NotFound("client not found")
+
+
+@router.post("/client-accounts", response_model=ClientAccountOut, status_code=201)
+def create_client_account(
+    payload: ClientAccountIn,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:controlled_write")),
+) -> ClientAccount:
+    """Record one account of a client's chart of accounts.
+
+    The chart is client data: nothing is seeded and no account code is assumed.
+    A rule is validated against these rows when it is approved, which is why they
+    are recorded here rather than inferred from a provider.
+    """
+    _client_scope(db, payload.client_id, principal)
+    account = ClientAccount(
+        client_id=payload.client_id,
+        entity_id=payload.entity_id,
+        account_code=payload.account_code.strip(),
+        account_name=payload.account_name,
+        source_reference=payload.source_reference,
+        created_by=principal.user_id,
+        created_at=datetime.now(timezone.utc),
+    )
+    db.add(account)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise ValidationFailure(
+            "that account code is already in this client's chart",
+            details={"client_id": str(payload.client_id), "account_code": payload.account_code},
+        ) from None
+    return account
+
+
+@router.get("/clients/{client_id}/client-accounts", response_model=list[ClientAccountOut])
+def list_client_accounts(
+    client_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:read")),
+) -> list[ClientAccount]:
+    _client_scope(db, client_id, principal)
+    return list(
+        db.execute(
+            select(ClientAccount)
+            .where(ClientAccount.client_id == client_id)
+            .order_by(ClientAccount.account_code)
+        ).scalars()
+    )
+
+
 @router.get("/account-code-mappings", response_model=list[AccountCodeMappingOut])
 def list_account_code_mappings(
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("reporting:read")),
 ) -> list[AccountCodeMapping]:
-    """The rules in force. Empty until someone supplies a chart of accounts."""
+    """Every rule this caller can see. Empty until someone records one."""
     return list(
         db.execute(
             select(AccountCodeMapping).order_by(
-                AccountCodeMapping.source_field,
-                AccountCodeMapping.source_value,
-                AccountCodeMapping.side,
+                AccountCodeMapping.transaction_type,
+                AccountCodeMapping.proposed_account_code,
+                AccountCodeMapping.currency_code,
             )
         ).scalars()
     )
@@ -461,57 +521,141 @@ def create_account_code_mapping(
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("reporting:controlled_write")),
 ) -> AccountCodeMapping:
-    """Record one mapping rule.
+    """Record one mapping rule as a draft.
 
-    The shape is fixed here and documented; the values are the founder's to
-    supply. Nothing is seeded, and a rule that duplicates another at the same
-    specificity is refused rather than silently shadowing it.
+    A draft answers no transaction. It becomes usable only when it is approved,
+    and approval refuses until both accounts exist in that client's chart. A
+    duplicate of an existing rule at the same key is refused by the database's
+    unique key, not by a hopeful lookup.
     """
-    raise ValidationFailure(
-        "the mapping table does not yet carry the approved composite key; rules cannot be recorded "
-        "until the migration in docs/mapping-migration-proposal.md is approved",
-        details={"required_key": ["client_id", "legal_entity_id", "transaction_type",
-                                  "proposed_account_code"],
-                 "required_accounts": ["debit_account_code", "credit_account_code"]},
+    _client_scope(db, payload.client_id, principal)
+    entity = db.get(ClientEntity, payload.entity_id)
+    if entity is None:
+        raise ValidationFailure(
+            "legal entity not found", details={"entity_id": str(payload.entity_id)}
+        )
+    if entity.client_id != payload.client_id:
+        raise ValidationFailure(
+            "that legal entity does not belong to this client",
+            details={
+                "client_id": str(payload.client_id),
+                "entity_id": str(payload.entity_id),
+            },
+        )
+    rule = AccountCodeMapping(
+        client_id=payload.client_id,
+        entity_id=payload.entity_id,
+        transaction_type=payload.transaction_type.strip(),
+        proposed_account_code=payload.proposed_account_code.strip(),
+        currency_code=payload.currency_code,
+        debit_account_code=payload.debit_account_code.strip(),
+        credit_account_code=payload.credit_account_code.strip(),
+        status="draft",
+        source_reference=payload.source_reference,
+        created_by=principal.user_id,
+        created_at=datetime.now(timezone.utc),
     )
+    db.add(rule)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise Conflict(
+            "an identical rule already exists for this key",
+            details={
+                "key": {
+                    "client_id": str(payload.client_id),
+                    "entity_id": str(payload.entity_id),
+                    "transaction_type": payload.transaction_type,
+                    "proposed_account_code": payload.proposed_account_code,
+                    "currency_code": payload.currency_code,
+                }
+            },
+        ) from None
+    return rule
 
 
-@router.get("/account-code-mappings", response_model=list[AccountCodeMappingOut])
-def list_account_code_mappings(
-    db: Session = Depends(get_db),
-    principal: Principal = Depends(require("reporting:read")),
-) -> list[AccountCodeMapping]:
-    """The rules in force. Empty until someone supplies a chart of accounts."""
-    return list(
-        db.execute(
-            select(AccountCodeMapping).order_by(
-                AccountCodeMapping.source_field,
-                AccountCodeMapping.source_value,
-                AccountCodeMapping.side,
-            )
-        ).scalars()
-    )
-
-
-@router.post("/account-code-mappings", response_model=AccountCodeMappingOut, status_code=201)
-def create_account_code_mapping(
-    payload: AccountCodeMappingIn,
+@router.post("/account-code-mappings/{rule_id}/approve", response_model=AccountCodeMappingOut)
+def approve_account_code_mapping(
+    rule_id: uuid.UUID,
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("reporting:controlled_write")),
 ) -> AccountCodeMapping:
-    """Record one mapping rule.
+    """Approve a draft rule, but only if its accounts are in the client's chart.
 
-    The shape is fixed here and documented; the values are the founder's to
-    supply. Nothing is seeded, and a rule that duplicates another at the same
-    specificity is refused rather than silently shadowing it.
+    The founder's rule is explicit: a rule is not usable before approval and
+    before its accounts are validated. Both accounts are checked here, against
+    this client's chart for this entity (or for all of its entities).
     """
-    raise ValidationFailure(
-        "the mapping table does not yet carry the approved composite key; rules cannot be recorded "
-        "until the migration in docs/mapping-migration-proposal.md is approved",
-        details={"required_key": ["client_id", "legal_entity_id", "transaction_type",
-                                  "proposed_account_code"],
-                 "required_accounts": ["debit_account_code", "credit_account_code"]},
+    rule = db.get(AccountCodeMapping, rule_id)
+    if rule is None:
+        raise NotFound("mapping rule not found")
+    ensure_tenant_access(principal, rule.client_id)
+    if rule.status == "approved":
+        raise Conflict("this rule is already approved", details={"rule_id": str(rule.id)})
+    if rule.status == "retired":
+        raise Conflict("a retired rule cannot be approved again", details={"rule_id": str(rule.id)})
+
+    missing = [
+        code
+        for code in (rule.debit_account_code, rule.credit_account_code)
+        if not promotion.account_in_chart(db, rule.client_id, rule.entity_id, code)
+    ]
+    if missing:
+        raise ValidationFailure(
+            "the rule names accounts that are not in this client's chart of accounts",
+            details={"rule_id": str(rule.id), "missing_accounts": missing},
+        )
+
+    rule.status = "approved"
+    rule.approved_by = principal.user_id
+    rule.approved_at = datetime.now(timezone.utc)
+    audit.record(
+        db,
+        event_type="account_code_mapping.approved",
+        entity_type="account_code_mapping",
+        entity_id=rule.id,
+        tenant_id=rule.client_id,
+        actor_user_id=principal.user_id,
+        summary="mapping rule approved",
+        payload={
+            "transaction_type": rule.transaction_type,
+            "proposed_account_code": rule.proposed_account_code,
+            "currency_code": rule.currency_code,
+            "debit_account_code": rule.debit_account_code,
+            "credit_account_code": rule.credit_account_code,
+        },
     )
+    db.flush()
+    return rule
+
+
+@router.post("/account-code-mappings/{rule_id}/retire", response_model=AccountCodeMappingOut)
+def retire_account_code_mapping(
+    rule_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:controlled_write")),
+) -> AccountCodeMapping:
+    """Stop a rule answering new transactions. Nothing is deleted."""
+    rule = db.get(AccountCodeMapping, rule_id)
+    if rule is None:
+        raise NotFound("mapping rule not found")
+    ensure_tenant_access(principal, rule.client_id)
+    if rule.status == "retired":
+        raise Conflict("this rule is already retired", details={"rule_id": str(rule.id)})
+    rule.status = "retired"
+    audit.record(
+        db,
+        event_type="account_code_mapping.retired",
+        entity_type="account_code_mapping",
+        entity_id=rule.id,
+        tenant_id=rule.client_id,
+        actor_user_id=principal.user_id,
+        summary="mapping rule retired",
+        payload={"transaction_type": rule.transaction_type},
+    )
+    db.flush()
+    return rule
 
 
 @router.post("/transaction-drafts/{draft_id}/promote", response_model=PromotionOut)

@@ -47,6 +47,7 @@ def adapter(transport, **overrides) -> OdooAdapter:
         database="acme",
         api_key="key-123",
         api_style="json2",
+        company_id=1,
         page_size=3,
         max_pages=3,
     )
@@ -132,7 +133,10 @@ def test_the_chart_of_accounts_reads_the_account_model():
     assert result.execution_status == "succeeded"
     assert result.payload == rows
     assert transport.urls[0].endswith("/json/2/account.account/search_read")
-    assert transport.requests[0]["json"]["domain"] == [["deprecated", "=", False]]
+    assert transport.requests[0]["json"]["domain"] == [
+        ["company_ids", "in", [1]],
+        ["deprecated", "=", False],
+    ]
 
 
 def test_a_read_that_runs_past_the_page_cap_is_refused_rather_than_truncated():
@@ -261,3 +265,123 @@ def test_the_adapter_opens_no_socket_of_its_own():
     source = module.read_text()
     for forbidden in ("import requests", "import httpx", "import urllib", "socket."):
         assert forbidden not in source
+
+
+# --- company scope: one database can hold several companies -----------------
+COMPANIES = [
+    {"id": 1, "name": "Acme Egypt", "currency_id": [1, "EGP"]},
+    {"id": 2, "name": "Acme Gulf", "currency_id": [2, "AED"]},
+]
+
+
+def test_connect_adopts_the_only_company_in_a_single_company_database():
+    transport = json2(lambda m, u, h, b: Response(200, COMPANIES[:1]))
+    result = adapter(transport, company_id=None).connect()
+
+    assert result.execution_status == "succeeded"
+    assert result.payload["company_id"] == 1
+    assert result.payload["company_name"] == "Acme Egypt"
+
+
+def test_connect_refuses_to_guess_between_two_companies():
+    transport = json2(lambda m, u, h, b: Response(200, COMPANIES))
+    result = adapter(transport, company_id=None).connect()
+
+    assert result.execution_status == "failed"
+    assert "2 companies" in result.error
+    assert "1: Acme Egypt" in result.error and "2: Acme Gulf" in result.error
+
+
+def test_connect_refuses_a_company_that_is_not_in_the_database():
+    transport = json2(lambda m, u, h, b: Response(200, COMPANIES))
+    result = adapter(transport, company_id=9).connect()
+
+    assert result.execution_status == "failed"
+    assert "company 9 is not in this database" in result.error
+
+
+def test_an_unscoped_connection_refuses_to_read_rather_than_reading_everything():
+    transport = json2(lambda m, u, h, b: pytest.fail("no read may happen without a scope"))
+    unscoped = adapter(transport, company_id=None)
+
+    for operation in (
+        "get_chart_of_accounts",
+        "get_transactions",
+        "get_bank_transactions",
+        "get_company_profile",
+        "get_customers",
+    ):
+        result = call(unscoped, operation)
+        assert result.execution_status == "failed", operation
+        assert "not scoped to a company" in result.error, operation
+    assert transport.requests == []
+
+
+def test_every_read_carries_the_company_scope():
+    def handler(method, url, headers, body):
+        return Response(200, [{"id": 1}])
+
+    transport = json2(handler)
+    scoped = adapter(transport, company_id=2)
+    scoped.get_chart_of_accounts()
+    scoped.get_transactions()
+    scoped.get_bank_transactions()
+    scoped.get_company_profile()
+    scoped.get_customers()
+
+    chart, moves, lines, profile, partners = [r["json"]["domain"] for r in transport.requests]
+    assert ["company_ids", "in", [2]] in chart
+    assert ["company_id", "=", 2] in moves
+    assert ["company_id", "=", 2] in lines
+    assert profile == [["id", "=", 2]]
+    assert partners[:4] == ["|", ["company_id", "=", False], ["company_id", "=", 2], ["customer_rank", ">", 0]]
+
+
+def test_two_companies_in_one_database_do_not_leak_into_each_other():
+    """The scope decides what is returned, so company 2 never sees company 1's books."""
+
+    def handler(method, url, headers, body):
+        company = body["domain"][0][2] if body.get("domain") else None
+        rows = [{"id": 10, "name": "JE-A", "company_id": [1, "Acme Egypt"]},
+                {"id": 20, "name": "JE-B", "company_id": [2, "Acme Gulf"]}]
+        return Response(200, [row for row in rows if company in (None, row["company_id"][0])])
+
+    egypt = adapter(json2(handler), company_id=1)
+    gulf = adapter(json2(handler), company_id=2)
+
+    assert [r["id"] for r in egypt.get_transactions().payload] == [10]
+    assert [r["id"] for r in gulf.get_transactions().payload] == [20]
+
+
+def test_a_draft_is_written_into_the_scoped_company_and_nowhere_else():
+    seen = {}
+
+    def handler(method, url, headers, body):
+        if url.endswith("/account.move/create"):
+            seen.update(body["vals_list"][0])
+            return Response(200, [42])
+        return Response(200, [{"id": 42, "name": "JE/1", "state": "draft"}])
+
+    result = adapter(json2(handler), company_id=2).create_draft_journal(
+        journal={"line_ids": [[0, 0, {"account_id": 1, "debit": 10}]]}
+    )
+    assert result.execution_status == "succeeded"
+    assert seen["company_id"] == 2
+
+
+def test_a_journal_in_another_company_is_refused():
+    transport = json2(lambda m, u, h, b: Response(200, [{"id": 42, "name": "JE/1", "state": "draft"}]))
+    result = adapter(transport, company_id=1).create_draft_journal(
+        journal={"company_id": 2, "line_ids": [[0, 0, {"account_id": 1, "debit": 10}]]}
+    )
+    assert result.execution_status == "failed"
+    assert "refusing to write into company 2" in result.error
+
+
+def test_a_status_read_of_another_company_s_entry_is_refused():
+    def handler(method, url, headers, body):
+        return Response(200, [{"id": 42, "name": "JE/1", "state": "draft", "company_id": [2, "Gulf"]}])
+
+    result = adapter(json2(handler), company_id=1).get_transaction_status("42")
+    assert result.execution_status == "failed"
+    assert "belongs to company 2" in result.error

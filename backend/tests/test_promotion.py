@@ -69,10 +69,16 @@ def _promote(client, headers, draft_id, request_id):
     )
 
 
-def test_the_mapping_table_ships_empty(client, founder_headers):
+def test_the_mapping_table_holds_no_seeded_rule(client, founder_headers, two_clients):
+    """The seed states no mapping rule, so a client with none recorded lists none.
+
+    The suite shares one database, so this asks about a client this test created
+    rather than about the whole table.
+    """
+    client_id = two_clients["a"]
     listed = client.get("/api/v1/account-code-mappings", headers=founder_headers)
     assert listed.status_code == 200, listed.text
-    assert listed.json() == []
+    assert [rule for rule in listed.json() if rule["client_id"] == client_id] == []
 
 
 def test_promotion_needs_an_approved_request_for_that_draft(
@@ -209,19 +215,39 @@ def test_a_conflicting_classification_is_refused_rather_than_guessed(
     assert after.json()["journal_draft_id"] is None
 
 
-def test_a_mapping_rule_cannot_be_recorded_before_the_migration_is_approved(
-    client, founder_headers
+def test_a_rule_is_recorded_as_a_draft_and_cannot_be_approved_without_a_chart(
+    client, founder_headers, two_clients
 ):
-    refused = client.post(
+    """The approved key is recorded, and it answers nothing until it is approved."""
+    client_id = two_clients["a"]
+    created_entity = client.post(
+        f"/api/v1/clients/{client_id}/entities",
+        headers=founder_headers,
+        json={"legal_name": "Promotion Entity", "country_code": "EG", "functional_currency": "EGP"},
+    )
+    assert created_entity.status_code == 201, created_entity.text
+    entity_id = created_entity.json()["id"]
+
+    created = client.post(
         "/api/v1/account-code-mappings",
         headers=founder_headers,
         json={
-            "source_field": "transaction_type",
-            "source_value": "bank_fee",
-            "side": "debit",
-            "account_code": "6100",
+            "client_id": client_id,
+            "entity_id": entity_id,
+            "transaction_type": "bank_fee",
+            "proposed_account_code": "6100",
+            "debit_account_code": "6100",
+            "credit_account_code": "1010",
         },
+    )
+    assert created.status_code == 201, created.text
+    rule = created.json()
+    assert rule["status"] == "draft"
+    assert rule["currency_code"] is None
+
+    refused = client.post(
+        f"/api/v1/account-code-mappings/{rule['id']}/approve", headers=founder_headers
     )
     assert refused.status_code == 422, refused.text
     assert refused.json()["error"]["code"] == "VALIDATION_FAILED"
-    assert "composite key" in refused.json()["error"]["message"]
+    assert "chart of accounts" in refused.json()["error"]["message"]

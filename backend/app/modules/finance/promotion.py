@@ -3,21 +3,28 @@
 Founder decision 2026-12-09: a prepared transaction becomes a journal draft and
 nothing more. The promotion never posts, and it never guesses an account code.
 
-The approved mapping key is client_id + legal_entity_id + transaction_type +
-proposed_account_code, with the debit and credit accounts named explicitly on
-the same rule. The mapping table does not carry those columns yet: reshaping it
-is a migration the founder has to approve (``docs/mapping-migration-proposal.md``).
-Until it exists, ``resolve`` returns nothing and every promotion goes to the
-human exception queue - a missing rule is a data gap, not a mechanism failure.
+The approved mapping key is client_id + entity_id + transaction_type +
+proposed_account_code + currency_code, with the debit and credit accounts named
+explicitly on the same rule (founder decision 2026-12-09, migration 0031). A rule
+answers only when it is approved and its accounts are still in that client's
+chart; a missing rule is a data gap, not a mechanism failure, so it goes to the
+human exception queue instead of being guessed.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import MappingRequired, RuleViolation, ValidationFailure
-from app.modules.finance.models import JournalDraft, JournalDraftLine, TransactionStaging
+from app.modules.finance.models import (
+    AccountCodeMapping,
+    ClientAccount,
+    JournalDraft,
+    JournalDraftLine,
+    TransactionStaging,
+)
 
 ZERO = __import__("decimal").Decimal("0")
 
@@ -42,15 +49,79 @@ class MappingConflict(Exception):
     """Two approved rules answer the same key with different accounts."""
 
 
+def account_in_chart(db: Session, client_id, entity_id, account_code: str) -> bool:
+    """Is this code in the client's chart, for this entity or for all of them?"""
+    row = db.execute(
+        select(ClientAccount.id)
+        .where(
+            ClientAccount.client_id == client_id,
+            ClientAccount.account_code == account_code,
+            or_(ClientAccount.entity_id.is_(None), ClientAccount.entity_id == entity_id),
+        )
+        .limit(1)
+    ).first()
+    return row is not None
+
+
 def resolve(db: Session, staging: TransactionStaging) -> ResolvedMapping | None:
     """The approved rule for this exact key, or None.
 
-    Deliberately no fallback: a rule keyed on transaction_type alone is not a
-    match, and there is no default account. The table that would answer this is
-    pending the migration in docs/mapping-migration-proposal.md, so today this
-    returns None and the transaction is queued for a human.
+    Resolution order is the founder's, and there is nothing else: a
+    currency-specific rule beats the general one, an unapproved rule answers
+    nothing, and a rule whose account has left the client's chart raises rather
+    than posting to a code that may not exist.
     """
-    return None
+    if staging.client_id is None or staging.entity_id is None:
+        return None
+    if not staging.transaction_type or not staging.proposed_account_code:
+        return None
+
+    rules = list(
+        db.execute(
+            select(AccountCodeMapping).where(
+                AccountCodeMapping.client_id == staging.client_id,
+                AccountCodeMapping.entity_id == staging.entity_id,
+                AccountCodeMapping.transaction_type == staging.transaction_type,
+                AccountCodeMapping.proposed_account_code == staging.proposed_account_code,
+                AccountCodeMapping.status == "approved",
+                or_(
+                    AccountCodeMapping.currency_code.is_(None),
+                    AccountCodeMapping.currency_code == staging.currency,
+                ),
+            )
+        ).scalars()
+    )
+    if not rules:
+        return None
+
+    specific = [rule for rule in rules if rule.currency_code is not None]
+    chosen = specific or rules
+    if len(chosen) > 1:
+        raise MappingConflict(
+            "two approved rules answer this key: " + ", ".join(str(rule.id) for rule in chosen)
+        )
+    rule = chosen[0]
+
+    missing = [
+        code
+        for code in (rule.debit_account_code, rule.credit_account_code)
+        if not account_in_chart(db, rule.client_id, rule.entity_id, code)
+    ]
+    if missing:
+        raise RuleViolation(
+            "the approved rule names accounts that are not in this client's chart of accounts",
+            details={"rule_id": str(rule.id), "missing_accounts": missing},
+        )
+
+    return ResolvedMapping(
+        client_id=str(rule.client_id),
+        legal_entity_id=str(rule.entity_id),
+        transaction_type=rule.transaction_type,
+        proposed_account_code=rule.proposed_account_code,
+        debit_account_code=rule.debit_account_code,
+        credit_account_code=rule.credit_account_code,
+        rule_id=str(rule.id),
+    )
 
 
 def promote(db: Session, staging: TransactionStaging) -> tuple[JournalDraft, ResolvedMapping]:

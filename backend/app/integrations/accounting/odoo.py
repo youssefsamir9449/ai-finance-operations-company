@@ -20,6 +20,9 @@ What Odoo documents, and what this adapter therefore does:
 * There is no third-party bank-feed API. Statement data is read from the models
   the account module owns (``account.bank.statement.line``), which is the
   documented structure, not a feed.
+* One Odoo database can hold several companies. A connection that is not scoped to
+  one would mix two clients' books in a single read, so the scope is resolved at
+  ``connect`` and every read that can span companies carries it.
 """
 from __future__ import annotations
 
@@ -214,39 +217,76 @@ class OdooAdapter:
 
     # -- Part 13.2 operations ----------------------------------------------
     def connect(self, **kwargs: Any) -> AdapterResult:
-        """Establish what the connection is: which database, which API style."""
+        """Establish what the connection is, and which company it may read.
+
+        A database with exactly one company adopts it. A database with several
+        refuses to guess: an unscoped connection would read two companies' books
+        as if they were one client's.
+        """
         try:
             if self._api_style == "jsonrpc":
                 self._authenticate()
+            companies = self._search_read(
+                "res.company", domain=[], fields=["id", "name", "currency_id"], order="id"
+            )
+            if not companies:
+                raise OdooError("the database returned no company record")
+            available = {row["id"]: row.get("name") for row in companies}
+            if self._company_id is None:
+                if len(available) != 1:
+                    raise OdooError(
+                        "this database holds "
+                        f"{len(available)} companies "
+                        f"({', '.join(f'{cid}: {name}' for cid, name in available.items())}); "
+                        "a connection must be scoped to one company before it reads anything"
+                    )
+                self._company_id = next(iter(available))
+            elif self._company_id not in available:
+                raise OdooError(
+                    f"company {self._company_id} is not in this database; "
+                    f"available: {', '.join(str(cid) for cid in available)}"
+                )
             return self._result(
                 {
                     "database": self._database,
                     "api_style": self._api_style,
                     "uid": self._uid,
+                    "company_id": self._company_id,
+                    "company_name": available[self._company_id],
                 }
             )
         except OdooError as exc:
             return self._failure(exc)
 
-    def verify_connection(self) -> AdapterResult:
-        try:
-            companies = self._search_read(
-                "res.company", domain=[], fields=["id", "name", "currency_id"], order="id"
+    def _scoped(self) -> int:
+        """The company this connection may read. Refusing beats reading everything."""
+        if self._company_id is None:
+            raise OdooError(
+                "this connection is not scoped to a company: call connect() so one is "
+                "resolved, or configure company_id for a database that holds several"
             )
-            if not companies:
-                return self._failure(OdooError("the database returned no company record"))
-            return self._result({"companies": companies})
-        except OdooError as exc:
-            return self._failure(exc)
+        return self._company_id
 
-    def get_company_profile(self) -> AdapterResult:
+    def verify_connection(self) -> AdapterResult:
+        """Which companies this credential can see, and which one is in scope."""
         try:
             domain: list[Any] = []
             if self._company_id is not None:
                 domain = [["id", "=", self._company_id]]
             companies = self._search_read(
+                "res.company", domain=domain, fields=["id", "name", "currency_id"], order="id"
+            )
+            if not companies:
+                return self._failure(OdooError("the database returned no company record"))
+            return self._result({"companies": companies, "scoped_to": self._company_id})
+        except OdooError as exc:
+            return self._failure(exc)
+
+    def get_company_profile(self) -> AdapterResult:
+        try:
+            companies = self._search_read(
                 "res.company",
-                domain=domain,
+                domain=[["id", "=", self._scoped()]],
                 fields=["id", "name", "currency_id", "country_id", "vat", "email", "phone"],
                 order="id",
             )
@@ -258,7 +298,7 @@ class OdooAdapter:
         try:
             accounts = self._search_read(
                 "account.account",
-                domain=[["deprecated", "=", False]],
+                domain=[["company_ids", "in", [self._scoped()]], ["deprecated", "=", False]],
                 fields=["id", "code", "name", "account_type", "reconcile"],
                 order="code",
             )
@@ -276,7 +316,12 @@ class OdooAdapter:
         try:
             partners = self._search_read(
                 "res.partner",
-                domain=[[rank_field, ">", 0]],
+                domain=[
+                    "|",
+                    ["company_id", "=", False],
+                    ["company_id", "=", self._scoped()],
+                    [rank_field, ">", 0],
+                ],
                 fields=["id", "name", "vat", "email", "phone", rank_field, "active"],
                 order="id",
             )
@@ -287,7 +332,7 @@ class OdooAdapter:
     def get_transactions(self, **kwargs: Any) -> AdapterResult:
         """Posted and draft moves, filtered by date when a window is given."""
         try:
-            domain: list[Any] = []
+            domain: list[Any] = [["company_id", "=", self._scoped()]]
             if kwargs.get("date_from"):
                 domain.append(["date", ">=", str(kwargs["date_from"])])
             if kwargs.get("date_to"):
@@ -318,7 +363,7 @@ class OdooAdapter:
     def get_bank_transactions(self, **kwargs: Any) -> AdapterResult:
         """Statement lines as Odoo stores them, with their reconciliation state."""
         try:
-            domain: list[Any] = []
+            domain: list[Any] = [["company_id", "=", self._scoped()]]
             if kwargs.get("date_from"):
                 domain.append(["date", ">=", str(kwargs["date_from"])])
             if kwargs.get("date_to"):
@@ -372,6 +417,13 @@ class OdooAdapter:
                         external_record_id=str(existing[0]["id"]),
                     )
 
+            company = self._scoped()
+            if vals.get("company_id") not in (None, company):
+                raise OdooError(
+                    f"refusing to write into company {vals['company_id']}: this connection is "
+                    f"scoped to company {company}"
+                )
+            vals["company_id"] = company
             vals.setdefault("move_type", "entry")
             if idempotency_key:
                 vals["ref"] = str(idempotency_key)
@@ -399,10 +451,21 @@ class OdooAdapter:
             return self._failure(ValueError(f"not an Odoo record id: {external_record_id!r}"))
         try:
             rows = self._read(
-                "account.move", [move_id], ["id", "name", "state", "amount_total"]
+                "account.move",
+                [move_id],
+                ["id", "name", "state", "amount_total", "company_id"],
             )
             if not rows:
                 return self._failure(OdooError(f"no journal entry with id {move_id}"))
+            row_company = rows[0].get("company_id")
+            row_company_id = row_company[0] if isinstance(row_company, (list, tuple)) else row_company
+            if row_company_id is not None and row_company_id != self._scoped():
+                return self._failure(
+                    OdooError(
+                        f"journal entry {move_id} belongs to company {row_company_id}, not to "
+                        f"the company this connection is scoped to ({self._scoped()})"
+                    )
+                )
             return self._result(rows[0], external_record_id=str(move_id))
         except OdooError as exc:
             return self._failure(exc)

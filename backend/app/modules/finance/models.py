@@ -149,24 +149,51 @@ class ReportingRun(Base, UUIDPrimaryKeyMixin):
     released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class AccountCodeMapping(Base, UUIDPrimaryKeyMixin):
-    """Which account a prepared transaction lands on, as data (migration 0024).
+class ClientAccount(Base, UUIDPrimaryKeyMixin):
+    """One account in a client's chart of accounts (migration 0031).
 
-    One row is one side of the entry: a debit rule and a credit rule for the
-    same key make a balanced journal draft. ``client_id`` NULL means every
-    client; ``currency`` NULL means every currency. The table is created empty
-    because no reference document states a chart of accounts.
+    A mapping rule names account codes, and the founder's approval rule says a
+    rule is not usable until those codes exist in that client's chart. This is
+    the chart: ``entity_id`` NULL means the account belongs to every legal entity
+    of the client. Nothing is seeded, because no reference document states a
+    chart of accounts for any client.
+    """
+
+    __tablename__ = "client_accounts"
+    __table_args__ = {"schema": "finance"}
+
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    entity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    account_code: Mapped[str] = mapped_column(String(50), nullable=False)
+    account_name: Mapped[str | None] = mapped_column(String(200))
+    source_reference: Mapped[str | None] = mapped_column(String(200))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AccountCodeMapping(Base, UUIDPrimaryKeyMixin):
+    """One approved rule: this key becomes this debit and this credit (migration 0031).
+
+    The key is the founder's: client, legal entity, transaction type, proposed
+    account code and an optional currency. A NULL ``currency_code`` is a rule for
+    every currency, and a currency-specific rule beats it. ``status`` gates use:
+    only an approved rule with recorded approval resolves a transaction.
     """
 
     __tablename__ = "account_code_mappings"
     __table_args__ = {"schema": "finance"}
 
-    client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
-    currency: Mapped[str | None] = mapped_column(CHAR(3))
-    source_field: Mapped[str] = mapped_column(String(50))
-    source_value: Mapped[str] = mapped_column(String(150))
-    side: Mapped[str] = mapped_column(String(10))
-    account_code: Mapped[str] = mapped_column(String(100))
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    transaction_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    proposed_account_code: Mapped[str] = mapped_column(String(50), nullable=False)
+    currency_code: Mapped[str | None] = mapped_column(CHAR(3))
+    debit_account_code: Mapped[str] = mapped_column(String(50), nullable=False)
+    credit_account_code: Mapped[str] = mapped_column(String(50), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
     source_reference: Mapped[str | None] = mapped_column(String(200))
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+

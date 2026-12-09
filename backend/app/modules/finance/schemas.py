@@ -175,28 +175,59 @@ class JournalLineEvidenceOut(BaseModel):
     document: EvidenceDocumentOut | None
 
 
-class AccountCodeMappingIn(BaseModel):
-    """One side of an entry for one key. Nothing is seeded: this is client data."""
+class ClientAccountIn(BaseModel):
+    """One account in a client's chart of accounts. Nothing is seeded."""
 
-    source_field: str = Field(min_length=1, max_length=50)
-    source_value: str = Field(min_length=1, max_length=150)
-    side: str = Field(pattern="^(debit|credit)$")
-    account_code: str = Field(min_length=1, max_length=100)
-    client_id: uuid.UUID | None = None
-    currency: str | None = Field(default=None, min_length=3, max_length=3)
+    client_id: uuid.UUID
+    entity_id: uuid.UUID | None = None
+    account_code: str = Field(min_length=1, max_length=50)
+    account_name: str | None = Field(default=None, max_length=200)
+    source_reference: str | None = Field(default=None, max_length=200)
+
+
+class ClientAccountOut(BaseModel):
+    id: uuid.UUID
+    client_id: uuid.UUID
+    entity_id: uuid.UUID | None
+    account_code: str
+    account_name: str | None
+    source_reference: str | None
+    created_at: datetime | None
+
+    model_config = {"from_attributes": True}
+
+
+class AccountCodeMappingIn(BaseModel):
+    """One rule: this key becomes this debit and this credit.
+
+    The key is the founder's: client, entity, transaction type, proposed account
+    code and an optional currency. A rule is recorded as a draft and answers no
+    transaction until it is approved.
+    """
+
+    client_id: uuid.UUID
+    entity_id: uuid.UUID
+    transaction_type: str = Field(min_length=1, max_length=50)
+    proposed_account_code: str = Field(min_length=1, max_length=50)
+    currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    debit_account_code: str = Field(min_length=1, max_length=50)
+    credit_account_code: str = Field(min_length=1, max_length=50)
     source_reference: str | None = Field(default=None, max_length=200)
 
 
 class AccountCodeMappingOut(BaseModel):
     id: uuid.UUID
-    client_id: uuid.UUID | None
-    currency: str | None
-    source_field: str
-    source_value: str
-    side: str
-    account_code: str
+    client_id: uuid.UUID
+    entity_id: uuid.UUID
+    transaction_type: str
+    proposed_account_code: str
+    currency_code: str | None
+    debit_account_code: str
+    credit_account_code: str
+    status: str
     source_reference: str | None
     created_at: datetime | None
+    approved_at: datetime | None
 
     model_config = {"from_attributes": True}
 
