@@ -148,6 +148,7 @@ class TransactionDraftOut(BaseModel):
     currency: str | None
     proposed_account_code: str | None
     transaction_status: str | None
+    journal_draft_id: uuid.UUID | None
     external_system_id: str | None
     created_at: datetime | None
 
@@ -205,12 +206,20 @@ class PromotionRequest(BaseModel):
 
 
 class MappingAppliedOut(BaseModel):
-    source_field: str
-    source_value: str
-    client_specific: bool
-    currency_specific: bool
+    """The approved rule that was applied, by its composite key.
+
+    Founder decision 2026-12-09: the key is client_id + legal_entity_id +
+    transaction_type + proposed_account_code, and the two account codes are
+    named on the rule itself. There is no per-side row and no inferred direction.
+    """
+
+    client_id: str
+    legal_entity_id: str | None
+    transaction_type: str
+    proposed_account_code: str
     debit_account_code: str
     credit_account_code: str
+    rule_id: uuid.UUID | None = None
 
 
 class PromotionOut(BaseModel):

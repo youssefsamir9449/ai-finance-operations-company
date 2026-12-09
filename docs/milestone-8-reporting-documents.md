@@ -28,14 +28,19 @@ Two separate fields, never one enum. The column names come from the build pack
 and are kept so the schema does not diverge from it; the semantics are the
 founder's:
 
-| Field in this doc | Column in the database | Values |
+| API field | Column in the database | Values |
 |---|---|---|
-| review state | `finance.reporting_runs.validation_status` | `draft`, `pending_review`, `validated`, `rejected` |
-| delivery state | `release_status` | `draft`, `released` |
+| `review_status` | `finance.reporting_runs.validation_status` | `draft`, `pending_review`, `validated`, `rejected` |
+| `delivery_status` | `release_status` | `draft`, `released` |
 
-They are the same two fields the pack defines; only the names differ. If the
-founder wants the column names to match, that is a rename migration, not a
-behaviour change.
+They are the same two fields the pack defines; only the names differ, and the
+Founder's decision of 9 December 2026 is to keep the pack's column names with no
+rename migration. The API exposes `review_status` and `delivery_status` and
+never the column names: the translation lives in one model (`ReportingRunOut`),
+it is written out in `docs/api-contracts.md` and per column in
+`docs/data-dictionary.md`, and two tests fail if a raw column name reaches a
+response body or the published schema. `docs.document_extractions.validation_status`
+is a different column of a different table and keeps its pack name.
 
 Lifecycle, as he stated it:
 

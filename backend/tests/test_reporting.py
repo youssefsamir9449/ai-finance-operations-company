@@ -111,8 +111,8 @@ def test_a_new_report_is_a_draft_in_both_fields(client, founder_headers, two_cli
     client_id = two_clients["a"]
     run = _run(client, founder_headers, client_id)
 
-    assert run["validation_status"] == "draft"
-    assert run["release_status"] == "draft"
+    assert run["review_status"] == "draft"
+    assert run["publication_status"] == "draft"
     assert run["released_at"] is None
     assert run["report_type"] == "management_accounts"
     assert run["reporting_period"] == "2026-11-30"
@@ -132,8 +132,8 @@ def test_a_report_goes_draft_then_review_then_validated(client, founder_headers,
         f"/api/v1/reporting-runs/{run['id']}/submit-review", headers=founder_headers
     )
     assert submitted.status_code == 200, submitted.text
-    assert submitted.json()["validation_status"] == "pending_review"
-    assert submitted.json()["release_status"] == "draft"
+    assert submitted.json()["review_status"] == "pending_review"
+    assert submitted.json()["publication_status"] == "draft"
 
     validated = client.post(
         f"/api/v1/reporting-runs/{run['id']}/validate",
@@ -141,8 +141,8 @@ def test_a_report_goes_draft_then_review_then_validated(client, founder_headers,
         json={"status": "validated", "reason": "tie-out reviewed"},
     )
     assert validated.status_code == 200, validated.text
-    assert validated.json()["validation_status"] == "validated"
-    assert validated.json()["release_status"] == "draft"
+    assert validated.json()["review_status"] == "validated"
+    assert validated.json()["publication_status"] == "draft"
 
 
 def test_a_report_that_was_never_sent_for_review_cannot_be_validated(
@@ -198,7 +198,7 @@ def test_a_rejected_report_stays_unreleasable_until_it_is_re_reviewed(
         json={"approval_request_id": request_id},
     )
     assert released.status_code == 200, released.text
-    assert released.json()["release_status"] == "released"
+    assert released.json()["publication_status"] == "released"
 
 
 def test_release_is_refused_before_the_report_is_validated(
@@ -224,7 +224,7 @@ def test_release_is_refused_before_the_report_is_validated(
     assert "not final approval" in message
 
     detail = client.get(f"/api/v1/reporting-runs/{run['id']}", headers=founder_headers).json()
-    assert detail["release_status"] == "draft"
+    assert detail["publication_status"] == "draft"
 
     _submit(client, founder_headers, run["id"])
     _validate(client, founder_headers, run["id"])
@@ -235,9 +235,9 @@ def test_release_is_refused_before_the_report_is_validated(
         json={"approval_request_id": request_id},
     )
     assert released.status_code == 200, released.text
-    assert released.json()["release_status"] == "released"
+    assert released.json()["publication_status"] == "released"
     assert released.json()["released_at"] is not None
-    assert released.json()["validation_status"] == "validated"
+    assert released.json()["review_status"] == "validated"
 
 
 def test_release_is_refused_without_an_approved_request(
@@ -282,7 +282,7 @@ def test_release_is_refused_without_an_approved_request(
     assert missing.status_code == 404, missing.text
 
     detail = client.get(f"/api/v1/reporting-runs/{run['id']}", headers=founder_headers).json()
-    assert detail["release_status"] == "draft"
+    assert detail["publication_status"] == "draft"
 
 
 def test_a_client_approval_decided_by_the_client_authorizes_the_release(
@@ -309,7 +309,7 @@ def test_a_client_approval_decided_by_the_client_authorizes_the_release(
         json={"approval_request_id": request_id},
     )
     assert released.status_code == 200, released.text
-    assert released.json()["release_status"] == "released"
+    assert released.json()["publication_status"] == "released"
 
 
 def test_an_approval_for_another_report_cannot_release_this_one(
@@ -405,7 +405,7 @@ def test_a_released_report_cannot_be_sent_back_or_released_twice(
     assert "already been released" in twice.json()["error"]["message"]
 
 
-def test_validation_status_must_be_one_of_the_two_review_outcomes(client, founder_headers, two_clients):
+def test_review_status_must_be_one_of_the_two_review_outcomes(client, founder_headers, two_clients):
     run = _run(client, founder_headers, two_clients["a"])
     bad = client.post(
         f"/api/v1/reporting-runs/{run['id']}/validate",
@@ -590,3 +590,112 @@ def test_a_posting_confirmation_for_another_tenants_draft_is_not_visible(
         f"/api/v1/journal-drafts/{uuid.uuid4()}/posting-confirmation", headers=founder_headers
     )
     assert missing.status_code == 404, missing.text
+
+
+# ---------------------------------------------------------------------------
+# The two column names never reach the API
+# ---------------------------------------------------------------------------
+
+COLUMN_NAMES = ("validation_status", "release_status")
+
+
+def _keys(node, found: set[str]) -> set[str]:
+    """Every dictionary key anywhere in a response body."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            found.add(key)
+            _keys(value, found)
+    elif isinstance(node, list):
+        for item in node:
+            _keys(item, found)
+    return found
+
+
+def test_no_reporting_response_exposes_the_database_column_names(
+    client, founder_headers, second_founder_headers, two_clients
+):
+    """The API speaks review_status and publication_status only.
+
+    The database keeps the build pack's names; the translation happens in one
+    model. This test walks the real bodies of every reporting endpoint and fails
+    if either column name appears anywhere in them.
+    """
+    client_id = two_clients["a"]
+    bodies = []
+
+    created = client.post(
+        f"/api/v1/clients/{client_id}/reporting-runs",
+        headers=founder_headers,
+        json={"report_type": "management_accounts", "reporting_currency": "USD"},
+    )
+    assert created.status_code == 201, created.text
+    bodies.append(created.json())
+    run_id = created.json()["id"]
+
+    bodies.append(
+        client.get(f"/api/v1/clients/{client_id}/reporting-runs", headers=founder_headers).json()
+    )
+    bodies.append(client.get(f"/api/v1/reporting-runs/{run_id}", headers=founder_headers).json())
+    bodies.append(
+        client.post(f"/api/v1/reporting-runs/{run_id}/submit-review", headers=founder_headers).json()
+    )
+    bodies.append(
+        client.post(
+            f"/api/v1/reporting-runs/{run_id}/validate",
+            headers=founder_headers,
+            json={"status": "validated"},
+        ).json()
+    )
+    request_id = _approved(
+        client, founder_headers, second_founder_headers,
+        target_type="reporting_run", target_id=run_id,
+    )
+    bodies.append(
+        client.post(
+            f"/api/v1/reporting-runs/{run_id}/release",
+            headers=founder_headers,
+            json={"approval_request_id": request_id},
+        ).json()
+    )
+    # A refusal body carries the same vocabulary as a success body.
+    bodies.append(
+        client.post(
+            f"/api/v1/reporting-runs/{run_id}/validate",
+            headers=founder_headers,
+            json={"status": "rejected"},
+        ).json()
+    )
+
+    for index, body in enumerate(bodies):
+        keys = _keys(body, set())
+        assert not (keys & set(COLUMN_NAMES)), f"a raw column name leaked: {keys & set(COLUMN_NAMES)}"
+        if index < len(bodies) - 1:
+            # Every successful body carries the two API fields.
+            assert "review_status" in keys and "publication_status" in keys
+
+
+def test_the_published_contract_uses_the_api_names_only(client):
+    """The OpenAPI schema is the contract: it must not carry the column names."""
+    schema = client.get("/openapi.json").json()
+    component = schema["components"]["schemas"]["ReportingRunOut"]
+    properties = set(component["properties"])
+    assert properties & set(COLUMN_NAMES) == set()
+    assert {"review_status", "publication_status"} <= properties
+
+    # docs.document_extractions.validation_status is a different column of a
+    # different table and is not part of the reporting pair, so the extraction
+    # schemas keep the pack's name for it.
+    for name, definition in schema["components"]["schemas"].items():
+        if name.startswith("Extraction"):
+            continue
+        for field in definition.get("properties", {}):
+            if field in COLUMN_NAMES:
+                raise AssertionError(f"{name} exposes {field}")
+
+    for path, methods in schema["paths"].items():
+        for method, operation in methods.items():
+            if not isinstance(operation, dict):
+                continue
+            text = str(operation.get("responses", ""))
+            for column in COLUMN_NAMES:
+                assert column not in text or "Extraction" in text, (path, method, column)

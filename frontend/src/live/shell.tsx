@@ -15,12 +15,27 @@ import {
   SecurityView,
   TasksView,
 } from './views';
+import { DocumentsView, LedgerView, ReportsView } from './views-finance';
 
-type Tab = 'overview' | 'approvals' | 'tasks' | 'agents' | 'exceptions' | 'budgets' | 'security' | 'blueprint';
+type Tab =
+  | 'overview'
+  | 'approvals'
+  | 'reports'
+  | 'documents'
+  | 'ledger'
+  | 'tasks'
+  | 'agents'
+  | 'exceptions'
+  | 'budgets'
+  | 'security'
+  | 'blueprint';
 
 const TABS: { id: Tab; label: string; hint: string }[] = [
   { id: 'overview', label: 'نظرة الشركة', hint: 'F-01' },
   { id: 'approvals', label: 'الموافقات', hint: 'F-07' },
+  { id: 'reports', label: 'التقارير', hint: '21 F' },
+  { id: 'documents', label: 'المستندات', hint: '6.10' },
+  { id: 'ledger', label: 'المعاملات والقيود', hint: '12' },
   { id: 'tasks', label: 'المهام', hint: 'F-05' },
   { id: 'agents', label: 'الوكلاء', hint: 'F-09' },
   { id: 'exceptions', label: 'الاستثناءات', hint: 'F-08' },
@@ -88,6 +103,9 @@ export function Shell() {
       <main className="lv-main">
         {tab === 'overview' && <OverviewView />}
         {tab === 'approvals' && <ApprovalsView />}
+        {tab === 'reports' && <ReportsView />}
+        {tab === 'documents' && <DocumentsView />}
+        {tab === 'ledger' && <LedgerView />}
         {tab === 'tasks' && <TasksView />}
         {tab === 'agents' && <AgentsView />}
         {tab === 'exceptions' && <ExceptionsView />}

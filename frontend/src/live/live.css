@@ -632,3 +632,99 @@
     padding: 12px 14px;
   }
 }
+
+/* --- reporting, documents and ledger screens (milestone 8) --- */
+
+.lv-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--lv-muted, #9aa4b2);
+}
+
+.lv-picker select {
+  min-width: 260px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+}
+
+.lv-notice {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.7;
+  border: 1px solid rgba(120, 170, 255, 0.4);
+  background: rgba(120, 170, 255, 0.08);
+}
+
+.lv-notice-warn {
+  border-color: rgba(255, 196, 120, 0.45);
+  background: rgba(255, 196, 120, 0.08);
+}
+
+.lv-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+}
+
+.lv-upload .lv-field {
+  margin: 0;
+}
+
+.lv-table tbody tr.is-picked {
+  background: rgba(120, 170, 255, 0.1);
+}
+
+.lv-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.lv-facts div {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.lv-facts dt {
+  font-size: 11px;
+  color: var(--lv-muted, #9aa4b2);
+  margin-bottom: 4px;
+}
+
+.lv-facts dd {
+  margin: 0;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.lv-subhead {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lv-list-journal > li {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lv-evidence {
+  flex-basis: 100%;
+  margin-top: 8px;
+}

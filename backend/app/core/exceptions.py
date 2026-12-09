@@ -65,3 +65,15 @@ class Unavailable(DomainError):
 
     status_code = 503
     code = "unavailable"
+
+
+class MappingRequired(DomainError):
+    """No approved mapping rule covers the transaction; it goes to a human.
+
+    TIS-001 Part 21 F / Founder decision 2026-12-09: a transaction is never
+    dropped and never guessed onto a suspense account. It is recorded, marked
+    ``mapping_required`` and queued as an exception.
+    """
+
+    status_code = 409
+    code = "MAPPING_REQUIRED"

@@ -20,7 +20,7 @@ from app.core.deps import effective_tenant_filter, ensure_tenant_access, require
 from app.core.exceptions import Conflict, NotFound, RuleViolation, Unauthorized, ValidationFailure
 from app.modules.audit import service as audit
 from app.modules.clients.models import Client
-from app.modules.documents import uploads
+from app.modules.documents import scanning, uploads
 from app.modules.documents.models import Document, DocumentExtraction, DocumentVersion
 from app.modules.documents.schemas import (
     AccessTicket,
@@ -313,7 +313,8 @@ async def upload_content(
     document.storage_key = key
     document.checksum_sha256 = stored_digest
     document.file_size = len(body)
-    document.processing_status = "uploaded"
+    # Bytes landed but are not trusted yet: scan before anything reads them.
+    document.processing_status = scanning.PENDING
 
     current = db.execute(
         select(func.max(DocumentVersion.version_number)).where(
@@ -400,6 +401,41 @@ def download_content(
     )
 
 
+@router.post("/documents/{document_id}/scan", response_model=DocumentOut)
+def scan_document(
+    document_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("document:controlled_write")),
+) -> Document:
+    """Run the malware scan on a stored file: pending_scan -> clean | quarantined.
+
+    Fail-closed: with no scanner provisioned the file stays pending_scan and the
+    call returns 503. A quarantined file is kept, never deleted, and is refused
+    everywhere content is processed.
+    """
+    document = _document(db, document_id, principal)
+    if document.storage_key is None:
+        raise RuleViolation("there is no stored content to scan; upload the file first")
+    if document.processing_status == scanning.QUARANTINED:
+        raise Conflict("the file is quarantined; a new clean upload is required")
+
+    content = uploads.read_content(document.client_id, document_id)
+    result = scanning.run_scan(content)
+    document.processing_status = result.verdict
+    db.flush()
+    audit.record(
+        db,
+        event_type="document.scanned",
+        entity_type="document",
+        entity_id=document_id,
+        tenant_id=document.client_id,
+        actor_user_id=principal.user_id,
+        summary=f"scan verdict {result.verdict}",
+        payload={"engine": result.engine, "signature": result.signature},
+    )
+    return document
+
+
 @router.post("/documents/{document_id}/extract", response_model=ExtractionOut, status_code=201)
 def request_extraction(
     document_id: uuid.UUID,
@@ -424,6 +460,13 @@ def request_extraction(
     ).scalars().first()
     if pending is not None:
         raise Conflict("an extraction is already pending for this document")
+    if document.processing_status != scanning.CLEAN:
+        raise RuleViolation(
+            "only a scanned-clean file can be processed; this one is "
+            f"{document.processing_status}",
+            details={"processing_status": document.processing_status,
+                     "required": scanning.CLEAN},
+        )
 
     extraction = DocumentExtraction(
         client_id=document.client_id,

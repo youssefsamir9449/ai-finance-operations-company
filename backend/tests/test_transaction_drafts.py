@@ -76,7 +76,7 @@ def test_a_transaction_draft_is_created_and_stays_a_draft(client, founder_header
     assert draft["amount"] == "1250.7500"
     assert draft["currency"] == "EGP"
     assert draft["transaction_date"] == "2026-11-30"
-    assert draft["transaction_status"] is None
+    assert draft["transaction_status"] == "staged"
     assert draft["document_id"] is None
 
     listed = client.get(

@@ -179,3 +179,146 @@ export interface SecurityControl {
   reason: string | null;
   engaged_at: string | null;
 }
+
+/* --- reporting, documents, prepared transactions (TIS-001 6.10, 21 F) --- */
+
+export interface ClientRow {
+  id: string;
+  client_code: string;
+  legal_name: string;
+  organization_name: string | null;
+  status: string;
+  data_classification: string | null;
+  reporting_currency: string | null;
+}
+
+export interface ReportingRunRow {
+  id: string;
+  client_id: string | null;
+  report_type: string | null;
+  reporting_period: string | null;
+  reporting_currency: string | null;
+  /** API names; the database columns are validation_status / release_status. */
+  review_status: string | null;
+  publication_status: string | null;
+  document_id: string | null;
+  created_at: string | null;
+  released_at: string | null;
+}
+
+export interface DocumentRow {
+  id: string;
+  client_id: string | null;
+  document_code: string | null;
+  document_type: string | null;
+  file_name: string | null;
+  mime_type: string | null;
+  file_size: number | null;
+  storage_key: string | null;
+  checksum_sha256: string | null;
+  classification: string | null;
+  processing_status: string | null;
+  received_at: string | null;
+}
+
+export interface DocumentVersionRow {
+  id: string;
+  document_id: string | null;
+  version_number: number | null;
+  storage_key: string | null;
+  checksum_sha256: string | null;
+  created_at: string | null;
+}
+
+export interface ExtractionRow {
+  id: string;
+  document_id: string | null;
+  extraction_model: string | null;
+  validation_status: string | null;
+  created_at: string | null;
+}
+
+export interface AccessTicket {
+  url: string;
+  method: string;
+  purpose: string;
+  expires_at: string;
+}
+
+export interface UploadInitResult {
+  document: DocumentRow;
+  upload: AccessTicket;
+}
+
+export interface TransactionDraftRow {
+  id: string;
+  client_id: string | null;
+  transaction_type: string | null;
+  transaction_date: string | null;
+  reference_number: string | null;
+  description: string | null;
+  amount: string | null;
+  currency: string | null;
+  proposed_account_code: string | null;
+  transaction_status: string | null;
+  document_id: string | null;
+  journal_draft_id: string | null;
+  created_at: string | null;
+}
+
+export interface JournalDraftRow {
+  id: string;
+  client_id: string | null;
+  journal_reference: string | null;
+  journal_date: string | null;
+  currency: string | null;
+  total_debits: string | null;
+  total_credits: string | null;
+  journal_status: string | null;
+  created_at: string | null;
+}
+
+export interface JournalEvidenceRow {
+  line_id: string;
+  line_number: number | null;
+  account_code: string | null;
+  document: {
+    id: string;
+    file_name: string | null;
+    document_type: string | null;
+    processing_status: string | null;
+  } | null;
+}
+
+export interface AccountCodeMappingRow {
+  id: string;
+  client_id: string | null;
+  currency: string | null;
+  source_field: string;
+  source_value: string;
+  side: string;
+  account_code: string;
+  source_reference: string | null;
+  created_at: string | null;
+}
+
+export interface PromotionResult {
+  transaction_draft_id: string;
+  journal_draft_id: string;
+  journal_reference: string | null;
+  mapping: {
+    source_field: string;
+    source_value: string;
+    client_specific: boolean;
+    currency_specific: boolean;
+    debit_account_code: string;
+    credit_account_code: string;
+  };
+  lines: {
+    id: string;
+    line_number: number | null;
+    account_code: string | null;
+    debit_amount: string | null;
+    credit_amount: string | null;
+  }[];
+}

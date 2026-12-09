@@ -8,8 +8,20 @@
  * from one place, so no screen can fetch without it.
  */
 import type {
+  AccessTicket,
+  AccountCodeMappingRow,
   AgentPerformance,
   BudgetRow,
+  ClientRow,
+  DocumentRow,
+  DocumentVersionRow,
+  ExtractionRow,
+  JournalDraftRow,
+  JournalEvidenceRow,
+  PromotionResult,
+  ReportingRunRow,
+  TransactionDraftRow,
+  UploadInitResult,
   AgentRow,
   ApprovalQueue,
   ApprovalRequest,
@@ -179,6 +191,29 @@ export function logout(): void {
 /* Screens                                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Send a file to the short-lived ticket the API minted (TIS-001 Part 6.10).
+ * The ticket URL is same-origin and already carries its own authorization, so
+ * this path deliberately does not go through `request`: no bearer token, no
+ * envelope, raw bytes.
+ */
+export async function uploadToTicket(url: string, file: File): Promise<void> {
+  const response = await fetch(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: file,
+  });
+  if (response.ok) return;
+  let message = `الرفع فشل (${response.status})`;
+  try {
+    const body = (await response.json()) as Envelope<unknown>;
+    message = body?.error?.message ?? message;
+  } catch {
+    /* keep the status message */
+  }
+  throw new ApiError(response.status, 'UPLOAD_FAILED', message);
+}
+
 export const api = {
   companyOverview: (signal?: AbortSignal) =>
     request<CompanyOverview>('/dashboard/company', { signal }),
@@ -209,6 +244,58 @@ export const api = {
     }),
 
   budgets: (signal?: AbortSignal) => request<BudgetRow[]>('/budgets', { signal }),
+
+  clients: (signal?: AbortSignal) => request<ClientRow[]>('/clients', { signal }),
+
+  reportingRuns: (clientId: string, signal?: AbortSignal) =>
+    request<ReportingRunRow[]>(`/clients/${clientId}/reporting-runs`, { signal }),
+  submitReport: (runId: string) =>
+    request<ReportingRunRow>(`/reporting-runs/${runId}/submit-review`, { method: 'POST', body: {} }),
+  validateReport: (runId: string, status: 'validated' | 'rejected') =>
+    request<ReportingRunRow>(`/reporting-runs/${runId}/validate`, { method: 'POST', body: { status } }),
+  releaseReport: (runId: string, approvalRequestId: string) =>
+    request<ReportingRunRow>(`/reporting-runs/${runId}/release`, {
+      method: 'POST',
+      body: { approval_request_id: approvalRequestId },
+    }),
+  approvedApprovals: (signal?: AbortSignal) =>
+    request<ApprovalRequest[]>('/approvals?status=approved', { signal }),
+
+  documents: (clientId: string, signal?: AbortSignal) =>
+    request<DocumentRow[]>(`/clients/${clientId}/documents`, { signal }),
+  documentVersions: (documentId: string, signal?: AbortSignal) =>
+    request<DocumentVersionRow[]>(`/documents/${documentId}/versions`, { signal }),
+  documentExtractions: (documentId: string, signal?: AbortSignal) =>
+    request<ExtractionRow[]>(`/documents/${documentId}/extractions`, { signal }),
+  initiateUpload: (body: {
+    client_id: string;
+    file_name: string;
+    mime_type: string;
+    file_size: number;
+  }) => request<UploadInitResult>('/documents/upload', { method: 'POST', body }),
+  requestExtraction: (documentId: string) =>
+    request<ExtractionRow>(`/documents/${documentId}/extract`, { method: 'POST', body: {} }),
+  validateExtraction: (documentId: string, decision: 'validated' | 'rejected') =>
+    request<{ document_id: string; processing_status: string | null }>(
+      `/documents/${documentId}/validate`,
+      { method: 'POST', body: { decision } },
+    ),
+  downloadUrl: (documentId: string) =>
+    request<AccessTicket>(`/documents/${documentId}/download-url`, { method: 'POST', body: {} }),
+
+  transactionDrafts: (clientId: string, signal?: AbortSignal) =>
+    request<TransactionDraftRow[]>(`/clients/${clientId}/transaction-drafts`, { signal }),
+  promoteTransaction: (draftId: string, approvalRequestId: string) =>
+    request<PromotionResult>(`/transaction-drafts/${draftId}/promote`, {
+      method: 'POST',
+      body: { approval_request_id: approvalRequestId },
+    }),
+  journalDrafts: (clientId: string, signal?: AbortSignal) =>
+    request<JournalDraftRow[]>(`/clients/${clientId}/journal-drafts`, { signal }),
+  journalEvidence: (draftId: string, signal?: AbortSignal) =>
+    request<JournalEvidenceRow[]>(`/journal-drafts/${draftId}/evidence`, { signal }),
+  accountCodeMappings: (signal?: AbortSignal) =>
+    request<AccountCodeMappingRow[]>('/account-code-mappings', { signal }),
 
   controls: (signal?: AbortSignal) => request<SecurityControl[]>('/security/controls', { signal }),
   engageControl: (code: string) =>

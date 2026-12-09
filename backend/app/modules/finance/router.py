@@ -15,10 +15,11 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.deps import ensure_tenant_access, require
 from app.core.approvals import approved_request
-from app.core.exceptions import Conflict, NotFound, RuleViolation, ValidationFailure
+from app.core.exceptions import Conflict, MappingRequired, NotFound, RuleViolation, ValidationFailure
 from app.modules.audit import service as audit
 from app.modules.clients.models import Client
 from app.modules.documents.models import Document
+from app.modules.exceptions.models import ExceptionRecord
 from app.modules.finance import promotion, service
 from app.modules.finance.models import (
     AccountCodeMapping,
@@ -466,52 +467,51 @@ def create_account_code_mapping(
     supply. Nothing is seeded, and a rule that duplicates another at the same
     specificity is refused rather than silently shadowing it.
     """
-    if payload.source_field not in promotion.SOURCE_FIELDS:
-        raise ValidationFailure(
-            "a mapping is keyed on a field of the prepared transaction",
-            details={"allowed": list(promotion.SOURCE_FIELDS)},
-        )
-    if payload.client_id is not None:
-        ensure_tenant_access(principal, payload.client_id)
-
-    from sqlalchemy.exc import IntegrityError
-
-    mapping = AccountCodeMapping(
-        client_id=payload.client_id,
-        currency=payload.currency,
-        source_field=payload.source_field,
-        source_value=payload.source_value,
-        side=payload.side,
-        account_code=payload.account_code,
-        source_reference=payload.source_reference,
-        created_by=principal.user_id,
-        created_at=datetime.now(timezone.utc),
+    raise ValidationFailure(
+        "the mapping table does not yet carry the approved composite key; rules cannot be recorded "
+        "until the migration in docs/mapping-migration-proposal.md is approved",
+        details={"required_key": ["client_id", "legal_entity_id", "transaction_type",
+                                  "proposed_account_code"],
+                 "required_accounts": ["debit_account_code", "credit_account_code"]},
     )
-    db.add(mapping)
-    try:
-        db.flush()
-    except IntegrityError:
-        db.rollback()
-        raise Conflict(
-            "a mapping already exists for this key at this specificity",
-            details={
-                "source_field": payload.source_field,
-                "source_value": payload.source_value,
-                "side": payload.side,
-                "client_id": str(payload.client_id) if payload.client_id else None,
-                "currency": payload.currency,
-            },
-        ) from None
-    audit.record(
-        db,
-        event_type="account_code_mapping.created",
-        entity_type="account_code_mapping",
-        entity_id=mapping.id,
-        tenant_id=mapping.client_id,
-        actor_user_id=principal.user_id,
-        summary=f"{payload.source_field}={payload.source_value} {payload.side} -> {payload.account_code}",
+
+
+@router.get("/account-code-mappings", response_model=list[AccountCodeMappingOut])
+def list_account_code_mappings(
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:read")),
+) -> list[AccountCodeMapping]:
+    """The rules in force. Empty until someone supplies a chart of accounts."""
+    return list(
+        db.execute(
+            select(AccountCodeMapping).order_by(
+                AccountCodeMapping.source_field,
+                AccountCodeMapping.source_value,
+                AccountCodeMapping.side,
+            )
+        ).scalars()
     )
-    return mapping
+
+
+@router.post("/account-code-mappings", response_model=AccountCodeMappingOut, status_code=201)
+def create_account_code_mapping(
+    payload: AccountCodeMappingIn,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:controlled_write")),
+) -> AccountCodeMapping:
+    """Record one mapping rule.
+
+    The shape is fixed here and documented; the values are the founder's to
+    supply. Nothing is seeded, and a rule that duplicates another at the same
+    specificity is refused rather than silently shadowing it.
+    """
+    raise ValidationFailure(
+        "the mapping table does not yet carry the approved composite key; rules cannot be recorded "
+        "until the migration in docs/mapping-migration-proposal.md is approved",
+        details={"required_key": ["client_id", "legal_entity_id", "transaction_type",
+                                  "proposed_account_code"],
+                 "required_accounts": ["debit_account_code", "credit_account_code"]},
+    )
 
 
 @router.post("/transaction-drafts/{draft_id}/promote", response_model=PromotionOut)
@@ -541,7 +541,45 @@ def promote_transaction_draft(
         action="a promotion",
     )
 
-    draft, mapping = promotion.promote(db, staging)
+    try:
+        draft, mapping = promotion.promote(db, staging)
+    except MappingRequired as gap:
+        # Record the transaction, mark it, and queue it. Nothing is dropped and
+        # no entry is created.
+        staging.transaction_status = promotion.MAPPING_REQUIRED
+        record = ExceptionRecord(
+            client_id=staging.client_id,
+            category="mapping_required",
+            severity="medium",
+            status="open",
+            description=(
+                "Prepared transaction needs an approved account mapping: "
+                f"transaction_type={staging.transaction_type}, "
+                f"proposed_account_code={staging.proposed_account_code}"
+            ),
+            financial_impact=staging.amount,
+            currency=staging.currency,
+        )
+        db.add(record)
+        db.flush()
+        audit.record(
+            db,
+            event_type="transaction_draft.mapping_required",
+            entity_type="transaction_staging",
+            entity_id=staging.id,
+            tenant_id=staging.client_id,
+            actor_user_id=principal.user_id,
+            summary="no approved mapping; queued as an exception",
+            payload={"exception_id": str(record.id)},
+        )
+        # The refusal is the outcome, so the record of it has to survive the
+        # error: commit the queued transaction and its exception before raising.
+        db.commit()
+        raise MappingRequired(
+            gap.message,
+            details={**gap.details, "exception_id": str(record.id),
+                     "transaction_status": promotion.MAPPING_REQUIRED},
+        ) from None
     audit.record(
         db,
         event_type="transaction_draft.promoted",
@@ -554,10 +592,15 @@ def promote_transaction_draft(
             "journal_draft_id": str(draft.id),
             "approval_request_id": str(payload.approval_request_id),
             "mapping": {
-                "key": f"{mapping.source_field}={mapping.source_value}",
-                "client_specific": mapping.client_specific,
-                "currency_specific": mapping.currency_specific,
+                "client_id": mapping.client_id,
+                "legal_entity_id": mapping.legal_entity_id,
+                "transaction_type": mapping.transaction_type,
+                "proposed_account_code": mapping.proposed_account_code,
+                "debit_account_code": mapping.debit_account_code,
+                "credit_account_code": mapping.credit_account_code,
+                "rule_id": str(mapping.rule_id) if mapping.rule_id else None,
             },
+            "transaction_status": staging.transaction_status,
         },
     )
     lines = list(

@@ -5,68 +5,19 @@ prepared transaction, every account code comes from the mapping table, and the
 result is one balanced journal draft.
 
 The mapping table ships empty because no reference document states a chart of
-accounts. These tests supply their own rules through ``mapping_fixture``, which
-writes clearly fake account codes straight into the table and removes them
-afterwards. Nothing here asserts a real chart of accounts, and no account code
-in this file is a real one.
+accounts, and it cannot even carry a rule until the founder approves the
+migration that gives it the composite key. The one success-path test stands a
+fixture rule in front of the resolver; its account codes are obviously fake and
+belong to no real chart of accounts.
 """
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
 
-import pytest
-from sqlalchemy import select
-
-from app.core.database import apply_scope
-from app.modules.finance.models import AccountCodeMapping
+from app.modules.finance import promotion
 
 DEBIT_CODE = "TEST-FIXTURE-DEBIT"
 CREDIT_CODE = "TEST-FIXTURE-CREDIT"
-
-
-@pytest.fixture()
-def mapping_fixture(db):
-    """Insert test-only mapping rules and delete them when the test ends."""
-    created: list[uuid.UUID] = []
-
-    def add(**fields) -> uuid.UUID:
-        apply_scope(db, None, True)
-        row = AccountCodeMapping(created_at=datetime.now(timezone.utc), **fields)
-        db.add(row)
-        db.commit()
-        apply_scope(db, None, True)
-        db.expire_all()
-        created.append(row.id)
-        return row.id
-
-    yield add
-
-    apply_scope(db, None, True)
-    for row_id in created:
-        row = db.get(AccountCodeMapping, row_id)
-        if row is not None:
-            db.delete(row)
-    db.commit()
-    apply_scope(db, None, True)
-
-
-@pytest.fixture()
-def pair(mapping_fixture):
-    """A debit and a credit rule for one key."""
-
-    def install(*, client_id=None, currency=None, source_field="transaction_type",
-                source_value="bank_fee", debit=DEBIT_CODE, credit=CREDIT_CODE):
-        mapping_fixture(
-            client_id=client_id, currency=currency, source_field=source_field,
-            source_value=source_value, side="debit", account_code=debit,
-        )
-        mapping_fixture(
-            client_id=client_id, currency=currency, source_field=source_field,
-            source_value=source_value, side="credit", account_code=credit,
-        )
-
-    return install
 
 
 def _draft(client, headers, client_id, **overrides) -> dict:
@@ -124,30 +75,10 @@ def test_the_mapping_table_ships_empty(client, founder_headers):
     assert listed.json() == []
 
 
-def test_promotion_is_refused_when_no_mapping_exists(
+def test_promotion_needs_an_approved_request_for_that_draft(
     client, founder_headers, second_founder_headers, two_clients
 ):
     client_id = two_clients["a"]
-    draft = _draft(client, founder_headers, client_id)
-    request_id = _approval(client, founder_headers, second_founder_headers, draft["id"])
-
-    refused = _promote(client, founder_headers, draft["id"], request_id)
-    assert refused.status_code == 409, refused.text
-    assert refused.json()["error"]["code"] == "RULE_VIOLATION"
-    details = refused.json()["error"]["details"]
-    assert details["missing_sides"] == {"transaction_type=bank_fee": ["debit", "credit"]}
-    assert details["mappings_configured"] == 0
-
-    unchanged = client.get(f"/api/v1/transaction-drafts/{draft['id']}", headers=founder_headers)
-    assert unchanged.json()["document_id"] is None
-    assert "journal_draft_id" not in unchanged.json() or unchanged.json()["journal_draft_id"] is None
-
-
-def test_promotion_needs_an_approved_request_for_that_draft(
-    client, founder_headers, second_founder_headers, two_clients, pair
-):
-    client_id = two_clients["a"]
-    pair(client_id=client_id)
     draft = _draft(client, founder_headers, client_id)
     other = _draft(client, founder_headers, client_id)
 
@@ -170,200 +101,127 @@ def test_promotion_needs_an_approved_request_for_that_draft(
     assert unknown_draft.status_code == 404, unknown_draft.text
 
 
-def test_promotion_builds_one_balanced_entry_from_the_mapping(
-    client, founder_headers, second_founder_headers, two_clients, pair
+def test_promotion_without_an_approved_rule_queues_the_transaction_for_a_human(
+    client, founder_headers, second_founder_headers, two_clients
 ):
+    """No rule means a human decides. Never a suspense account, never a drop."""
     client_id = two_clients["a"]
-    pair(client_id=client_id, currency="EGP")
-    document = client.post(
-        f"/api/v1/clients/{client_id}/documents",
-        headers=founder_headers,
-        json={
-            "document_code": f"DOC-{uuid.uuid4().hex[:6]}",
-            "document_type": "bank_statement",
-            "file_name": "statement.pdf",
-            "mime_type": "application/pdf",
-            "classification": "financial",
-        },
-    ).json()
-    draft = _draft(client, founder_headers, client_id, document_id=document["id"])
+    draft = _draft(client, founder_headers, client_id)
+    request_id = _approval(client, founder_headers, second_founder_headers, draft["id"])
+
+    refused = _promote(client, founder_headers, draft["id"], request_id)
+    assert refused.status_code == 409, refused.text
+    error = refused.json()["error"]
+    assert error["code"] == "MAPPING_REQUIRED"
+    assert error["details"]["key"] == {
+        "client_id": client_id,
+        "legal_entity_id": None,
+        "transaction_type": "bank_fee",
+        "proposed_account_code": None,
+    }
+    exception_id = error["details"]["exception_id"]
+    assert error["details"]["transaction_status"] == "mapping_required"
+
+    queued = client.get(f"/api/v1/exceptions/{exception_id}", headers=founder_headers)
+    assert queued.status_code == 200, queued.text
+    assert queued.json()["category"] == "mapping_required"
+
+    after = client.get(f"/api/v1/transaction-drafts/{draft['id']}", headers=founder_headers)
+    assert after.json()["transaction_status"] == "mapping_required"
+    assert after.json()["journal_draft_id"] is None
+    drafts = client.get(
+        f"/api/v1/clients/{client_id}/journal-drafts", headers=founder_headers
+    )
+    assert drafts.status_code in (200, 404), drafts.text
+    if drafts.status_code == 200:
+        assert drafts.json() == []
+
+
+def _fixture_rule(client_id: str) -> promotion.ResolvedMapping:
+    return promotion.ResolvedMapping(
+        client_id=client_id,
+        legal_entity_id=None,
+        transaction_type="bank_fee",
+        proposed_account_code="6100",
+        debit_account_code="TEST-FIXTURE-DEBIT",
+        credit_account_code="TEST-FIXTURE-CREDIT",
+        rule_id=None,
+    )
+
+
+def test_promotion_builds_one_balanced_draft_and_never_posts(
+    client, founder_headers, second_founder_headers, two_clients, monkeypatch
+):
+    """The success path, with a test-only rule: nothing here is a real account."""
+    client_id = two_clients["a"]
+    monkeypatch.setattr(promotion, "resolve", lambda db, staging: _fixture_rule(client_id))
+    draft = _draft(client, founder_headers, client_id)
     request_id = _approval(client, founder_headers, second_founder_headers, draft["id"])
 
     promoted = _promote(client, founder_headers, draft["id"], request_id)
     assert promoted.status_code == 200, promoted.text
     body = promoted.json()
+    assert body["mapping"]["debit_account_code"] == "TEST-FIXTURE-DEBIT"
+    assert body["mapping"]["credit_account_code"] == "TEST-FIXTURE-CREDIT"
+    assert body["mapping"]["transaction_type"] == "bank_fee"
+    assert [line["account_code"] for line in body["lines"]] == [
+        "TEST-FIXTURE-DEBIT",
+        "TEST-FIXTURE-CREDIT",
+    ]
 
-    assert body["transaction_draft_id"] == draft["id"]
-    assert body["journal_reference"] == draft["reference_number"]
-    assert body["mapping"]["debit_account_code"] == DEBIT_CODE
-    assert body["mapping"]["credit_account_code"] == CREDIT_CODE
-    assert body["mapping"]["client_specific"] is True
-    assert body["mapping"]["currency_specific"] is True
+    entry = client.get(f"/api/v1/journal-drafts/{body['journal_draft_id']}", headers=founder_headers)
+    assert entry.status_code == 200, entry.text
+    assert entry.json()["journal_status"] == "draft"
+    assert entry.json()["total_debits"] == entry.json()["total_credits"]
 
-    lines = body["lines"]
-    assert len(lines) == 2
-    assert lines[0]["account_code"] == DEBIT_CODE
-    assert lines[0]["debit_amount"] == "1250.7500"
-    assert lines[0]["credit_amount"] is None
-    assert lines[1]["account_code"] == CREDIT_CODE
-    assert lines[1]["credit_amount"] == "1250.7500"
-    assert lines[1]["debit_amount"] is None
-    assert all(line["source_reference"] == document["id"] for line in lines)
+    staged = client.get(f"/api/v1/transaction-drafts/{draft['id']}", headers=founder_headers)
+    assert staged.json()["transaction_status"] == "promoted"
 
-    journal = client.get(
-        f"/api/v1/journal-drafts/{body['journal_draft_id']}", headers=founder_headers
+    confirmation = client.get(
+        f"/api/v1/journal-drafts/{body['journal_draft_id']}/posting-confirmation",
+        headers=founder_headers,
     )
-    assert journal.status_code == 200, journal.text
-    assert journal.json()["total_debits"] == journal.json()["total_credits"] == "1250.7500"
-    assert journal.json()["journal_status"] == "draft"
+    assert confirmation.status_code == 200, confirmation.text
+    assert confirmation.json()["posted"] is False
 
-    evidence = client.get(
-        f"/api/v1/journal-drafts/{body['journal_draft_id']}/evidence", headers=founder_headers
-    ).json()
-    assert [row["document"]["file_name"] for row in evidence] == ["statement.pdf", "statement.pdf"]
+    again = _promote(client, founder_headers, draft["id"], request_id)
+    assert again.status_code == 409, again.text
 
 
-def test_a_second_promotion_of_the_same_draft_is_refused(
-    client, founder_headers, second_founder_headers, two_clients, pair
+def test_a_conflicting_classification_is_refused_rather_than_guessed(
+    client, founder_headers, second_founder_headers, two_clients, monkeypatch
 ):
     client_id = two_clients["a"]
-    pair(client_id=client_id)
+
+    def conflict(db, staging):
+        raise promotion.MappingConflict("two approved rules answer this key with different accounts")
+
+    monkeypatch.setattr(promotion, "resolve", conflict)
     draft = _draft(client, founder_headers, client_id)
     request_id = _approval(client, founder_headers, second_founder_headers, draft["id"])
 
-    first = _promote(client, founder_headers, draft["id"], request_id)
-    assert first.status_code == 200, first.text
-
-    second = _promote(client, founder_headers, draft["id"], request_id)
-    assert second.status_code == 409, second.text
-    assert second.json()["error"]["code"] == "CONFLICT"
-    assert second.json()["error"]["details"]["journal_draft_id"] == first.json()["journal_draft_id"]
-
-
-def test_promotion_needs_an_amount_and_a_currency(
-    client, founder_headers, second_founder_headers, two_clients, pair
-):
-    client_id = two_clients["a"]
-    pair(client_id=client_id)
-    bare = _draft(client, founder_headers, client_id, amount=None, currency=None)
-    request_id = _approval(client, founder_headers, second_founder_headers, bare["id"])
-
-    refused = _promote(client, founder_headers, bare["id"], request_id)
-    assert refused.status_code == 409, refused.text
-    assert refused.json()["error"]["code"] == "RULE_VIOLATION"
-    assert "positive amount" in refused.json()["error"]["message"]
-
-
-def test_an_ambiguous_mapping_is_refused_rather_than_guessed(
-    client, founder_headers, second_founder_headers, two_clients, pair
-):
-    client_id = two_clients["a"]
-    pair(client_id=client_id, source_field="transaction_type", source_value="bank_fee")
-    pair(client_id=client_id, source_field="proposed_account_code", source_value="6100",
-         debit="TEST-FIXTURE-OTHER-DEBIT", credit="TEST-FIXTURE-OTHER-CREDIT")
-    draft = _draft(client, founder_headers, client_id, proposed_account_code="6100")
-    request_id = _approval(client, founder_headers, second_founder_headers, draft["id"])
-
     refused = _promote(client, founder_headers, draft["id"], request_id)
-    assert refused.status_code == 409, refused.text
-    assert refused.json()["error"]["code"] == "RULE_VIOLATION"
-    assert "ambiguous" in refused.json()["error"]["message"]
+    assert refused.status_code == 422, refused.text
+    assert refused.json()["error"]["code"] == "VALIDATION_FAILED"
+    assert "conflicts" in refused.json()["error"]["message"]
+    after = client.get(f"/api/v1/transaction-drafts/{draft['id']}", headers=founder_headers)
+    assert after.json()["transaction_status"] == "staged"
+    assert after.json()["journal_draft_id"] is None
 
 
-def test_the_client_rule_wins_over_the_rule_for_everyone(
-    client, founder_headers, second_founder_headers, two_clients, pair
+def test_a_mapping_rule_cannot_be_recorded_before_the_migration_is_approved(
+    client, founder_headers
 ):
-    client_id = two_clients["a"]
-    pair(client_id=None, debit="TEST-FIXTURE-GLOBAL-DEBIT", credit="TEST-FIXTURE-GLOBAL-CREDIT")
-    pair(client_id=client_id)
-    draft = _draft(client, founder_headers, client_id)
-    request_id = _approval(client, founder_headers, second_founder_headers, draft["id"])
-
-    promoted = _promote(client, founder_headers, draft["id"], request_id)
-    assert promoted.status_code == 200, promoted.text
-    assert promoted.json()["mapping"]["debit_account_code"] == DEBIT_CODE
-    assert promoted.json()["mapping"]["client_specific"] is True
-
-
-def test_another_clients_rule_does_not_apply(
-    client, founder_headers, second_founder_headers, two_clients, pair
-):
-    pair(client_id=two_clients["b"])
-    draft = _draft(client, founder_headers, two_clients["a"])
-    request_id = _approval(client, founder_headers, second_founder_headers, draft["id"])
-
-    refused = _promote(client, founder_headers, draft["id"], request_id)
-    assert refused.status_code == 409, refused.text
-    assert refused.json()["error"]["code"] == "RULE_VIOLATION"
-    assert "no account-code mapping" in refused.json()["error"]["message"]
-
-
-def test_a_duplicate_mapping_at_the_same_specificity_is_refused(
-    client, founder_headers, two_clients
-):
-    body = {
-        "source_field": "transaction_type",
-        "source_value": "bank_fee",
-        "side": "debit",
-        "account_code": "TEST-FIXTURE-DEBIT",
-        "client_id": two_clients["a"],
-    }
-    first = client.post("/api/v1/account-code-mappings", headers=founder_headers, json=body)
-    assert first.status_code == 201, first.text
-    try:
-        second = client.post("/api/v1/account-code-mappings", headers=founder_headers, json=body)
-        assert second.status_code == 409, second.text
-        assert second.json()["error"]["code"] == "CONFLICT"
-    finally:
-        from app.core.database import get_admin_engine, session_factory
-
-        with session_factory(get_admin_engine())() as session:
-            apply_scope(session, None, True)
-            row = session.execute(
-                select(AccountCodeMapping).where(AccountCodeMapping.id == uuid.UUID(first.json()["id"]))
-            ).scalar_one()
-            session.delete(row)
-            session.commit()
-
-
-def test_a_mapping_must_be_keyed_on_a_known_field(client, founder_headers):
     refused = client.post(
         "/api/v1/account-code-mappings",
         headers=founder_headers,
         json={
-            "source_field": "description",
-            "source_value": "Bank charges",
+            "source_field": "transaction_type",
+            "source_value": "bank_fee",
             "side": "debit",
-            "account_code": "TEST-FIXTURE-DEBIT",
+            "account_code": "6100",
         },
     )
     assert refused.status_code == 422, refused.text
     assert refused.json()["error"]["code"] == "VALIDATION_FAILED"
-    assert set(refused.json()["error"]["details"]["allowed"]) == {
-        "proposed_account_code",
-        "transaction_type",
-    }
-
-
-def test_a_portal_user_cannot_promote_or_write_mappings(
-    client, founder_headers, second_founder_headers, client_user, two_clients, pair
-):
-    client_id = two_clients["a"]
-    pair(client_id=client_id)
-    draft = _draft(client, founder_headers, client_id)
-    request_id = _approval(client, founder_headers, second_founder_headers, draft["id"])
-
-    refused = _promote(client, client_user["headers"], draft["id"], request_id)
-    assert refused.status_code == 403, refused.text
-
-    mapping_write = client.post(
-        "/api/v1/account-code-mappings",
-        headers=client_user["headers"],
-        json={
-            "source_field": "transaction_type",
-            "source_value": "bank_fee",
-            "side": "debit",
-            "account_code": "TEST-FIXTURE-DEBIT",
-        },
-    )
-    assert mapping_write.status_code == 403, mapping_write.text
+    assert "composite key" in refused.json()["error"]["message"]

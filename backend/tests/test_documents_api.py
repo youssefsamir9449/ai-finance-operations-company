@@ -14,6 +14,7 @@ import uuid
 import pytest
 
 from app.core.config import settings
+from app.modules.documents import scanning
 
 PDF = b"%PDF-1.4\nsynthetic statement for the test suite\n%%EOF\n"
 
@@ -38,6 +39,23 @@ def doc_clients(client, founder_headers):
     return {"a": _new_client(client, founder_headers), "b": _new_client(client, founder_headers)}
 
 
+@pytest.fixture(autouse=True)
+def clean_scanner(monkeypatch):
+    """A stand-in scanner that clears every file, so these tests can get past
+    the scan gate. The gate itself is tested in test_founder_decisions.py."""
+    monkeypatch.setattr(
+        scanning,
+        "configured_scanner",
+        lambda: (lambda content: scanning.ScanResult(verdict="clean", engine="stand-in")),
+    )
+
+
+def _scan(client, headers, document_id) -> None:
+    scanned = client.post(f"/api/v1/documents/{document_id}/scan", headers=headers)
+    assert scanned.status_code == 200, scanned.text
+    assert scanned.json()["processing_status"] == "clean"
+
+
 def _initiate(client, headers, client_id, *, name="statement.pdf", checksum=None, **extra) -> dict:
     body = {
         "client_id": client_id,
@@ -60,6 +78,7 @@ def _uploaded(client, headers, client_id) -> dict:
     started = _initiate(client, headers, client_id)
     stored = client.put(started["upload"]["url"], content=PDF)
     assert stored.status_code == 200, stored.text
+    _scan(client, headers, started["document"]["id"])
     return started["document"]
 
 
@@ -86,7 +105,7 @@ def test_an_upload_is_initiated_and_then_completed_through_the_ticket(
 
     detail = client.get(f"/api/v1/documents/{document['id']}", headers=founder_headers)
     assert detail.status_code == 200, detail.text
-    assert detail.json()["processing_status"] == "uploaded"
+    assert detail.json()["processing_status"] == "pending_scan"
     assert detail.json()["storage_key"].startswith("local://")
     assert detail.json()["checksum_sha256"] == hashlib.sha256(PDF).hexdigest()
 
@@ -243,6 +262,7 @@ def test_extraction_is_queued_only_for_content_that_exists(client, founder_heade
     assert "upload the file first" in refused.json()["error"]["message"]
 
     client.put(started["upload"]["url"], content=PDF)
+    _scan(client, founder_headers, document_id)
     requested = client.post(
         f"/api/v1/documents/{document_id}/extract",
         headers=founder_headers,

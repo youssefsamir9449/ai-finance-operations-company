@@ -35,7 +35,9 @@ class TransactionStaging(Base, UUIDPrimaryKeyMixin):
     amount: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
     currency: Mapped[str | None] = mapped_column(CHAR(3))
     proposed_account_code: Mapped[str | None] = mapped_column(String(100))
-    transaction_status: Mapped[str | None] = mapped_column(String(30))
+    # staged -> mapping_required -> ready_for_promotion -> promoted, or rejected/cancelled.
+    # NOT NULL with a CHECK constraint (migration 0025); "posted" belongs to the entry.
+    transaction_status: Mapped[str] = mapped_column(String(30), default="staged")
     external_system_id: Mapped[str | None] = mapped_column(String(200))
     # Set once the prepared transaction has become a journal draft, so a second
     # promotion is refused instead of creating a duplicate entry (migration 0024).

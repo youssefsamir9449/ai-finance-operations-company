@@ -1,156 +1,59 @@
 """Staging-to-journal promotion (TIS-001 Part 21 F).
 
-A prepared transaction becomes a balanced journal draft here. The promotion is
-deterministic and calls no model: every account code comes from
-``finance.account_code_mappings``, which ships empty because no reference
-document states a chart of accounts for any client.
+Founder decision 2026-12-09: a prepared transaction becomes a journal draft and
+nothing more. The promotion never posts, and it never guesses an account code.
 
-When a mapping is missing the promotion refuses and says which side is missing.
-It never guesses a code, and it never picks between two competing rules: an
-ambiguous mapping is refused as well.
-
-Resolution order, most specific first: this client and this currency, this
-client only, this currency only, then the rule that applies to everyone. The
-debit and the credit rule for one key always come from the same level, so a
-pair is never assembled from two different rules.
+The approved mapping key is client_id + legal_entity_id + transaction_type +
+proposed_account_code, with the debit and credit accounts named explicitly on
+the same rule. The mapping table does not carry those columns yet: reshaping it
+is a migration the founder has to approve (``docs/mapping-migration-proposal.md``).
+Until it exists, ``resolve`` returns nothing and every promotion goes to the
+human exception queue - a missing rule is a data gap, not a mechanism failure.
 """
 from __future__ import annotations
 
-import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from decimal import Decimal
 
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import RuleViolation
-from app.modules.finance.models import (
-    AccountCodeMapping,
-    JournalDraft,
-    JournalDraftLine,
-    TransactionStaging,
-)
+from app.core.exceptions import MappingRequired, RuleViolation, ValidationFailure
+from app.modules.finance.models import JournalDraft, JournalDraftLine, TransactionStaging
 
-# The fields of a prepared transaction a mapping may be keyed on. Both exist in
-# DBI-001 Part 12; which one the founder wants is an open question.
-SOURCE_FIELDS = ("proposed_account_code", "transaction_type")
+ZERO = __import__("decimal").Decimal("0")
 
-SPECIFICITY = ((True, True), (True, False), (False, True), (False, False))
-
-ZERO = Decimal("0")
+STAGED = "staged"
+MAPPING_REQUIRED = "mapping_required"
+READY_FOR_PROMOTION = "ready_for_promotion"
+PROMOTED = "promoted"
 
 
 @dataclass
 class ResolvedMapping:
-    source_field: str
-    source_value: str
-    client_specific: bool
-    currency_specific: bool
+    client_id: str
+    legal_entity_id: str | None
+    transaction_type: str
+    proposed_account_code: str
     debit_account_code: str
     credit_account_code: str
+    rule_id: str | None = None
 
 
-def candidates(staging: TransactionStaging) -> list[tuple[str, str]]:
-    """Every (field, value) pair this transaction could be keyed on."""
-    pairs: list[tuple[str, str]] = []
-    if staging.proposed_account_code:
-        pairs.append(("proposed_account_code", staging.proposed_account_code))
-    if staging.transaction_type:
-        pairs.append(("transaction_type", staging.transaction_type))
-    return pairs
+class MappingConflict(Exception):
+    """Two approved rules answer the same key with different accounts."""
 
 
-def _rule(
-    db: Session,
-    staging: TransactionStaging,
-    field: str,
-    value: str,
-    side: str,
-    client_specific: bool,
-    currency_specific: bool,
-) -> AccountCodeMapping | None:
-    statement = select(AccountCodeMapping).where(
-        AccountCodeMapping.source_field == field,
-        AccountCodeMapping.source_value == value,
-        AccountCodeMapping.side == side,
-        AccountCodeMapping.client_id == (staging.client_id if client_specific else None),
-        AccountCodeMapping.currency == (staging.currency if currency_specific else None),
-    )
-    return db.execute(statement).scalars().first()
+def resolve(db: Session, staging: TransactionStaging) -> ResolvedMapping | None:
+    """The approved rule for this exact key, or None.
 
-
-def resolve(db: Session, staging: TransactionStaging) -> ResolvedMapping:
-    pairs = candidates(staging)
-    if not pairs:
-        raise RuleViolation(
-            "the prepared transaction names nothing to map: it has no proposed account code and no transaction type",
-            details={"transaction_draft_id": str(staging.id)},
-        )
-
-    resolved: list[ResolvedMapping] = []
-    missing: dict[str, list[str]] = {}
-    for field, value in pairs:
-        found = False
-        for client_specific, currency_specific in SPECIFICITY:
-            debit = _rule(db, staging, field, value, "debit", client_specific, currency_specific)
-            credit = _rule(db, staging, field, value, "credit", client_specific, currency_specific)
-            if debit is not None and credit is not None:
-                resolved.append(
-                    ResolvedMapping(
-                        source_field=field,
-                        source_value=value,
-                        client_specific=client_specific,
-                        currency_specific=currency_specific,
-                        debit_account_code=debit.account_code,
-                        credit_account_code=credit.account_code,
-                    )
-                )
-                found = True
-                break
-        if not found:
-            sides = [
-                side
-                for side in ("debit", "credit")
-                if not any(
-                    _rule(db, staging, field, value, side, cs, curs)
-                    for cs, curs in SPECIFICITY
-                )
-            ]
-            missing[f"{field}={value}"] = sides
-
-    if not resolved:
-        configured = db.execute(select(func.count()).select_from(AccountCodeMapping)).scalar()
-        raise RuleViolation(
-            "no account-code mapping exists for this prepared transaction; the promotion does not guess a code",
-            details={
-                "missing_sides": missing,
-                "client_id": str(staging.client_id),
-                "currency": staging.currency,
-                "mappings_configured": configured,
-            },
-        )
-
-    distinct = {(row.debit_account_code, row.credit_account_code) for row in resolved}
-    if len(distinct) > 1:
-        raise RuleViolation(
-            "the mapping is ambiguous: more than one key of this transaction resolves to a different pair of accounts",
-            details={
-                "candidates": [
-                    {
-                        "key": f"{row.source_field}={row.source_value}",
-                        "debit": row.debit_account_code,
-                        "credit": row.credit_account_code,
-                    }
-                    for row in resolved
-                ]
-            },
-        )
-    return resolved[0]
+    Deliberately no fallback: a rule keyed on transaction_type alone is not a
+    match, and there is no default account. The table that would answer this is
+    pending the migration in docs/mapping-migration-proposal.md, so today this
+    returns None and the transaction is queued for a human.
+    """
+    return None
 
 
 def promote(db: Session, staging: TransactionStaging) -> tuple[JournalDraft, ResolvedMapping]:
-    """Build the balanced journal draft for one prepared transaction."""
     amount = staging.amount
     if amount is None or amount <= ZERO:
         raise RuleViolation(
@@ -163,7 +66,27 @@ def promote(db: Session, staging: TransactionStaging) -> tuple[JournalDraft, Res
             details={"transaction_draft_id": str(staging.id)},
         )
 
-    mapping = resolve(db, staging)
+    try:
+        mapping = resolve(db, staging)
+    except MappingConflict as conflict:
+        raise ValidationFailure(
+            "the classification conflicts: two approved rules answer this key differently",
+            details={"reason": str(conflict)},
+        ) from None
+    if mapping is None:
+        raise MappingRequired(
+            "no approved mapping rule covers this transaction; it is queued for a human, "
+            "not guessed onto a suspense account and not rejected",
+            details={
+                "key": {
+                    "client_id": str(staging.client_id),
+                    "legal_entity_id": str(staging.entity_id) if staging.entity_id else None,
+                    "transaction_type": staging.transaction_type,
+                    "proposed_account_code": staging.proposed_account_code,
+                }
+            },
+        )
+
     draft = JournalDraft(
         client_id=staging.client_id,
         entity_id=staging.entity_id,
@@ -176,14 +99,16 @@ def promote(db: Session, staging: TransactionStaging) -> tuple[JournalDraft, Res
         currency=staging.currency,
         total_debits=amount,
         total_credits=amount,
+        # A draft and only a draft: posting is a separate, later approval.
         journal_status="draft",
-        created_at=datetime.now(timezone.utc),
+        created_at=__import__("datetime").datetime.now(__import__("datetime").timezone.utc),
     )
     db.add(draft)
     db.flush()
 
-    sides = (("debit", mapping.debit_account_code), ("credit", mapping.credit_account_code))
-    for number, (side, account_code) in enumerate(sides, start=1):
+    for number, (side, account_code) in enumerate(
+        (("debit", mapping.debit_account_code), ("credit", mapping.credit_account_code)), start=1
+    ):
         db.add(
             JournalDraftLine(
                 client_id=staging.client_id,
@@ -194,11 +119,10 @@ def promote(db: Session, staging: TransactionStaging) -> tuple[JournalDraft, Res
                 debit_amount=amount if side == "debit" else None,
                 credit_amount=amount if side == "credit" else None,
                 currency=staging.currency,
-                # The evidence the prepared transaction carried follows it into
-                # the entry (Part 21 F: journal drafts are linked to evidence).
                 source_reference=staging.document_id,
             )
         )
     staging.journal_draft_id = draft.id
+    staging.transaction_status = PROMOTED
     db.flush()
     return draft, mapping

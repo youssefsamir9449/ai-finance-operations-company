@@ -66,19 +66,50 @@ class ReportingRunCreate(BaseModel):
 
 
 class ReportingRunOut(BaseModel):
+    """One report as the API shows it.
+
+    The database columns keep the names the build pack gives them
+    (``validation_status`` and ``release_status``). This model is the single
+    place those two columns are translated to the API's ``review_status`` and
+    ``publication_status``; no other module exposes the column names, and nothing
+    exposes both pairs. See ``docs/api-contracts.md`` and
+    ``docs/data-dictionary.md``.
+    """
+
     id: uuid.UUID
     client_id: uuid.UUID | None
     entity_id: uuid.UUID | None
     reporting_period: date | None
     report_type: str | None
     reporting_currency: str | None
-    validation_status: str | None
-    release_status: str | None
+    review_status: str | None
+    publication_status: str | None
     document_id: uuid.UUID | None
     created_at: datetime | None
     released_at: datetime | None
 
-    model_config = {"from_attributes": True}
+
+def _out(run: ReportingRun) -> ReportingRunOut:
+    """The one translation from the two columns to the two API fields.
+
+    ``release_status`` is exposed as ``publication_status``: the column name is
+    kept as the build pack has it, and the API name says what the act actually
+    is. ``released`` means the report was issued inside the system; it does not
+    mean the client received it. Sending is a separate, unbuilt step.
+    """
+    return ReportingRunOut(
+        id=run.id,
+        client_id=run.client_id,
+        entity_id=run.entity_id,
+        reporting_period=run.reporting_period,
+        report_type=run.report_type,
+        reporting_currency=run.reporting_currency,
+        review_status=run.validation_status,
+        publication_status=run.release_status,
+        document_id=run.document_id,
+        created_at=run.created_at,
+        released_at=run.released_at,
+    )
 
 
 class ValidationUpdate(BaseModel):
@@ -109,15 +140,16 @@ def list_reporting_runs(
     client_id: uuid.UUID,
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("reporting:read")),
-) -> list[ReportingRun]:
+) -> list[ReportingRunOut]:
     _client(db, client_id, principal)
-    return list(
-        db.execute(
+    return [
+        _out(run)
+        for run in db.execute(
             select(ReportingRun)
             .where(ReportingRun.client_id == client_id)
             .order_by(ReportingRun.created_at)
         ).scalars()
-    )
+    ]
 
 
 @router.post("/clients/{client_id}/reporting-runs", response_model=ReportingRunOut, status_code=201)
@@ -126,7 +158,7 @@ def create_reporting_run(
     payload: ReportingRunCreate,
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("reporting:prepare")),
-) -> ReportingRun:
+) -> ReportingRunOut:
     _client(db, client_id, principal)
     run = ReportingRun(
         client_id=client_id,
@@ -151,7 +183,7 @@ def create_reporting_run(
         actor_user_id=principal.user_id,
         summary=f"reporting run {payload.report_type} created",
     )
-    return run
+    return _out(run)
 
 
 @router.get("/reporting-runs/{run_id}", response_model=ReportingRunOut)
@@ -159,8 +191,8 @@ def get_reporting_run(
     run_id: uuid.UUID,
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("reporting:read")),
-) -> ReportingRun:
-    return _run(db, run_id, principal)
+) -> ReportingRunOut:
+    return _out(_run(db, run_id, principal))
 
 
 @router.post("/reporting-runs/{run_id}/submit-review", response_model=ReportingRunOut)
@@ -168,7 +200,7 @@ def submit_for_review(
     run_id: uuid.UUID,
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("reporting:controlled_write")),
-) -> ReportingRun:
+) -> ReportingRunOut:
     """Send a report for review: draft, or a rejected report being re-reviewed."""
     run = _run(db, run_id, principal)
     if run.release_status == RELEASED:
@@ -188,7 +220,7 @@ def submit_for_review(
         actor_user_id=principal.user_id,
         summary="report submitted for review",
     )
-    return run
+    return _out(run)
 
 
 @router.post("/reporting-runs/{run_id}/validate", response_model=ReportingRunOut)
@@ -197,7 +229,7 @@ def validate_reporting_run(
     payload: ValidationUpdate,
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("reporting:controlled_write")),
-) -> ReportingRun:
+) -> ReportingRunOut:
     run = _run(db, run_id, principal)
     if run.release_status == RELEASED:
         raise Conflict("a released report cannot be re-reviewed")
@@ -225,7 +257,7 @@ def validate_reporting_run(
         payload={"reason": payload.reason},
     )
     db.flush()
-    return run
+    return _out(run)
 
 
 @router.post("/reporting-runs/{run_id}/release", response_model=ReportingRunOut)
@@ -234,7 +266,7 @@ def release_reporting_run(
     payload: ReleaseRequest,
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("reporting:controlled_write")),
-) -> ReportingRun:
+) -> ReportingRunOut:
     """Release a validated report to its client, behind an approved request."""
     run = _run(db, run_id, principal)
     if run.release_status == RELEASED:
@@ -267,7 +299,7 @@ def release_reporting_run(
         payload={"approval_request_id": str(request.id)},
     )
     db.flush()
-    return run
+    return _out(run)
 
 
 # ---------------------------------------------------------------------------
