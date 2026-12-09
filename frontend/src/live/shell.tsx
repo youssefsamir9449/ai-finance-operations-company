@@ -1,0 +1,98 @@
+/**
+ * The application shell: navigation, the signed-in identity and the one place
+ * that decides which screen is on. The blueprint deck stays reachable, clearly
+ * labelled as reference material rather than live data.
+ */
+import { useEffect, useState } from 'react';
+import { App as BlueprintApp } from '../App';
+import { useAuth } from './auth';
+import { AgentsView, ApprovalsView, ExceptionsView, OverviewView, SecurityView, TasksView } from './views';
+
+type Tab = 'overview' | 'approvals' | 'tasks' | 'agents' | 'exceptions' | 'security' | 'blueprint';
+
+const TABS: { id: Tab; label: string; hint: string }[] = [
+  { id: 'overview', label: 'نظرة الشركة', hint: 'F-01' },
+  { id: 'approvals', label: 'الموافقات', hint: 'F-07' },
+  { id: 'tasks', label: 'المهام', hint: 'F-05' },
+  { id: 'agents', label: 'الوكلاء', hint: 'F-09' },
+  { id: 'exceptions', label: 'الاستثناءات', hint: 'F-08' },
+  { id: 'security', label: 'الأمان', hint: '14.6' },
+  { id: 'blueprint', label: 'البلوبرنت', hint: 'مرجع' },
+];
+
+function tabFromHash(): Tab {
+  const raw = window.location.hash.replace('#', '');
+  const found = TABS.find((tab) => tab.id === raw);
+  return found ? found.id : 'overview';
+}
+
+export function Shell() {
+  const { state, signOut } = useAuth();
+  const [tab, setTab] = useState<Tab>(tabFromHash);
+
+  useEffect(() => {
+    const onHash = () => setTab(tabFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  function go(next: Tab) {
+    window.location.hash = next;
+    setTab(next);
+  }
+
+  const principal = state.status === 'authenticated' ? state.principal : null;
+
+  return (
+    <div className="lv-root" dir="rtl" lang="ar">
+      <header className="lv-topbar">
+        <div className="lv-brand">
+          <span className="lv-brand-mark">AI-COS</span>
+          <span className="lv-brand-sub">لوحة المؤسس</span>
+        </div>
+        <nav className="lv-nav" aria-label="شاشات اللوحة">
+          {TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`lv-nav-item${tab === item.id ? ' is-on' : ''}${
+                item.id === 'blueprint' ? ' lv-nav-ref' : ''
+              }`}
+              onClick={() => go(item.id)}
+            >
+              {item.label}
+              <span className="lv-nav-hint">{item.hint}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="lv-user">
+          <span className="lv-user-mail" dir="ltr">
+            {principal?.email ?? '—'}
+          </span>
+          <span className="lv-user-role">{principal?.user_type === 'founder' ? 'مؤسس' : 'مستخدم'}</span>
+          <button type="button" className="lv-btn lv-btn-small" onClick={signOut}>
+            خروج
+          </button>
+        </div>
+      </header>
+
+      <main className="lv-main">
+        {tab === 'overview' && <OverviewView />}
+        {tab === 'approvals' && <ApprovalsView />}
+        {tab === 'tasks' && <TasksView />}
+        {tab === 'agents' && <AgentsView />}
+        {tab === 'exceptions' && <ExceptionsView />}
+        {tab === 'security' && <SecurityView />}
+        {tab === 'blueprint' && (
+          <div className="lv-view">
+            <p className="lv-ref-banner" role="note">
+              الشاشة دي عرض البلوبرنت (بيانات نموذجية مكتوبة في الكود) للرجوع للهيكل والتصميم. مش بتقرا من الـ API ومش
+              بتعرض شغل حقيقي.
+            </p>
+            <BlueprintApp />
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

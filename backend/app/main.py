@@ -8,8 +8,11 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.api import api_router
 from app.core.config import settings
@@ -61,3 +64,10 @@ def root() -> dict:
 
 
 app.include_router(api_router, prefix=settings.api_prefix)
+
+# The built founder dashboard, when it exists, is served by the API itself so
+# the browser talks to one origin. `npm run build` in frontend/ produces it;
+# `dist/` is git-ignored, so a checkout without a build simply has no /app.
+_FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if _FRONTEND_DIST.is_dir():
+    app.mount("/app", StaticFiles(directory=_FRONTEND_DIST, html=True), name="frontend")

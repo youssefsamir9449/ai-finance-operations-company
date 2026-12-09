@@ -5,7 +5,9 @@ from app.core import health
 from app.modules.agents import router as agents
 from app.modules.approvals import router as approvals
 from app.modules.clients import router as clients
+from app.modules.dashboard import router as dashboard
 from app.modules.documents import router as documents
+from app.modules.exceptions import router as exceptions
 from app.modules.finance import router as finance
 from app.modules.identity import router as auth
 from app.modules.organization import router as organization
@@ -30,6 +32,8 @@ for _module in (
     workflows,
     documents,
     finance,
+    exceptions,
+    dashboard,
     run_router,
 ):
     api_router.include_router(_module.router)
