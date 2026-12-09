@@ -172,3 +172,50 @@ class JournalLineEvidenceOut(BaseModel):
     line_number: int | None
     account_code: str | None
     document: EvidenceDocumentOut | None
+
+
+class AccountCodeMappingIn(BaseModel):
+    """One side of an entry for one key. Nothing is seeded: this is client data."""
+
+    source_field: str = Field(min_length=1, max_length=50)
+    source_value: str = Field(min_length=1, max_length=150)
+    side: str = Field(pattern="^(debit|credit)$")
+    account_code: str = Field(min_length=1, max_length=100)
+    client_id: uuid.UUID | None = None
+    currency: str | None = Field(default=None, min_length=3, max_length=3)
+    source_reference: str | None = Field(default=None, max_length=200)
+
+
+class AccountCodeMappingOut(BaseModel):
+    id: uuid.UUID
+    client_id: uuid.UUID | None
+    currency: str | None
+    source_field: str
+    source_value: str
+    side: str
+    account_code: str
+    source_reference: str | None
+    created_at: datetime | None
+
+    model_config = {"from_attributes": True}
+
+
+class PromotionRequest(BaseModel):
+    approval_request_id: uuid.UUID
+
+
+class MappingAppliedOut(BaseModel):
+    source_field: str
+    source_value: str
+    client_specific: bool
+    currency_specific: bool
+    debit_account_code: str
+    credit_account_code: str
+
+
+class PromotionOut(BaseModel):
+    transaction_draft_id: uuid.UUID
+    journal_draft_id: uuid.UUID
+    journal_reference: str | None
+    mapping: MappingAppliedOut
+    lines: list[JournalLineOut]

@@ -2,9 +2,9 @@
 
 TIS-001 Part 21 F states two claims this module has to earn:
 
-* "Reports have review and delivery states" - a run is created in review, is
-  validated or rejected, and is only released after validation and behind an
-  approved approval request;
+* "Reports have review and delivery states" - a new report is a draft, is sent
+  for review, is validated or rejected, and is only released after validation
+  and behind an approved approval request. Validated is not approval;
 * "Posting confirmations are verifiable" - a journal draft's confirmation is a
   hash over the draft as stored, so it can be recomputed and compared later.
 
@@ -33,6 +33,25 @@ def _run(client, headers, client_id, **overrides) -> dict:
     )
     assert response.status_code == 201, response.text
     return response.json()
+
+
+def _submit(client, headers, run_id) -> None:
+    response = client.post(f"/api/v1/reporting-runs/{run_id}/submit-review", headers=headers)
+    assert response.status_code == 200, response.text
+
+
+def _validate(client, headers, run_id, status="validated") -> None:
+    response = client.post(
+        f"/api/v1/reporting-runs/{run_id}/validate", headers=headers, json={"status": status}
+    )
+    assert response.status_code == 200, response.text
+
+
+def _reviewed(client, headers, client_id, **overrides) -> dict:
+    run = _run(client, headers, client_id, **overrides)
+    _submit(client, headers, run["id"])
+    _validate(client, headers, run["id"])
+    return run
 
 
 def _request(client, headers, *, target_type, target_id, tenant_id=None,
@@ -88,11 +107,11 @@ def _draft(client, headers, client_id, reference="JE-2026-11-001") -> dict:
 # ---------------------------------------------------------------------------
 
 
-def test_a_new_report_starts_in_review_and_is_not_released(client, founder_headers, two_clients):
+def test_a_new_report_is_a_draft_in_both_fields(client, founder_headers, two_clients):
     client_id = two_clients["a"]
     run = _run(client, founder_headers, client_id)
 
-    assert run["validation_status"] == "pending_review"
+    assert run["validation_status"] == "draft"
     assert run["release_status"] == "draft"
     assert run["released_at"] is None
     assert run["report_type"] == "management_accounts"
@@ -104,6 +123,82 @@ def test_a_new_report_starts_in_review_and_is_not_released(client, founder_heade
     )
     assert listed.status_code == 200, listed.text
     assert run["id"] in [row["id"] for row in listed.json()]
+
+
+def test_a_report_goes_draft_then_review_then_validated(client, founder_headers, two_clients):
+    run = _run(client, founder_headers, two_clients["a"])
+
+    submitted = client.post(
+        f"/api/v1/reporting-runs/{run['id']}/submit-review", headers=founder_headers
+    )
+    assert submitted.status_code == 200, submitted.text
+    assert submitted.json()["validation_status"] == "pending_review"
+    assert submitted.json()["release_status"] == "draft"
+
+    validated = client.post(
+        f"/api/v1/reporting-runs/{run['id']}/validate",
+        headers=founder_headers,
+        json={"status": "validated", "reason": "tie-out reviewed"},
+    )
+    assert validated.status_code == 200, validated.text
+    assert validated.json()["validation_status"] == "validated"
+    assert validated.json()["release_status"] == "draft"
+
+
+def test_a_report_that_was_never_sent_for_review_cannot_be_validated(
+    client, founder_headers, two_clients
+):
+    run = _run(client, founder_headers, two_clients["a"])
+    refused = client.post(
+        f"/api/v1/reporting-runs/{run['id']}/validate",
+        headers=founder_headers,
+        json={"status": "validated"},
+    )
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["error"]["code"] == "RULE_VIOLATION"
+    assert "sent for review" in refused.json()["error"]["message"]
+
+
+def test_sending_for_review_twice_is_refused(client, founder_headers, two_clients):
+    run = _run(client, founder_headers, two_clients["a"])
+    _submit(client, founder_headers, run["id"])
+    again = client.post(
+        f"/api/v1/reporting-runs/{run['id']}/submit-review", headers=founder_headers
+    )
+    assert again.status_code == 409, again.text
+    assert "awaiting review" in again.json()["error"]["message"]
+
+
+def test_a_rejected_report_stays_unreleasable_until_it_is_re_reviewed(
+    client, founder_headers, second_founder_headers, two_clients
+):
+    client_id = two_clients["a"]
+    run = _run(client, founder_headers, client_id)
+    _submit(client, founder_headers, run["id"])
+    _validate(client, founder_headers, run["id"], status="rejected")
+
+    request_id = _approved(
+        client, founder_headers, second_founder_headers,
+        target_type="reporting_run", target_id=run["id"],
+    )
+    refused = client.post(
+        f"/api/v1/reporting-runs/{run['id']}/release",
+        headers=founder_headers,
+        json={"approval_request_id": request_id},
+    )
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["error"]["code"] == "RULE_VIOLATION"
+    assert "not validated" in refused.json()["error"]["message"]
+
+    _submit(client, founder_headers, run["id"])
+    _validate(client, founder_headers, run["id"])
+    released = client.post(
+        f"/api/v1/reporting-runs/{run['id']}/release",
+        headers=founder_headers,
+        json={"approval_request_id": request_id},
+    )
+    assert released.status_code == 200, released.text
+    assert released.json()["release_status"] == "released"
 
 
 def test_release_is_refused_before_the_report_is_validated(
@@ -123,18 +218,16 @@ def test_release_is_refused_before_the_report_is_validated(
     )
     assert refused.status_code == 409, refused.text
     assert refused.json()["error"]["code"] == "RULE_VIOLATION"
-    assert "validated" in refused.json()["error"]["message"]
+    message = refused.json()["error"]["message"]
+    # The message has to say what validated means, not just that it is missing.
+    assert "technical and quality review" in message
+    assert "not final approval" in message
 
     detail = client.get(f"/api/v1/reporting-runs/{run['id']}", headers=founder_headers).json()
     assert detail["release_status"] == "draft"
 
-    validated = client.post(
-        f"/api/v1/reporting-runs/{run['id']}/validate",
-        headers=founder_headers,
-        json={"status": "validated", "reason": "tie-out reviewed"},
-    )
-    assert validated.status_code == 200, validated.text
-    assert validated.json()["validation_status"] == "validated"
+    _submit(client, founder_headers, run["id"])
+    _validate(client, founder_headers, run["id"])
 
     released = client.post(
         f"/api/v1/reporting-runs/{run['id']}/release",
@@ -144,18 +237,14 @@ def test_release_is_refused_before_the_report_is_validated(
     assert released.status_code == 200, released.text
     assert released.json()["release_status"] == "released"
     assert released.json()["released_at"] is not None
+    assert released.json()["validation_status"] == "validated"
 
 
 def test_release_is_refused_without_an_approved_request(
     client, founder_headers, second_founder_headers, two_clients
 ):
     client_id = two_clients["a"]
-    run = _run(client, founder_headers, client_id)
-    client.post(
-        f"/api/v1/reporting-runs/{run['id']}/validate",
-        headers=founder_headers,
-        json={"status": "validated"},
-    )
+    run = _reviewed(client, founder_headers, client_id)
 
     pending = _request(
         client, founder_headers,
@@ -169,6 +258,7 @@ def test_release_is_refused_without_an_approved_request(
     assert refused.status_code == 409, refused.text
     assert refused.json()["error"]["code"] == "APPROVAL_REQUIRED"
     assert "pending" in refused.json()["error"]["message"]
+    assert "not final approval" in refused.json()["error"]["message"]
 
     rejected = _request(
         client, founder_headers,
@@ -195,18 +285,39 @@ def test_release_is_refused_without_an_approved_request(
     assert detail["release_status"] == "draft"
 
 
+def test_a_client_approval_decided_by_the_client_authorizes_the_release(
+    client, founder_headers, client_user, two_clients
+):
+    """The release stays the agency's action; the client's own approver decides a
+    client-type approval."""
+    client_id = two_clients["a"]
+    run = _reviewed(client, founder_headers, client_id)
+    request_id = _request(
+        client, founder_headers,
+        target_type="reporting_run", target_id=run["id"], tenant_id=client_id,
+    )
+    decided = client.post(
+        f"/api/v1/approvals/{request_id}/decide",
+        headers=client_user["headers"],
+        json={"decision": "approved", "decision_reason": "signed off by the client CFO"},
+    )
+    assert decided.status_code == 200, decided.text
+
+    released = client.post(
+        f"/api/v1/reporting-runs/{run['id']}/release",
+        headers=founder_headers,
+        json={"approval_request_id": request_id},
+    )
+    assert released.status_code == 200, released.text
+    assert released.json()["release_status"] == "released"
+
+
 def test_an_approval_for_another_report_cannot_release_this_one(
     client, founder_headers, second_founder_headers, two_clients
 ):
     client_id = two_clients["a"]
-    first = _run(client, founder_headers, client_id)
-    second = _run(client, founder_headers, client_id, report_type="vat_return")
-    for run in (first, second):
-        client.post(
-            f"/api/v1/reporting-runs/{run['id']}/validate",
-            headers=founder_headers,
-            json={"status": "validated"},
-        )
+    first = _reviewed(client, founder_headers, client_id)
+    second = _reviewed(client, founder_headers, client_id, report_type="vat_return")
 
     wrong_request = _approved(
         client, founder_headers, second_founder_headers,
@@ -231,12 +342,7 @@ def test_an_expired_approval_cannot_release(
     from app.modules.approvals.models import ApprovalRequest
 
     client_id = two_clients["a"]
-    run = _run(client, founder_headers, client_id)
-    client.post(
-        f"/api/v1/reporting-runs/{run['id']}/validate",
-        headers=founder_headers,
-        json={"status": "validated"},
-    )
+    run = _reviewed(client, founder_headers, client_id)
     request_id = _approved(
         client, founder_headers, second_founder_headers,
         target_type="reporting_run", target_id=run["id"],
@@ -261,43 +367,11 @@ def test_an_expired_approval_cannot_release(
     assert "expired" in refused.json()["error"]["message"]
 
 
-def test_a_rejected_report_cannot_be_released(
+def test_a_released_report_cannot_be_sent_back_or_released_twice(
     client, founder_headers, second_founder_headers, two_clients
 ):
     client_id = two_clients["a"]
-    run = _run(client, founder_headers, client_id)
-    rejected = client.post(
-        f"/api/v1/reporting-runs/{run['id']}/validate",
-        headers=founder_headers,
-        json={"status": "rejected", "reason": "unmatched items remain"},
-    )
-    assert rejected.status_code == 200, rejected.text
-    assert rejected.json()["validation_status"] == "rejected"
-
-    request_id = _approved(
-        client, founder_headers, second_founder_headers,
-        target_type="reporting_run", target_id=run["id"],
-    )
-    refused = client.post(
-        f"/api/v1/reporting-runs/{run['id']}/release",
-        headers=founder_headers,
-        json={"approval_request_id": request_id},
-    )
-    assert refused.status_code == 409, refused.text
-    assert refused.json()["error"]["code"] == "RULE_VIOLATION"
-    assert "not been validated" in refused.json()["error"]["message"]
-
-
-def test_a_released_report_cannot_be_sent_back_to_review(
-    client, founder_headers, second_founder_headers, two_clients
-):
-    client_id = two_clients["a"]
-    run = _run(client, founder_headers, client_id)
-    client.post(
-        f"/api/v1/reporting-runs/{run['id']}/validate",
-        headers=founder_headers,
-        json={"status": "validated"},
-    )
+    run = _reviewed(client, founder_headers, client_id)
     request_id = _approved(
         client, founder_headers, second_founder_headers,
         target_type="reporting_run", target_id=run["id"],
@@ -308,14 +382,27 @@ def test_a_released_report_cannot_be_sent_back_to_review(
         json={"approval_request_id": request_id},
     )
 
-    refused = client.post(
+    back = client.post(
         f"/api/v1/reporting-runs/{run['id']}/validate",
         headers=founder_headers,
         json={"status": "rejected"},
     )
-    assert refused.status_code == 409, refused.text
-    assert refused.json()["error"]["code"] == "CONFLICT"
-    assert "released" in refused.json()["error"]["message"]
+    assert back.status_code == 409, back.text
+    assert back.json()["error"]["code"] == "CONFLICT"
+    assert "released" in back.json()["error"]["message"]
+
+    review_again = client.post(
+        f"/api/v1/reporting-runs/{run['id']}/submit-review", headers=founder_headers
+    )
+    assert review_again.status_code == 409, review_again.text
+
+    twice = client.post(
+        f"/api/v1/reporting-runs/{run['id']}/release",
+        headers=founder_headers,
+        json={"approval_request_id": request_id},
+    )
+    assert twice.status_code == 409, twice.text
+    assert "already been released" in twice.json()["error"]["message"]
 
 
 def test_validation_status_must_be_one_of_the_two_review_outcomes(client, founder_headers, two_clients):
@@ -337,6 +424,10 @@ def test_unknown_report_is_not_found(client, founder_headers):
         json={"status": "validated"},
     )
     assert refused.status_code == 404, refused.text
+    unreviewable = client.post(
+        f"/api/v1/reporting-runs/{uuid.uuid4()}/submit-review", headers=founder_headers
+    )
+    assert unreviewable.status_code == 404, unreviewable.text
 
 
 def test_another_tenants_report_is_not_visible(client, founder_headers, client_user, two_clients):
@@ -374,39 +465,6 @@ def test_a_portal_user_cannot_create_or_release_reports(client, founder_headers,
         json={"approval_request_id": str(uuid.uuid4())},
     )
     assert refused_release.status_code == 403, refused_release.text
-
-
-def test_a_client_approval_decided_by_the_client_authorizes_the_release(
-    client, founder_headers, client_user, two_clients
-):
-    """The release itself stays the agency's action; the client's own approver is
-    who decides a client-type approval."""
-    client_id = two_clients["a"]
-    run = _run(client, founder_headers, client_id)
-    client.post(
-        f"/api/v1/reporting-runs/{run['id']}/validate",
-        headers=founder_headers,
-        json={"status": "validated"},
-    )
-    request_id = _request(
-        client, founder_headers,
-        target_type="reporting_run", target_id=run["id"], tenant_id=client_id,
-    )
-    decided = client.post(
-        f"/api/v1/approvals/{request_id}/decide",
-        headers=client_user["headers"],
-        json={"decision": "approved", "decision_reason": "signed off by the client CFO"},
-    )
-    assert decided.status_code == 200, decided.text
-    assert decided.json()["status"] == "approved"
-
-    released = client.post(
-        f"/api/v1/reporting-runs/{run['id']}/release",
-        headers=founder_headers,
-        json={"approval_request_id": request_id},
-    )
-    assert released.status_code == 200, released.text
-    assert released.json()["release_status"] == "released"
 
 
 # ---------------------------------------------------------------------------

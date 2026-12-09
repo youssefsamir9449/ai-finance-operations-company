@@ -4,7 +4,7 @@ DBI-001 is the schema of record. Some columns exist in the code and not in the d
 Each is listed here with why it exists, per the decision of 9 December: keep working
 safety rather than chase exact equality by removing it.
 
-Total: 131 columns across 27 tables.
+Total: 141 columns across 28 tables.
 
 | Table | Column | Why it exists |
 |---|---|---|
@@ -139,6 +139,16 @@ Total: 131 columns across 27 tables.
 | security.approval_policies | updated_at | change tracking; the API returns it and the audit trail uses it |
 | security.permission_catalog | created_at | carries state or provenance the document does not name; kept because it is in use |
 | security.permission_catalog | updated_at | change tracking; the API returns it and the audit trail uses it |
+| finance.account_code_mappings | client_id | tenant the rule belongs to; NULL means every client |
+| finance.account_code_mappings | currency | currency the rule applies to; NULL means every currency |
+| finance.account_code_mappings | source_field | which field of the prepared transaction the rule is keyed on |
+| finance.account_code_mappings | source_value | the value that field must hold |
+| finance.account_code_mappings | side | which side of the entry the mapped account lands on (debit or credit) |
+| finance.account_code_mappings | account_code | the account code the rule maps to; supplied as data, never by code |
+| finance.account_code_mappings | source_reference | provenance: the document that states the rule, when there is one |
+| finance.account_code_mappings | created_by | who recorded the rule |
+| finance.account_code_mappings | created_at | when the rule was recorded |
+| finance.transaction_staging | journal_draft_id | the entry a prepared transaction became, so a second promotion is refused |
 
 ## Judgement calls
 

@@ -15,35 +15,57 @@ nothing here adds a table or a column.
 | GET | `/clients/{client_id}/reporting-runs` | List one client's reports |
 | POST | `/clients/{client_id}/reporting-runs` | Open a report in review |
 | GET | `/reporting-runs/{id}` | Retrieve one report |
+| POST | `/reporting-runs/{id}/submit-review` | Send a report for review |
 | POST | `/reporting-runs/{id}/validate` | Record the review decision |
 | POST | `/reporting-runs/{id}/release` | Release it to the client |
 
 Every path goes through `ensure_tenant_access`, so a client user sees only their
 own tenant's reports and gets 404 for anything else.
 
-### The states, and why these words
+### The states (Founder decision, 2026-12-09)
 
-No reference document states the vocabulary of the two state columns, so the
-values are this project's convention and are recorded here rather than invented
-per endpoint:
+Two separate fields, never one enum. The column names come from the build pack
+and are kept so the schema does not diverge from it; the semantics are the
+founder's:
 
-* review (`finance.reporting_runs.validation_status`): `pending_review` on
-  creation, then `validated` or `rejected`;
-* delivery (`release_status`): `draft` on creation, then `released`.
+| Field in this doc | Column in the database | Values |
+|---|---|---|
+| review state | `finance.reporting_runs.validation_status` | `draft`, `pending_review`, `validated`, `rejected` |
+| delivery state | `release_status` | `draft`, `released` |
 
-Open question for the founder: if a reference document does name these states,
-these strings should be replaced with its wording.
+They are the same two fields the pack defines; only the names differ. If the
+founder wants the column names to match, that is a rename migration, not a
+behaviour change.
 
-### The ordering rules that are enforced
+Lifecycle, as he stated it:
 
-1. A report cannot be released before it is `validated` (409 `RULE_VIOLATION`).
-2. A release needs an approval request that is `approved` (409
-   `APPROVAL_REQUIRED` when it is pending or rejected, 404 when it does not
-   exist), has not expired, and names *this* report as its target (409
-   `RULE_VIOLATION` otherwise). An approval for another report does not release
-   this one.
-3. A released report cannot go back to review (409 `CONFLICT`).
-4. `validate` accepts only `validated` or `rejected` (422 otherwise).
+1. a new report is a draft (review `draft`, delivery `draft`);
+2. sending it for review puts it in `pending_review` (`POST
+   /reporting-runs/{id}/submit-review`; the pack does not name this verb, so the
+   path is this project's choice);
+3. passing review gives `validated`; failing gives `rejected`;
+4. a rejected report stays unreleasable until it is corrected and re-reviewed -
+   `submit-review` accepts a rejected report and moves it back to
+   `pending_review`;
+5. release happens only after validation **and** the recorded approvals of
+   whoever holds that authority.
+
+### Validated is not released
+
+`validated` means the report passed technical and quality review. It is not
+final approval, and it does not mean the client has the report. Release stays
+conditional on the recorded approvals, and the refusals say so in those terms:
+
+* not validated: "the report is not validated (draft); validated means the
+  report passed technical and quality review; it is not final approval, and
+  release needs the recorded approvals of whoever holds that authority";
+* validated but no approved approval request: the same sentence appears in the
+  `APPROVAL_REQUIRED` message, with the request's actual status.
+
+Other enforced refusals: validating a report that was never sent for review
+(409 `RULE_VIOLATION`), sending a report for review twice (409 `CONFLICT`),
+validating an already validated report (409 `CONFLICT`), releasing twice (409
+`CONFLICT`), and sending a released report back for review (409 `CONFLICT`).
 
 ### Posting confirmations
 
@@ -134,12 +156,91 @@ tenant's document is not disclosed). A journal line's `source_reference` is
 checked on creation as well as through the link endpoint, and the link endpoint
 refuses a line that belongs to a different draft.
 
-## 4. What is proven
+## 4. Staging-to-journal promotion (controlled action)
 
-* `python3 -m pytest -q` in `backend/`: **219 passed, 1 skipped**.
-  `tests/test_reporting.py` (16), `tests/test_documents_api.py` (16) and
-  `tests/test_transaction_drafts.py` (11) cover every refusal path above against
-  a real PostgreSQL with row level security on.
+A prepared transaction becomes one balanced journal draft, deterministically and
+with no model call.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/account-code-mappings` | The mapping rules in force |
+| POST | `/account-code-mappings` | Record one rule (data, not code) |
+| POST | `/transaction-drafts/{id}/promote` | Promote one prepared transaction |
+
+### The mapping is data, and it ships empty
+
+`finance.account_code_mappings` (migration 0024) holds one row per side of the
+entry:
+
+* `client_id` - the tenant the rule belongs to; NULL means every client;
+* `currency` - NULL means every currency;
+* `source_field` + `source_value` - which field of the prepared transaction the
+  rule is keyed on, and the value it must hold. The only fields accepted are
+  `proposed_account_code` and `transaction_type`, both from DBI-001 Part 12;
+* `side` - `debit` or `credit`;
+* `account_code` - the account the rule maps to;
+* `source_reference` - provenance, when a document states the rule.
+
+Nothing is seeded. No reference document states a chart of accounts for any
+client, so the table is created empty and the promotion refuses until someone
+supplies rules.
+
+### Resolution, and what it refuses
+
+Most specific first: this client and this currency, this client only, this
+currency only, then the rule that applies to everyone. The debit and the credit
+rule for one key always come from the same level, so a pair is never assembled
+from two different rules.
+
+Refusals, each with a test:
+
+* no rule for the key: 409 `RULE_VIOLATION`, with `missing_sides` naming which
+  side is absent and `mappings_configured` counting what exists;
+* two keys of the same transaction resolving to different account pairs: 409
+  `RULE_VIOLATION`, ambiguous, refused rather than guessed;
+* a prepared transaction with no positive amount or no currency: 409
+  `RULE_VIOLATION`;
+* no approved approval request naming this prepared transaction (pending,
+  rejected or expired): 409 `APPROVAL_REQUIRED`; naming another target: 409
+  `RULE_VIOLATION`; not existing: 404;
+* a second promotion of the same prepared transaction: 409 `CONFLICT`, with the
+  journal draft id it already produced (`transaction_staging.journal_draft_id`,
+  added in migration 0024).
+
+The entry it builds carries the evidence forward: both lines take the prepared
+transaction's `document_id` as their `source_reference`, so the journal draft is
+linked to evidence the moment it exists.
+
+### What the founder has to supply
+
+The exact rule set, stated so it can be answered without reading code:
+
+1. **Key field.** Should a rule be keyed on `transaction_type`, on
+   `proposed_account_code`, or on both (and if both, which one wins when a
+   transaction carries both and they disagree - today that is refused as
+   ambiguous)?
+2. **Debit and credit per key.** For each key value, which account code is
+   debited and which is credited? Nothing here knows a chart of accounts.
+3. **Scope.** Are rules per client, per currency, or shared? The table supports
+   all three, with the specificity order above; which one he wants to use is his
+   call.
+4. **Missing mapping.** Today the promotion refuses and names the missing side.
+   Does he want that, or a fallback account, or a queue for a human to map it?
+5. **What happens after promotion.** The journal draft is created as
+   `journal_status = draft`. Whether it then needs a separate posting approval,
+   and whether the prepared transaction should record a status (its
+   `transaction_status` stays NULL today because the document does not name its
+   values), are both open.
+
+## 5. What is proven
+
+* `python3 -m pytest -q` in `backend/`: **234 passed, 1 skipped**.
+  `tests/test_reporting.py` (19), `tests/test_documents_api.py` (16),
+  `tests/test_transaction_drafts.py` (11) and `tests/test_promotion.py` (12)
+  cover every refusal path above against a real PostgreSQL with row level
+  security on. The promotion tests supply their own mapping rules through a
+  test-only fixture with obviously fake account codes; no real chart of accounts
+  is asserted anywhere.
 * A live run over HTTP on a scratch database (`/tmp/verify/reporting_docs.py`):
   report opened in `pending_review`/`draft`; release refused before validation
   (409 `RULE_VIOLATION`); approved request; `validated`; released with a real
@@ -150,15 +251,23 @@ refuses a line that belongs to a different draft.
   version 1 listed, extraction requested, then validated; a transaction draft
   created with no status, evidence attached to it, a journal draft created with
   its first line already pointing at the document, and the evidence view
-  returning that document name for line 1 and null for line 2.
+  returning that document name for line 1 and null for line 2; a report walked
+  draft -> pending_review -> validated -> released; a test-only debit and credit
+  rule recorded through the API, a prepared transaction promoted into a two-line
+  balanced entry, a second promotion refused 409 `CONFLICT`, and a promotion
+  with no rule refused 409 `RULE_VIOLATION` naming both missing sides.
 
-## 5. Not proven, and why
+## 6. Not proven, and why
 
 * **Real object storage.** Content goes to a filesystem path. Backblaze B2 is not
   provisioned and nothing was spent.
 * **Actual extraction.** No model call is made and no key exists, so no fields
   are extracted from any document. The queue and the review step are real; the
   extraction is not.
+* **The mapping itself.** The mechanism is proven with fixture rules. No real
+  chart of accounts exists for any client, so no real transaction can be
+  promoted yet: the table is empty and the promotion refuses, which is the
+  intended behaviour until the founder supplies rules.
 * **Report delivery.** `release` records the delivery state and the release time.
   It does not render a report, produce a PDF, or send anything to the client;
   those need a rendering step and a delivery channel that are not built.

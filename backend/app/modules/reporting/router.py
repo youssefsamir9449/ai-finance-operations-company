@@ -3,17 +3,19 @@
 TIS-001 Part 21 F asks that "reports have review and delivery states" and that
 "posting confirmations are verifiable". This module is that claim in code.
 
-No document states the vocabulary of those states, so the values below are this
-project's convention and are stored exactly as the caller sends them:
+Two separate fields, never one enum (Founder decision, 2026-12-09). The column
+names come from the build pack and are kept:
 
-* review (``finance.reporting_runs.validation_status``): ``pending_review`` when
-  created, then ``validated`` or ``rejected``;
-* delivery (``release_status``): ``draft`` when created, then ``released`` or
-  ``withheld``.
+* review - ``finance.reporting_runs.validation_status``, exposed as the review
+  state: ``draft`` -> ``pending_review`` -> ``validated`` or ``rejected``. A
+  rejected report stays unreleasable until it is corrected and re-reviewed.
+* delivery - ``release_status``, exposed as the delivery state: ``draft`` ->
+  ``released``.
 
-One ordering rule is enforced because the two states only mean something
-together: a report cannot be released until it has been validated, and the
-release itself is a controlled action that needs an approved approval request.
+The two are not the same statement. ``validated`` means the report passed
+technical and quality review; it is not final approval. Release stays
+conditional on the recorded approvals of whoever holds that authority, so a
+validated report is still unreleased until those approvals exist.
 """
 from __future__ import annotations
 
@@ -30,7 +32,8 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import ensure_tenant_access, require
-from app.core.exceptions import ApprovalRequired, Conflict, NotFound, RuleViolation
+from app.core.approvals import approved_request
+from app.core.exceptions import Conflict, NotFound, RuleViolation
 from app.modules.approvals.models import ApprovalRequest, ApprovalStatus
 from app.modules.audit import service as audit
 from app.modules.finance.models import JournalDraft, JournalDraftLine, ReportingRun
@@ -38,11 +41,19 @@ from app.modules.identity.provider import Principal
 
 router = APIRouter(tags=["reporting"])
 
+# Review (finance.reporting_runs.validation_status)
+REVIEW_DRAFT = "draft"
 PENDING_REVIEW = "pending_review"
 VALIDATED = "validated"
 REJECTED = "rejected"
-DRAFT = "draft"
+# Delivery (finance.reporting_runs.release_status)
+DELIVERY_DRAFT = "draft"
 RELEASED = "released"
+
+VALIDATED_IS_NOT_APPROVAL = (
+    "validated means the report passed technical and quality review; it is not final approval, "
+    "and release needs the recorded approvals of whoever holds that authority"
+)
 
 
 class ReportingRunCreate(BaseModel):
@@ -78,40 +89,6 @@ class ValidationUpdate(BaseModel):
 class ReleaseRequest(BaseModel):
     approval_request_id: uuid.UUID
     document_id: uuid.UUID | None = None
-
-
-def _approved_request(
-    db: Session,
-    request_id: uuid.UUID,
-    *,
-    target_type: str,
-    target_id: uuid.UUID,
-    action: str,
-) -> ApprovalRequest:
-    """The approved request that authorizes one controlled action.
-
-    An approval only authorizes the exact target it names, and an expired one
-    authorizes nothing, so both are checked here rather than trusted.
-    """
-    request = db.get(ApprovalRequest, request_id)
-    if request is None:
-        raise NotFound("approval request not found")
-    if request.status is not ApprovalStatus.APPROVED:
-        raise ApprovalRequired(
-            f"the approval request is {request.status.value}; {action} cannot proceed without an approved one",
-            details={"status": request.status.value},
-        )
-    if request.expires_at is not None and request.expires_at <= datetime.now(timezone.utc):
-        raise ApprovalRequired(
-            f"the approval request has expired; {action} needs a current approval",
-            details={"expires_at": request.expires_at.isoformat()},
-        )
-    if request.target_type != target_type or request.target_id != str(target_id):
-        raise RuleViolation(
-            f"the approval request does not cover this {target_type.replace('_', ' ')}",
-            details={"approved_target": f"{request.target_type}:{request.target_id}"},
-        )
-    return request
 
 
 def _client(db: Session, client_id: uuid.UUID, principal: Principal) -> None:
@@ -159,8 +136,8 @@ def create_reporting_run(
         reporting_currency=payload.reporting_currency,
         source_closing_period_id=payload.source_closing_period_id,
         calculation_data=payload.calculation_data,
-        validation_status=PENDING_REVIEW,
-        release_status=DRAFT,
+        validation_status=REVIEW_DRAFT,
+        release_status=DELIVERY_DRAFT,
         created_at=datetime.now(timezone.utc),
     )
     db.add(run)
@@ -186,6 +163,34 @@ def get_reporting_run(
     return _run(db, run_id, principal)
 
 
+@router.post("/reporting-runs/{run_id}/submit-review", response_model=ReportingRunOut)
+def submit_for_review(
+    run_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:controlled_write")),
+) -> ReportingRun:
+    """Send a report for review: draft, or a rejected report being re-reviewed."""
+    run = _run(db, run_id, principal)
+    if run.release_status == RELEASED:
+        raise Conflict("a released report cannot go back for review")
+    if run.validation_status == PENDING_REVIEW:
+        raise Conflict("this report is already awaiting review")
+    if run.validation_status == VALIDATED:
+        raise Conflict("this report is already validated")
+    run.validation_status = PENDING_REVIEW
+    db.flush()
+    audit.record(
+        db,
+        event_type="reporting_run.submitted_for_review",
+        entity_type="reporting_run",
+        entity_id=run.id,
+        tenant_id=run.client_id,
+        actor_user_id=principal.user_id,
+        summary="report submitted for review",
+    )
+    return run
+
+
 @router.post("/reporting-runs/{run_id}/validate", response_model=ReportingRunOut)
 def validate_reporting_run(
     run_id: uuid.UUID,
@@ -196,6 +201,18 @@ def validate_reporting_run(
     run = _run(db, run_id, principal)
     if run.release_status == RELEASED:
         raise Conflict("a released report cannot be re-reviewed")
+    if run.validation_status == PENDING_REVIEW:
+        pass
+    elif run.validation_status in (REVIEW_DRAFT, REJECTED):
+        raise RuleViolation(
+            "the report is not awaiting review; a report is validated or rejected only after it has been sent for review",
+            details={"review_status": run.validation_status},
+        )
+    else:
+        raise Conflict(
+            f"this report is already {run.validation_status}",
+            details={"review_status": run.validation_status},
+        )
     run.validation_status = payload.status
     audit.record(
         db,
@@ -220,17 +237,19 @@ def release_reporting_run(
 ) -> ReportingRun:
     """Release a validated report to its client, behind an approved request."""
     run = _run(db, run_id, principal)
+    if run.release_status == RELEASED:
+        raise Conflict("this report has already been released")
     if run.validation_status != VALIDATED:
         raise RuleViolation(
-            "the report has not been validated; a report cannot be released before review",
-            details={"validation_status": run.validation_status},
+            f"the report is not validated ({run.validation_status}); {VALIDATED_IS_NOT_APPROVAL}",
+            details={"review_status": run.validation_status},
         )
-    request = _approved_request(
+    request = approved_request(
         db,
         payload.approval_request_id,
         target_type="reporting_run",
         target_id=run.id,
-        action="a release",
+        action=f"a release ({VALIDATED_IS_NOT_APPROVAL})",
     )
 
     run.release_status = RELEASED
@@ -335,7 +354,7 @@ def record_posting_confirmation(
     """Record the external posting reference. Posting is restricted: an approved
     approval request for this exact draft is required."""
     draft = _draft(db, draft_id, principal)
-    request = _approved_request(
+    request = approved_request(
         db,
         payload.approval_request_id,
         target_type="journal_draft",

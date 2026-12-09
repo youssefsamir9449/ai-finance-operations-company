@@ -37,6 +37,9 @@ class TransactionStaging(Base, UUIDPrimaryKeyMixin):
     proposed_account_code: Mapped[str | None] = mapped_column(String(100))
     transaction_status: Mapped[str | None] = mapped_column(String(30))
     external_system_id: Mapped[str | None] = mapped_column(String(200))
+    # Set once the prepared transaction has become a journal draft, so a second
+    # promotion is refused instead of creating a duplicate entry (migration 0024).
+    journal_draft_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -142,3 +145,26 @@ class ReportingRun(Base, UUIDPrimaryKeyMixin):
     document_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AccountCodeMapping(Base, UUIDPrimaryKeyMixin):
+    """Which account a prepared transaction lands on, as data (migration 0024).
+
+    One row is one side of the entry: a debit rule and a credit rule for the
+    same key make a balanced journal draft. ``client_id`` NULL means every
+    client; ``currency`` NULL means every currency. The table is created empty
+    because no reference document states a chart of accounts.
+    """
+
+    __tablename__ = "account_code_mappings"
+    __table_args__ = {"schema": "finance"}
+
+    client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    currency: Mapped[str | None] = mapped_column(CHAR(3))
+    source_field: Mapped[str] = mapped_column(String(50))
+    source_value: Mapped[str] = mapped_column(String(150))
+    side: Mapped[str] = mapped_column(String(10))
+    account_code: Mapped[str] = mapped_column(String(100))
+    source_reference: Mapped[str | None] = mapped_column(String(200))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

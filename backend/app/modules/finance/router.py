@@ -14,12 +14,14 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import ensure_tenant_access, require
-from app.core.exceptions import NotFound, RuleViolation
+from app.core.approvals import approved_request
+from app.core.exceptions import Conflict, NotFound, RuleViolation, ValidationFailure
 from app.modules.audit import service as audit
 from app.modules.clients.models import Client
 from app.modules.documents.models import Document
-from app.modules.finance import service
+from app.modules.finance import promotion, service
 from app.modules.finance.models import (
+    AccountCodeMapping,
     JournalDraft,
     JournalDraftLine,
     ReconciliationItem,
@@ -34,8 +36,13 @@ from app.modules.finance.schemas import (
     ReconciliationItemIn,
     ReconciliationItemOut,
     ReconciliationOut,
+    AccountCodeMappingIn,
+    AccountCodeMappingOut,
     EvidenceDocumentOut,
     JournalLineEvidenceOut,
+    MappingAppliedOut,
+    PromotionOut,
+    PromotionRequest,
     TransactionDraftCreate,
     TransactionDraftOut,
     TransactionEvidenceLink,
@@ -423,3 +430,147 @@ def link_journal_line_evidence(
         },
     )
     return line
+
+
+# ---------------------------------------------------------------------------
+# Account-code mappings (data, seeded empty) and the promotion
+# ---------------------------------------------------------------------------
+
+
+@router.get("/account-code-mappings", response_model=list[AccountCodeMappingOut])
+def list_account_code_mappings(
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:read")),
+) -> list[AccountCodeMapping]:
+    """The rules in force. Empty until someone supplies a chart of accounts."""
+    return list(
+        db.execute(
+            select(AccountCodeMapping).order_by(
+                AccountCodeMapping.source_field,
+                AccountCodeMapping.source_value,
+                AccountCodeMapping.side,
+            )
+        ).scalars()
+    )
+
+
+@router.post("/account-code-mappings", response_model=AccountCodeMappingOut, status_code=201)
+def create_account_code_mapping(
+    payload: AccountCodeMappingIn,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:controlled_write")),
+) -> AccountCodeMapping:
+    """Record one mapping rule.
+
+    The shape is fixed here and documented; the values are the founder's to
+    supply. Nothing is seeded, and a rule that duplicates another at the same
+    specificity is refused rather than silently shadowing it.
+    """
+    if payload.source_field not in promotion.SOURCE_FIELDS:
+        raise ValidationFailure(
+            "a mapping is keyed on a field of the prepared transaction",
+            details={"allowed": list(promotion.SOURCE_FIELDS)},
+        )
+    if payload.client_id is not None:
+        ensure_tenant_access(principal, payload.client_id)
+
+    from sqlalchemy.exc import IntegrityError
+
+    mapping = AccountCodeMapping(
+        client_id=payload.client_id,
+        currency=payload.currency,
+        source_field=payload.source_field,
+        source_value=payload.source_value,
+        side=payload.side,
+        account_code=payload.account_code,
+        source_reference=payload.source_reference,
+        created_by=principal.user_id,
+        created_at=datetime.now(timezone.utc),
+    )
+    db.add(mapping)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise Conflict(
+            "a mapping already exists for this key at this specificity",
+            details={
+                "source_field": payload.source_field,
+                "source_value": payload.source_value,
+                "side": payload.side,
+                "client_id": str(payload.client_id) if payload.client_id else None,
+                "currency": payload.currency,
+            },
+        ) from None
+    audit.record(
+        db,
+        event_type="account_code_mapping.created",
+        entity_type="account_code_mapping",
+        entity_id=mapping.id,
+        tenant_id=mapping.client_id,
+        actor_user_id=principal.user_id,
+        summary=f"{payload.source_field}={payload.source_value} {payload.side} -> {payload.account_code}",
+    )
+    return mapping
+
+
+@router.post("/transaction-drafts/{draft_id}/promote", response_model=PromotionOut)
+def promote_transaction_draft(
+    draft_id: uuid.UUID,
+    payload: PromotionRequest,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:controlled_write")),
+) -> PromotionOut:
+    """Turn a prepared transaction into a balanced journal draft.
+
+    A controlled action: it needs an approved approval request that names this
+    prepared transaction, it runs once per draft, and every account code comes
+    from the mapping table.
+    """
+    staging = _transaction(db, draft_id, principal)
+    if staging.journal_draft_id is not None:
+        raise Conflict(
+            "this prepared transaction has already been promoted",
+            details={"journal_draft_id": str(staging.journal_draft_id)},
+        )
+    approved_request(
+        db,
+        payload.approval_request_id,
+        target_type="transaction_staging",
+        target_id=staging.id,
+        action="a promotion",
+    )
+
+    draft, mapping = promotion.promote(db, staging)
+    audit.record(
+        db,
+        event_type="transaction_draft.promoted",
+        entity_type="transaction_staging",
+        entity_id=staging.id,
+        tenant_id=staging.client_id,
+        actor_user_id=principal.user_id,
+        summary=f"promoted to journal draft {draft.id}",
+        payload={
+            "journal_draft_id": str(draft.id),
+            "approval_request_id": str(payload.approval_request_id),
+            "mapping": {
+                "key": f"{mapping.source_field}={mapping.source_value}",
+                "client_specific": mapping.client_specific,
+                "currency_specific": mapping.currency_specific,
+            },
+        },
+    )
+    lines = list(
+        db.execute(
+            select(JournalDraftLine)
+            .where(JournalDraftLine.journal_draft_id == draft.id)
+            .order_by(JournalDraftLine.line_number)
+        ).scalars()
+    )
+    return PromotionOut(
+        transaction_draft_id=staging.id,
+        journal_draft_id=draft.id,
+        journal_reference=draft.journal_reference,
+        mapping=MappingAppliedOut(**mapping.__dict__),
+        lines=[JournalLineOut.model_validate(line) for line in lines],
+    )
