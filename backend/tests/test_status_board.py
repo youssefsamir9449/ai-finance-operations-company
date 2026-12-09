@@ -80,10 +80,13 @@ def test_every_count_matches_the_rows_it_summarises(status: dict) -> None:
 
 
 def test_no_count_is_typed_into_the_board() -> None:
-    """The board reads the generated file; a KPI block in source is the old bug."""
-    board = (BOARD / "board.tsx").read_text(encoding="utf-8")
+    """No figure on the page is typed into source.
+
+    The status section that read `status.generated.json` is off the page now, but
+    the rule it protected still holds: the blueprint must not carry a hand-typed
+    KPI block.
+    """
     blueprint = (BOARD / "blueprint.ts").read_text(encoding="utf-8")
-    assert "status.generated.json" in board, "the board no longer imports the generated figures"
     assert "export const KPIS" not in blueprint, (
         "a typed KPI block is back in the board's blueprint.ts; the figures come from "
         "status.generated.json, not from source"
@@ -143,12 +146,14 @@ def test_the_file_carries_every_live_screen() -> None:
         assert (BOARD / "live" / source.name).exists(), f"{source.name} is not in the File"
 
 
-def test_the_page_is_the_app_only() -> None:
-    """The figures are not on this page: the dashboard File carries them.
+def test_the_page_keeps_the_board_and_the_app_but_not_the_status_block() -> None:
+    """He asked for the status block to come off the page, not for the board.
 
-    The generator and this file stay, because they are what keeps the numbers
-    honest, but nothing renders the board here any more.
+    The header, the note, the nine tabs and the blueprint stay, and the app stays
+    one click away behind its tab. What went is the generated status section.
     """
     page = (BOARD / "App.tsx").read_text(encoding="utf-8")
-    assert "StatusBoard" not in page
-    assert "from './root'" in page
+    assert "StatusBoard" in page and "from './root'" in page
+    board = (BOARD / "board.tsx").read_text(encoding="utf-8")
+    assert "hq-status" not in board
+    assert "status.generated.json" not in board

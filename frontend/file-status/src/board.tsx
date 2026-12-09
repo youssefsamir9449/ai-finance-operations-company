@@ -12,7 +12,6 @@ import {
   roleById, agentById, divById, statusById, agentOfRole, totalCost, totalTokens,
   type Approval, type Role,
 } from './blueprint';
-import STATUS from './status.generated.json';
 
 /* ==========================================================================
    صفحة المؤسس — على بلاينت شركة العمليات المالية (AI Finance Operations Agency)
@@ -372,53 +371,6 @@ export function StatusBoard() {
           طابور الموافقات وسجل الشغل جايين من سجلات الشغل الحقيقية، والباقات والعملاء والعمليات والوكلاء والهيكل
           لسه عرض لهيكل البلابن بأرقام الوثيقة.
         </p>
-
-        <section className="hq-status" aria-label="حالة الشغل من آخر تشغيل">
-          <div className="hq-status-head">
-            <h2 className="hq-status-title">حالة الشغل من آخر تشغيل</h2>
-            <span className="hq-status-prov">
-              مولّدة من كوميت <code dir="ltr">{STATUS.source_commit.slice(0, 7)}</code> في{' '}
-              {new Date(STATUS.generated_at).toLocaleString('ar-EG', {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-                timeZone: 'Africa/Cairo',
-              })}{' '}
-              — كل رقم هنا من التشغيل نفسه، مش مكتوب بإيد
-            </span>
-          </div>
-          <ul className="hq-status-kpis">
-            {STATUS.kpis.map((k) => (
-              <li key={k.id}>
-                <span className="hq-status-v" dir="auto">
-                  {k.value}
-                </span>
-                <span className="hq-status-l">{k.ar}</span>
-                <span className="hq-status-s">{k.sub}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="hq-status-row">
-            <span className="hq-status-tag">عيوب اتكشفت واتصلحت</span>
-            <ul className="hq-status-defects">
-              {STATUS.defects.map((d) => (
-                <li key={d.id}>
-                  {d.ar}
-                  <span className="hq-status-fix" dir="ltr">
-                    {d.fixed_by}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="hq-status-row">
-            <span className="hq-status-tag hq-status-tag-wait">مستني قرارك</span>
-            <ul className="hq-status-defects">
-              {STATUS.blockers.map((b) => (
-                <li key={b.id}>{b.ar}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
 
         <nav className="hq-tabs" aria-label="أقسام اللوحة">
           {TABS.map((t) => (
