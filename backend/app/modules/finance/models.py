@@ -27,6 +27,9 @@ class TransactionStaging(Base, UUIDPrimaryKeyMixin):
     engagement_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     task_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     document_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    # Which reading of the document produced this row (migration 0034). NULL when
+    # the draft was keyed by hand or predates the column; never invented.
+    extraction_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
     transaction_type: Mapped[str | None] = mapped_column(String(50))
     transaction_date: Mapped[date | None] = mapped_column(Date)
     accounting_period: Mapped[date | None] = mapped_column(Date)

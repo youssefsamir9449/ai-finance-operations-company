@@ -120,6 +120,9 @@ def test_a_document_becomes_prepared_transactions_with_their_provenance(
         assert draft.status_code == 200, draft.text
         row = draft.json()
         assert row["document_id"] == document_id
+        # The draft names the extraction that produced it, not only the document,
+        # so the review path can say which reading a figure came from.
+        assert row["extraction_id"] == body["extraction_id"]
         assert row["amount"] is not None
         # The extraction states what the document said and proposes nothing.
         assert row["proposed_account_code"] is None
@@ -208,3 +211,15 @@ def test_a_stub_extraction_is_recorded_as_a_stub(client, founder_headers, provid
     assert payload["stub"] is True
     assert payload["source"] == "stub:v0"
     assert len(payload["drafts"]) == 2
+
+
+def test_a_draft_keyed_by_hand_has_no_extraction_reference(client, founder_headers):
+    """The column is nullable on purpose: no extraction existed, so none is invented."""
+    client_id = _new_client(client, founder_headers)
+    created = client.post(
+        f"/api/v1/clients/{client_id}/transaction-drafts",
+        headers=founder_headers,
+        json={"transaction_type": "bank_fee", "amount": "10.0000", "currency": "EGP"},
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["extraction_id"] is None

@@ -215,6 +215,8 @@ def extract_to_drafts(
             client_id=document.client_id,
             entity_id=document.entity_id,
             document_id=document.id,
+            # The draft names the reading that produced it, not only the document.
+            extraction_id=extraction.id,
             transaction_type=item.transaction_type,
             transaction_date=item.transaction_date,
             description=item.description,

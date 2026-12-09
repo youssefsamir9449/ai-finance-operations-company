@@ -158,6 +158,8 @@ class TransactionDraftOut(BaseModel):
     engagement_id: uuid.UUID | None
     task_id: uuid.UUID | None
     document_id: uuid.UUID | None
+    # The extraction that produced this draft, when one did.
+    extraction_id: uuid.UUID | None = None
     transaction_type: str | None
     transaction_date: date | None
     accounting_period: date | None
