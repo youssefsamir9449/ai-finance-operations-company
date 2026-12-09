@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.core.deps import get_principal, require
+from app.core.deps import ensure_tenant_access, get_principal, require
 from app.core.exceptions import Conflict, NotFound, RuleViolation
 from app.modules.identity.provider import Principal
 from app.core.database import get_db
@@ -437,6 +437,10 @@ def create_agent_instance(
     principal: Principal = Depends(require("agent:controlled_write")),
 ) -> AgentInstance:
     role = _get_role(db, payload.agent_role_id)
+    # An instance can be bound to a client, and the binding is a tenant boundary:
+    # a client user may only bind one inside their own tenant.
+    if payload.tenant_id is not None:
+        ensure_tenant_access(principal, payload.tenant_id)
     instance = AgentInstance(
         agent_role_id=role.id,
         agent_version_id=payload.agent_version_id,

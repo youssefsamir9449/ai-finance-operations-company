@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.deps import require
+from app.core.deps import ensure_tenant_access, require
 from app.core.exceptions import Conflict, NotFound, ValidationFailure
 from app.modules.identity.provider import Principal
 from app.core.security import hash_password
@@ -161,6 +161,10 @@ def create_user(
         raise Conflict("user email already exists")
     if payload.is_founder and not principal.is_founder:
         raise ValidationFailure("only a founder can create another founder account")
+    # A user bound to a client is that client's portal identity, so creating one
+    # in another tenant is a tenant boundary and not a permission detail.
+    if payload.tenant_id is not None:
+        ensure_tenant_access(principal, payload.tenant_id)
     user = User(
         email=email,
         display_name=payload.display_name or payload.email,
