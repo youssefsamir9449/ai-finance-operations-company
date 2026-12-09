@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.core.identifiers import next_task_code
 from app.core.database import utcnow
 from app.modules.tasks.models import (
     DependencyType,
@@ -167,7 +168,7 @@ def start_run(
             client_id=client_id,
             engagement_id=engagement_id,
             workflow_run_id=run.id,
-            task_code=f"{definition.get('workflow_code', 'WF')}-{code}",
+            task_code=next_task_code(db, f"{definition.get('workflow_code', 'WF')}-{code}"),
             task_type=spec.get("task_type", "generic"),
             title=spec.get("title") or code,
             description=spec.get("description"),

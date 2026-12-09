@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.deps import effective_tenant_filter, ensure_tenant_access, require
 from app.core.exceptions import Conflict, NotFound, RuleViolation
+from app.core.identifiers import next_task_code
 from app.modules.audit import service as audit
 from app.modules.identity.provider import Principal
 from app.modules.tasks.models import Task, TaskEvent, TaskStatus
@@ -29,8 +30,8 @@ def _get_task(db: Session, task_id: uuid.UUID, principal: Principal) -> Task:
 
 
 def _next_task_code(db: Session) -> str:
-    count = db.query(Task).count()
-    return f"TSK-{count + 1:06d}"
+    """A code the database allocates, so two creates cannot receive the same one."""
+    return next_task_code(db)
 
 
 @router.get("/tasks", response_model=list[TaskOut])
