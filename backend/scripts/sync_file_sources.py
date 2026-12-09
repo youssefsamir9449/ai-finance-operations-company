@@ -1,14 +1,14 @@
-"""Write the File project's copies from the live app, and check they still match.
+"""Write the File project's copies from the app, and check they still match.
 
 The Files build cannot resolve an import from outside the project directory — the
 build answers `Could not resolve "../../src/..."` — so `frontend/file-status` has
-to carry its own copies of the app's modules. Copies are where drift lives, so
-they are not source: this script writes them from `frontend/src`, and the check
-mode fails when a copy differs from what it would write.
+to carry its own copies of the modules the status board reads from
+`frontend/src`. Copies are where drift lives, so they are not source: this script
+writes them from `frontend/src`, and the check mode fails when a copy differs
+from what it would write.
 
-Nothing here is hand-edited. The four renderer adaptations are applied by this
-script, by name, with the reason, so a copy that stops matching is a build
-failure rather than a mystery.
+The live app is no longer copied: a hosted File cannot call the API (see
+`docs/deployment-config.md`), so the File shows a signpost instead.
 
     python scripts/sync_file_sources.py            # write the copies
     python scripts/sync_file_sources.py --check    # fail if any copy differs
@@ -34,91 +34,12 @@ COPIES = {
     "scene.tsx": "scene.tsx",
     "workforce.ts": "workforce.ts",
     "workforce-views.tsx": "workforce-views.tsx",
-    "App.tsx": "deck-app.tsx",
-    "api/types.ts": "api/types.ts",
-    "api/client.ts": "api/client.ts",
 }
 
-# The live app's screens, copied and then adapted for the Files renderer.
-LIVE = (
-    "auth.tsx",
-    "login.tsx",
-    "portal.tsx",
-    "shell.tsx",
-    "ui.tsx",
-    "views-finance.tsx",
-    "views-foundation.tsx",
-    "views.tsx",
-    "live.css",
-)
-
-# Prepended to a copy after its patches: the import a patch relies on.
-PREPEND = {
-    "api/client.ts": "import { API_BASE_URL } from './config';\n",
-}
-
-# name -> [(source text, replacement, why)]
-PATCHES: dict[str, list[tuple[str, str, str]]] = {
-    "shell.tsx": [
-        (
-            "import { App as BlueprintApp } from '../App';",
-            "import { App as BlueprintApp } from '../deck-app';",
-            "the blueprint tab renders the deck copy the File carries",
-        ),
-    ],
-    "ui.tsx": [
-        (
-            "import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';",
-            "import { useCallback, useEffect, useRef, useState } from 'react';",
-            "the renderer's React has no useSyncExternalStore",
-        ),
-        (
-            """/** When the last successful read landed, in this browser's clock. */
-export function useLastRefreshAt(): number {
-  return useSyncExternalStore(subscribeRefresh, () => lastRefreshAt, () => 0);
-}""",
-            """/**
- * When the last successful read landed, in this browser's clock.
- *
- * Adapted for the Files renderer: its React stand-in has no
- * `useSyncExternalStore`, so the same subscription is read through state. The
- * behaviour is the same — subscribe on mount, read the current value, update on
- * every refresh — and the live app keeps the original hook.
- */
-export function useLastRefreshAt(): number {
-  const [value, setValue] = useState(lastRefreshAt);
-  useEffect(() => {
-    setValue(lastRefreshAt);
-    return subscribeRefresh(() => setValue(lastRefreshAt));
-  }, []);
-  return value;
-}""",
-            "no useSyncExternalStore in the renderer",
-        ),
-    ],
-    "login.tsx": [
-        (
-            """const DEV_EMAIL = (import.meta.env.VITE_DEV_LOGIN_EMAIL as string | undefined) ?? '';
-const DEV_PASSWORD = (import.meta.env.VITE_DEV_LOGIN_PASSWORD as string | undefined) ?? '';
-const DEV_HINT_ENABLED = import.meta.env.DEV && Boolean(DEV_EMAIL && DEV_PASSWORD);""",
-            """// Adapted for the File build: it compiles these sources to a static bundle with
-// no `import.meta.env` at all, so the environment is empty here and the
-// development hint is always off. The live app keeps the real lookup.
-const ENV: Record<string, string | boolean | undefined> = {};
-const DEV_EMAIL = (ENV.VITE_DEV_LOGIN_EMAIL as string | undefined) ?? '';
-const DEV_PASSWORD = (ENV.VITE_DEV_LOGIN_PASSWORD as string | undefined) ?? '';
-const DEV_HINT_ENABLED = ENV.DEV === true && Boolean(DEV_EMAIL && DEV_PASSWORD);""",
-            "no import.meta.env in a static bundle",
-        ),
-    ],
-    "api/client.ts": [
-        (
-            "const BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? '/api/v1';",
-            "const BASE: string = API_BASE_URL;",
-            "the File has no import.meta.env; its base URL is one constant in api/config.ts",
-        ),
-    ],
-}
+# No adaptations are needed: the modules copied above are plain modules that the
+# renderer compiles unchanged.
+PATCHES: dict[str, list[tuple[str, str, str]]] = {}
+PREPEND: dict[str, str] = {}
 
 
 def wanted() -> dict[pathlib.Path, str]:
@@ -135,48 +56,37 @@ def wanted() -> dict[pathlib.Path, str]:
                 )
             text = text.replace(old, new, 1)
         out[FILE / target] = PREPEND.get(source, "") + text
-    for name in LIVE:
-        text = (APP / "live" / name).read_text(encoding="utf-8")
-        for old, new, _why in PATCHES.get(name, []):
-            if old not in text:
-                raise SystemExit(
-                    f"sync_file_sources: the source of {name} no longer contains the text the "
-                    f"adaptation replaces ({old.splitlines()[0][:60]!r}). Fix the adaptation, "
-                    "do not edit the copy."
-                )
-            text = text.replace(old, new, 1)
-        out[FILE / "live" / name] = text
     return out
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--check", action="store_true", help="fail if a copy differs from its source")
-    args = parser.parse_args(argv)
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--check", action="store_true", help="fail if a copy differs from what this script writes"
+    )
+    args = parser.parse_args()
 
-    expected = wanted()
+    files = wanted()
     if args.check:
-        stale = []
-        for path, text in sorted(expected.items()):
-            current = path.read_text(encoding="utf-8") if path.exists() else None
-            if current != text:
-                stale.append(path.relative_to(ROOT).as_posix())
+        stale = [
+            path
+            for path, text in files.items()
+            if not path.exists() or path.read_text(encoding="utf-8") != text
+        ]
         if stale:
-            print("these File copies no longer match frontend/src:", file=sys.stderr)
-            for name in stale:
-                print(f"  {name}", file=sys.stderr)
-            print("run: cd backend && python scripts/sync_file_sources.py", file=sys.stderr)
+            print(f"{len(stale)} File copies do not match their source:", file=sys.stderr)
+            for path in stale:
+                print(f"  {path.relative_to(ROOT)}", file=sys.stderr)
             return 1
-        print(f"all {len(expected)} File copies match frontend/src")
+        print(f"all {len(files)} File copies match frontend/src")
         return 0
 
-    for path, text in expected.items():
+    for path, text in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
-        if not path.exists() or path.read_text(encoding="utf-8") != text:
-            path.write_text(text, encoding="utf-8")
-    print(f"wrote {len(expected)} files from frontend/src into frontend/file-status/src")
+        path.write_text(text, encoding="utf-8")
+    print(f"wrote {len(files)} files from frontend/src into frontend/file-status/src")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

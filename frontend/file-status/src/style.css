@@ -3191,18 +3191,48 @@ body {
   }
 }
 
-/* The File is drawn in an iframe the platform sizes to its content, so the app
-   shell's own `min-height: 100vh` has no stable viewport to fill: it feeds its
-   growth and pushes the first screen about 1200px below the top. Give the app a
-   fixed window here and let it scroll inside. */
-.fs-app {
-  height: 780px;
-  overflow-y: auto;
+.fs-signpost {
+  max-width: 760px;
+  margin: 32px auto;
+  padding: 28px 26px;
+  border-radius: 18px;
+  border: 1px solid rgba(120, 165, 235, 0.18);
+  background: #0d1730;
+  color: #eaf1ff;
+  line-height: 1.9;
 }
 
-/* Inside that window the shell's own viewport-height minimum would still equal
-   the iframe height the host derived from it, which is the loop itself. Let the
-   content decide its height and let the window scroll. */
-.fs-app .lv-root {
-  min-height: 0;
+.fs-signpost-title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  color: #3ee0f0;
 }
+
+.fs-signpost p {
+  margin: 0 0 12px;
+  color: #c7d5ee;
+  font-size: 14.5px;
+}
+
+.fs-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  color: #ffc46b;
+  padding: 0 4px;
+}
+
+.fs-signpost-link {
+  direction: ltr;
+  text-align: left;
+  word-break: break-all;
+}
+
+.fs-signpost-link a {
+  color: #3ee0f0;
+}
+
+.fs-signpost-note {
+  color: #9fb1d2 !important;
+  font-size: 13px !important;
+}
+

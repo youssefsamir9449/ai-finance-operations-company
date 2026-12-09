@@ -44,6 +44,32 @@ suite against it, running the migration chain up and back down there, and only t
 changing the word "unverified" in this document. Until then no document should say 19
 as if it had run.
 
+## Cross-origin access (CORS)
+
+The API answers a browser only for origins on `CORS_ORIGINS` (exact strings,
+comma separated) plus `CORS_ORIGIN_REGEX` (a pattern, empty by default, for a
+host whose page origin changes per build). Anything else fails at the preflight,
+which the browser sends before any request carrying `Authorization` or a JSON
+body.
+
+**A hosted File cannot call the API.** The Files renderer serves the File inside
+an iframe sandboxed without `allow-same-origin`, so the page has no origin and
+every request from it arrives as `Origin: null`. Measured on 2026-12-09 against
+the deployed host: `OPTIONS /api/v1/auth/login` with `Origin: null` answers
+**HTTP 400 `Disallowed CORS origin`**. That response still carries
+`access-control-allow-origin: null` and `access-control-allow-credentials: true`,
+so the headers look right and only the status is wrong: the origin is not on the
+allow-list, so the preflight is refused and the browser stops there. A simple GET
+passes, because it needs no preflight; sign-in and every authenticated call do
+not. The same sandbox makes `sessionStorage` and `localStorage` throw
+`SecurityError`, so a session could not survive a reload there either.
+
+The fix would be adding `null` to `CORS_ORIGINS`. **It is deliberately not
+enabled.** `Origin: null` is what *any* sandboxed iframe on the web sends, so the
+allow-list would cover every sandboxed page rather than this one File. The File
+therefore shows a signpost to the deployed dashboard at `/app/` instead of
+embedding it; see `frontend/file-status/src/signpost.tsx`.
+
 ## Identity
 
 - Staging and Production: Auth0 as the OIDC provider. Founder account with
