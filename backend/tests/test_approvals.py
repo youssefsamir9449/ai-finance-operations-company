@@ -18,7 +18,7 @@ def test_approval_matrix_is_seeded_from_the_blueprint(client, founder_headers):
     assert policies["Invoice extraction"]["authority_level"] == "level_2_controlled"
 
 
-def test_restricted_action_requires_approved_request(client, founder_headers):
+def test_restricted_action_requires_approved_request(client, founder_headers, second_founder_headers):
     agent_id = _agent_id(client, founder_headers, "EX-02")
 
     blocked = client.put(
@@ -56,7 +56,7 @@ def test_restricted_action_requires_approved_request(client, founder_headers):
 
     approved = client.post(
         f"/api/v1/approvals/{request_id}/decide",
-        headers=founder_headers,
+        headers=second_founder_headers,
         json={"decision": "approved", "rationale": "unit test"},
     )
     assert approved.status_code == 200
@@ -86,7 +86,7 @@ def test_restricted_action_requires_approved_request(client, founder_headers):
     assert replay.status_code == 409
 
 
-def test_approval_cannot_be_reused_for_a_different_target(client, founder_headers):
+def test_approval_cannot_be_reused_for_a_different_target(client, founder_headers, second_founder_headers):
     agent_a = _agent_id(client, founder_headers, "EX-03")
     agent_b = _agent_id(client, founder_headers, "EX-04")
     request = client.post(
@@ -103,7 +103,7 @@ def test_approval_cannot_be_reused_for_a_different_target(client, founder_header
     request_id = request.json()["id"]
     client.post(
         f"/api/v1/approvals/{request_id}/decide",
-        headers=founder_headers,
+        headers=second_founder_headers,
         json={"decision": "approved"},
     )
     mismatched = client.put(
@@ -115,7 +115,7 @@ def test_approval_cannot_be_reused_for_a_different_target(client, founder_header
     assert "new approval" in mismatched.json()["error"]["message"]
 
 
-def test_double_decision_is_rejected(client, founder_headers):
+def test_double_decision_is_rejected(client, founder_headers, second_founder_headers):
     request = client.post(
         "/api/v1/approvals",
         headers=founder_headers,
@@ -132,19 +132,19 @@ def test_double_decision_is_rejected(client, founder_headers):
     request_id = request.json()["id"]
     first = client.post(
         f"/api/v1/approvals/{request_id}/decide",
-        headers=founder_headers,
+        headers=second_founder_headers,
         json={"decision": "rejected", "rationale": "too low"},
     )
     assert first.status_code == 200
     second = client.post(
         f"/api/v1/approvals/{request_id}/decide",
-        headers=founder_headers,
+        headers=second_founder_headers,
         json={"decision": "approved"},
     )
     assert second.status_code == 409
 
 
-def test_client_approval_must_be_decided_inside_the_tenant(client, founder_headers, client_user, two_clients):
+def test_client_approval_must_be_decided_inside_the_tenant(client, founder_headers, second_founder_headers, client_user, two_clients):
     request = client.post(
         "/api/v1/approvals",
         headers=founder_headers,
@@ -166,7 +166,7 @@ def test_client_approval_must_be_decided_inside_the_tenant(client, founder_heade
     # The founder is not a substitute for the client's own decision-maker.
     founder_attempt = client.post(
         f"/api/v1/approvals/{request_id}/decide",
-        headers=founder_headers,
+        headers=second_founder_headers,
         json={"decision": "approved"},
     )
     assert founder_attempt.status_code == 403
@@ -180,7 +180,7 @@ def test_client_approval_must_be_decided_inside_the_tenant(client, founder_heade
     assert client_attempt.json()["status"] == "approved"
 
 
-def test_external_professional_approval_is_not_available_in_phase_one(client, founder_headers):
+def test_external_professional_approval_is_not_available_in_phase_one(client, founder_headers, second_founder_headers):
     request = client.post(
         "/api/v1/approvals",
         headers=founder_headers,
@@ -195,7 +195,7 @@ def test_external_professional_approval_is_not_available_in_phase_one(client, fo
     assert request.status_code == 201
     decided = client.post(
         f"/api/v1/approvals/{request.json()['id']}/decide",
-        headers=founder_headers,
+        headers=second_founder_headers,
         json={"decision": "approved"},
     )
     assert decided.status_code == 403

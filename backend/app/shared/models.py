@@ -10,4 +10,7 @@ from app.modules.clients import models as client_models  # noqa: F401
 from app.modules.engagements import models as engagement_models  # noqa: F401
 from app.modules.approvals import models as approval_models  # noqa: F401
 from app.modules.audit import models as audit_models  # noqa: F401
+from app.modules.tasks import models as task_models  # noqa: F401
+from app.modules.workflows import models as workflow_models  # noqa: F401
+from app.workflow_engine.outbox import OutboxEvent  # noqa: F401
 from app.core.idempotency import IdempotencyKey  # noqa: F401

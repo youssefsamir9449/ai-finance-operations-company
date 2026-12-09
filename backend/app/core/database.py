@@ -59,6 +59,22 @@ class TimestampMixin:
     )
 
 
+class OptionalTenantMixin:
+    """Tenant reference for rows that may also be corporate (tenant NULL).
+
+    Task and workflow rows belong to a client when they are client work, and to
+    the agency itself when they are internal (TIS-001 Part 4.3 D/E do not
+    require a client for internal tasks).
+    """
+
+    tenant_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("clients.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+
+
 class TenantScopedMixin:
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(

@@ -21,6 +21,7 @@ class Settings(BaseSettings):
 
     # --- runtime -----------------------------------------------------------
     environment: str = "development"  # development | staging | production
+    redis_url: str | None = None
     api_prefix: str = "/api/v1"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 

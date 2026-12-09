@@ -137,7 +137,19 @@ def list_decisions(
     )
 
 
-def _authorize_decision(request: ApprovalRequest, principal: Principal) -> None:
+def _is_external_professional(db: Session, principal: Principal) -> bool:
+    from app.modules.identity.models import ClientUser
+
+    row = db.execute(
+        select(ClientUser).where(
+            ClientUser.user_id == principal.user_id,
+            ClientUser.client_role == "external_professional",
+        )
+    ).scalar_one_or_none()
+    return row is not None
+
+
+def _authorize_decision(request: ApprovalRequest, principal: Principal, db: Session) -> None:
     """Who may decide which approval type (Master Blueprint Part 11.2)."""
     if request.approval_type is ApprovalType.FOUNDER and not principal.is_founder:
         raise Forbidden("only the founder can decide a founder approval")
@@ -146,10 +158,15 @@ def _authorize_decision(request: ApprovalRequest, principal: Principal) -> None:
         if principal.corporate_scope or principal.tenant_id != request.tenant_id:
             raise Forbidden("a client approval must be decided inside the client tenant")
     if request.approval_type is ApprovalType.EXTERNAL_PROFESSIONAL:
-        raise Forbidden(
-            "external professional approvals require an external professional identity, "
-            "which Phase 1 does not provision"
-        )
+        # Milestone 4 decision: an external professional is a client user whose
+        # client_users.client_role is external_professional.
+        if not _is_external_professional(db, principal):
+            raise Forbidden(
+                "only an external professional identity can decide this approval"
+            )
+    # Segregation of duties: whoever raised the request may not decide it.
+    if request.requested_by_user_id is not None and request.requested_by_user_id == principal.user_id:
+        raise Forbidden("a requester may not decide their own approval request")
 
 
 def _expire_if_due(db: Session, request: ApprovalRequest) -> None:
@@ -209,7 +226,7 @@ def approve_request(
 ) -> ApprovalRequest:
     """Approve the exact action the request names (TIS-001 Part 6.9)."""
     request = _get_request(db, request_id, principal)
-    _authorize_decision(request, principal)
+    _authorize_decision(request, principal, db)
     _expire_if_due(db, request)
     return _decide(db, request, principal, DecisionKind.APPROVED, payload, "approval.approved")
 
@@ -222,7 +239,7 @@ def reject_request(
     principal: Principal = Depends(require("approval:controlled_write")),
 ) -> ApprovalRequest:
     request = _get_request(db, request_id, principal)
-    _authorize_decision(request, principal)
+    _authorize_decision(request, principal, db)
     _expire_if_due(db, request)
     return _decide(db, request, principal, DecisionKind.REJECTED, payload, "approval.rejected")
 
@@ -239,7 +256,7 @@ def expire_request(
     approver; before then only the founder may retire it early.
     """
     request = _get_request(db, request_id, principal)
-    _authorize_decision(request, principal)
+    _authorize_decision(request, principal, db)
     if request.status is not ApprovalStatus.PENDING:
         raise Conflict(f"approval request is already {request.status.value}")
     now = datetime.now(timezone.utc)
@@ -278,10 +295,15 @@ def decide_approval(
         if principal.corporate_scope or principal.tenant_id != request.tenant_id:
             raise Forbidden("a client approval must be decided inside the client tenant")
     if request.approval_type is ApprovalType.EXTERNAL_PROFESSIONAL:
-        raise Forbidden(
-            "external professional approvals require an external professional identity, "
-            "which Phase 1 does not provision"
-        )
+        # Milestone 4 decision: an external professional is a client user whose
+        # client_users.client_role is external_professional.
+        if not _is_external_professional(db, principal):
+            raise Forbidden(
+                "only an external professional identity can decide this approval"
+            )
+    # Segregation of duties: whoever raised the request may not decide it.
+    if request.requested_by_user_id is not None and request.requested_by_user_id == principal.user_id:
+        raise Forbidden("a requester may not decide their own approval request")
     approval_service.decide(
         db,
         request_id=request.id,

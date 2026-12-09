@@ -137,13 +137,13 @@ def _pending_founder_approval(client, founder_headers, target_id: str) -> dict:
     return created.json()
 
 
-def test_approve_and_reject_endpoints(client, founder_headers):
+def test_approve_and_reject_endpoints(client, founder_headers, second_founder_headers):
     agent_id = client.get("/api/v1/agents?q=EX-02", headers=founder_headers).json()[0]["id"]
 
     first = _pending_founder_approval(client, founder_headers, agent_id)
     approved = client.post(
         f"/api/v1/approvals/{first['id']}/approve",
-        headers=founder_headers,
+        headers=second_founder_headers,
         json={"rationale": "reviewed"},
     )
     assert approved.status_code == 200, approved.text
@@ -152,20 +152,20 @@ def test_approve_and_reject_endpoints(client, founder_headers):
     second = _pending_founder_approval(client, founder_headers, agent_id)
     rejected = client.post(
         f"/api/v1/approvals/{second['id']}/reject",
-        headers=founder_headers,
+        headers=second_founder_headers,
         json={"rationale": "not now"},
     )
     assert rejected.status_code == 200
     assert rejected.json()["status"] == "rejected"
 
 
-def test_approval_payload_hash_mismatch_is_refused(client, founder_headers):
+def test_approval_payload_hash_mismatch_is_refused(client, founder_headers, second_founder_headers):
     agent_id = client.get("/api/v1/agents?q=EX-02", headers=founder_headers).json()[0]["id"]
     request = _pending_founder_approval(client, founder_headers, agent_id)
 
     mismatch = client.post(
         f"/api/v1/approvals/{request['id']}/approve",
-        headers=founder_headers,
+        headers=second_founder_headers,
         json={"payload_hash": "0" * 64},
     )
     assert mismatch.status_code == 409
@@ -173,7 +173,7 @@ def test_approval_payload_hash_mismatch_is_refused(client, founder_headers):
 
     matching = client.post(
         f"/api/v1/approvals/{request['id']}/approve",
-        headers=founder_headers,
+        headers=second_founder_headers,
         json={"payload_hash": request["payload_hash"]},
     )
     assert matching.status_code == 200

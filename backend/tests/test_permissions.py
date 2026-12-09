@@ -51,7 +51,7 @@ def test_missing_permission_is_forbidden_with_detail(client, client_user):
     assert body["error"]["details"]["required_permission"] == "identity:read"
 
 
-def test_role_permission_change_requires_approval(client, founder_headers):
+def test_role_permission_change_requires_approval(client, founder_headers, second_founder_headers):
     roles = {role["code"]: role for role in client.get("/api/v1/roles", headers=founder_headers).json()}
     role_id = roles["client_report_viewer"]["id"]
 
@@ -79,7 +79,7 @@ def test_role_permission_change_requires_approval(client, founder_headers):
 
     decided = client.post(
         f"/api/v1/approvals/{approval_id}/decide",
-        headers=founder_headers,
+        headers=second_founder_headers,
         json={"decision": "approved", "rationale": "test"},
     )
     assert decided.status_code == 200

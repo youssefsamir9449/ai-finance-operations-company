@@ -215,6 +215,29 @@ def client_user(client: TestClient, founder_headers: dict[str, str], two_clients
 
 
 @pytest.fixture(scope="session")
+def second_founder_headers(client, founder_headers) -> dict[str, str]:
+    """A second founder: segregation of duties forbids deciding your own request."""
+    suffix = uuid.uuid4().hex[:6]
+    email = f"founder2-{suffix}@test.local"
+    password = "second-founder-password"
+    created = client.post(
+        "/api/v1/users",
+        headers=founder_headers,
+        json={
+            "email": email,
+            "full_name": "Second Founder",
+            "password": password,
+            "is_founder": True,
+            "role_codes": ["founder"],
+        },
+    )
+    assert created.status_code == 201, created.text
+    login = client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert login.status_code == 200, login.text
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
+@pytest.fixture(scope="session")
 def admin_session():
     with session_factory(get_admin_engine())() as session:
         apply_scope(session, None, True)

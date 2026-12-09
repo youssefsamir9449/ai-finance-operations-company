@@ -119,6 +119,9 @@ class ClientUser(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     status: Mapped[UserStatus] = mapped_column(
         enum_column(UserStatus, "client_user_status"), nullable=False, default=UserStatus.ACTIVE
     )
+    # Portal role inside the client (e.g. external_professional); separate from
+    # the corporate ``users.roles`` set.
+    client_role: Mapped[str | None] = mapped_column(String(64))
 
 
 class UserSession(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
