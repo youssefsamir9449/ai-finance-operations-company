@@ -1,0 +1,144 @@
+"""Finance records: staging, journal drafts, reconciliations, closing, reporting.
+
+DBI-001 Part 12. The database holds the rows; the rules that need the sum of the
+children (journal totals against the sum of the lines, Part 12.3 and 17.3) are
+enforced by the service in this module, and the tenant-aware keys in migration
+0019 keep every child inside its own client.
+"""
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+
+from sqlalchemy import CHAR, Date, DateTime, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.database import Base, UUIDPrimaryKeyMixin
+
+
+class TransactionStaging(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "transaction_staging"
+    __table_args__ = {"schema": "finance"}
+
+    client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    entity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    engagement_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    task_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    document_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    transaction_type: Mapped[str | None] = mapped_column(String(50))
+    transaction_date: Mapped[date | None] = mapped_column(Date)
+    accounting_period: Mapped[date | None] = mapped_column(Date)
+    reference_number: Mapped[str | None] = mapped_column(String(150))
+    description: Mapped[str | None] = mapped_column(Text)
+    amount: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    currency: Mapped[str | None] = mapped_column(CHAR(3))
+    proposed_account_code: Mapped[str | None] = mapped_column(String(100))
+    transaction_status: Mapped[str | None] = mapped_column(String(30))
+    external_system_id: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class JournalDraft(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "journal_drafts"
+    __table_args__ = (UniqueConstraint("client_id", "id", name="uq_journal_draft_client_id_id"), {"schema": "finance"})
+
+    client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    entity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    engagement_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    task_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    journal_reference: Mapped[str | None] = mapped_column(String(100))
+    journal_date: Mapped[date | None] = mapped_column(Date)
+    accounting_period: Mapped[date | None] = mapped_column(Date)
+    description: Mapped[str | None] = mapped_column(Text)
+    currency: Mapped[str | None] = mapped_column(CHAR(3))
+    total_debits: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    total_credits: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    journal_status: Mapped[str | None] = mapped_column(String(30))
+    approval_request_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    external_posting_id: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class JournalDraftLine(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "journal_draft_lines"
+    __table_args__ = {"schema": "finance"}
+
+    client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    journal_draft_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    line_number: Mapped[int | None] = mapped_column(Integer)
+    account_code: Mapped[str | None] = mapped_column(String(100))
+    description: Mapped[str | None] = mapped_column(Text)
+    debit_amount: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    credit_amount: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    currency: Mapped[str | None] = mapped_column(CHAR(3))
+    cost_center: Mapped[str | None] = mapped_column(String(100))
+    project_code: Mapped[str | None] = mapped_column(String(100))
+    source_reference: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+
+
+class ReconciliationRun(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "reconciliation_runs"
+    __table_args__ = (UniqueConstraint("client_id", "id", name="uq_reconciliation_client_id_id"), {"schema": "finance"})
+
+    client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    entity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    task_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    reconciliation_type: Mapped[str | None] = mapped_column(String(50))
+    account_reference: Mapped[str | None] = mapped_column(String(150))
+    period_start: Mapped[date | None] = mapped_column(Date)
+    period_end: Mapped[date | None] = mapped_column(Date)
+    source_balance: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    book_balance: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    difference: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    currency: Mapped[str | None] = mapped_column(CHAR(3))
+    status: Mapped[str | None] = mapped_column(String(30))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ReconciliationItem(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "reconciliation_items"
+    __table_args__ = {"schema": "finance"}
+
+    client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    reconciliation_run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    source_transaction_reference: Mapped[str | None] = mapped_column(String(200))
+    ledger_transaction_reference: Mapped[str | None] = mapped_column(String(200))
+    amount: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    match_status: Mapped[str | None] = mapped_column(String(30))
+    match_reason: Mapped[str | None] = mapped_column(Text)
+    evidence_reference: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+
+
+class ClosingPeriod(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "closing_periods"
+    __table_args__ = {"schema": "finance"}
+
+    client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    entity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    accounting_period: Mapped[date | None] = mapped_column(Date)
+    closing_type: Mapped[str | None] = mapped_column(String(20))
+    checklist_status: Mapped[str | None] = mapped_column(String(30))
+    unresolved_exceptions: Mapped[int | None] = mapped_column(Integer)
+    qa_status: Mapped[str | None] = mapped_column(String(30))
+    approval_status: Mapped[str | None] = mapped_column(String(30))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ReportingRun(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "reporting_runs"
+    __table_args__ = {"schema": "finance"}
+
+    client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    entity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    reporting_period: Mapped[date | None] = mapped_column(Date)
+    report_type: Mapped[str | None] = mapped_column(String(100))
+    reporting_currency: Mapped[str | None] = mapped_column(CHAR(3))
+    source_closing_period_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    calculation_data: Mapped[dict | None] = mapped_column(JSONB)
+    validation_status: Mapped[str | None] = mapped_column(String(30))
+    release_status: Mapped[str | None] = mapped_column(String(30))
+    document_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

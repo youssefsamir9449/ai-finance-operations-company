@@ -12,5 +12,7 @@ from app.modules.approvals import models as approval_models  # noqa: F401
 from app.modules.audit import models as audit_models  # noqa: F401
 from app.modules.tasks import models as task_models  # noqa: F401
 from app.modules.workflows import models as workflow_models  # noqa: F401
+from app.modules.documents import models as document_models  # noqa: F401
+from app.modules.finance import models as finance_models  # noqa: F401
 from app.workflow_engine.outbox import OutboxEvent  # noqa: F401
 from app.core.idempotency import IdempotencyKey  # noqa: F401
