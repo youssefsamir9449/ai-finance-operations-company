@@ -10,10 +10,10 @@ build/
 npm-debug.log*
 
 # Python backend
-api/.env
-!api/.env.example
-api/.venv/
+backend/.env
+!backend/.env.example
+backend/.venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-api/*.db
+backend/*.db

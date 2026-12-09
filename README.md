@@ -382,7 +382,7 @@ minContract = price × 3                           ← الحد الأدنى ل�
 
 ```bash
 git clone https://github.com/youssefsamir9449/ai-finance-operations-company.git
-cd ai-finance-operations-company
+cd ai-finance-operations-company/frontend
 npm install
 npm run dev        # http://127.0.0.1:5173
 ```
@@ -390,7 +390,7 @@ npm run dev        # http://127.0.0.1:5173
 نسخة إنتاج:
 
 ```bash
-npm run build      # الناتج في dist/
+npm run build      # الناتج في frontend/dist/
 npm run preview    # http://127.0.0.1:4173
 ```
 
@@ -421,7 +421,7 @@ npm run typecheck  # tsc --noEmit
 
 ## الباك إند — AI-COS API (Phase 1 Foundation)
 
-اللوحة دي واجهة. الباك إند اللي بيحوّلها لنظام تشغيل حقيقي موجود في `api/`، ومبني على ACOS-001 الجزء 18 (Phase 1): تسجيل الدخول، سجل التنظيم، سجل الأقسام، سجل الوكلاء، سجل العملاء، قاعدة البيانات، وإدارة الصلاحيات.
+اللوحة دي واجهة. الباك إند اللي بيحوّلها لنظام تشغيل حقيقي موجود في `backend/`، ومبني على ACOS-001 الجزء 18 (Phase 1): تسجيل الدخول، سجل التنظيم، سجل الأقسام، سجل الوكلاء، سجل العملاء، قاعدة البيانات، وإدارة الصلاحيات.
 
 الـ Phase 1 بس. المهام والـ workflows والمستندات والمحاسبة (Phase 2 لـ 6) لسه مش موجودة، بس الأماكن اللي هتدخل منها جاهزة.
 
@@ -430,7 +430,7 @@ npm run typecheck  # tsc --noEmit
 محتاج Python 3.10+ و PostgreSQL 14+.
 
 ```bash
-cd api
+cd backend
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
 
@@ -476,7 +476,7 @@ python -m uvicorn app.main:app --port 8000
 - **81 دور** من وثيقة الـ Workforce بكل حقولها، و7 أقسام، و11 صف من مصفوفة الموافقات. أي حقل الوثيقة ما ذكرتوش متسجّل NULL مش مخترع.
 - **تسجيل الدخول** JWT + bcrypt، ومكان جاهز لـ OIDC provider بدل الباسورد من غير ما يتغيّر أي endpoint.
 
-التفاصيل الكاملة والـ deviations في `api/README.md`، ومصدر كل صف في `api/app/seed/data/SOURCES.md`.
+التفاصيل الكاملة والـ deviations في `backend/README.md`، ومصدر كل صف في `backend/app/shared/seed/data/SOURCES.md`.
 
 ## Issues
 
