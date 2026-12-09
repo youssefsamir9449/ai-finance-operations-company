@@ -34,7 +34,6 @@ jobs:
       - name: pytest
         working-directory: backend
         env:
-          ALLOW_POSTGRES_VERSION_MISMATCH: "true"
         run: python -m pytest -q
 
   frontend:
@@ -105,7 +104,6 @@ jobs:
           BOOTSTRAP_FOUNDER_EMAIL: founder@ci.local
           BOOTSTRAP_FOUNDER_PASSWORD: ci-founder-password
           BOOTSTRAP_FOUNDER_NAME: CI Founder
-          ALLOW_POSTGRES_VERSION_MISMATCH: "true"
           DOCUMENT_STORAGE_PATH: /tmp/ci-docs
         run: |
           set -eu
@@ -125,7 +123,6 @@ jobs:
           BOOTSTRAP_FOUNDER_EMAIL: founder@ci.local
           BOOTSTRAP_FOUNDER_PASSWORD: ci-founder-password
           BOOTSTRAP_FOUNDER_NAME: CI Founder
-          ALLOW_POSTGRES_VERSION_MISMATCH: "true"
           DOCUMENT_STORAGE_PATH: /tmp/ci-docs
         run: |
           set -eu

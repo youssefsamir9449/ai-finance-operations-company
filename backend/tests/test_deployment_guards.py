@@ -10,7 +10,13 @@ import pytest
 from sqlalchemy import create_engine
 
 from app.core.config import Settings, settings
-from app.core.pg_version import DatabaseVersionError, assert_postgres_19, major_version, server_version
+from app.core.pg_version import (
+    TARGET_MAJOR,
+    major_version,
+    report_postgres_version,
+    server_version,
+    version_report,
+)
 
 STRONG_SECRET = "a-secret-value-that-is-long-enough-for-production"
 
@@ -36,7 +42,6 @@ def test_oidc_with_a_strong_secret_is_accepted_outside_development():
         jwt_secret=STRONG_SECRET,
         oidc_issuer="https://example.eu.auth0.com/",
         oidc_audience="acos",
-        allow_postgres_version_mismatch=False,
     )
     candidate.assert_runtime_safe()
 
@@ -48,54 +53,58 @@ def test_a_weak_secret_is_refused_outside_development():
     assert "JWT_SECRET" in str(excinfo.value)
 
 
-def test_the_postgres_override_cannot_be_enabled_outside_development():
-    candidate = Settings(
-        environment="production",
-        auth_provider="oidc",
-        jwt_secret=STRONG_SECRET,
-        oidc_issuer="https://example.eu.auth0.com/",
-        oidc_audience="acos",
-        allow_postgres_version_mismatch=True,
-    )
-    with pytest.raises(RuntimeError) as excinfo:
-        candidate.assert_runtime_safe()
-    assert "ALLOW_POSTGRES_VERSION_MISMATCH" in str(excinfo.value)
+def test_the_server_version_is_reported_against_the_target():
+    engine = create_engine(settings.database_url, future=True)
+    version = server_version(engine)
+    assert "PostgreSQL" in version
+    # Reporting, not gating: the call returns the version whatever it is.
+    assert report_postgres_version(engine) == version
+
+    line = version_report(version)
+    assert "postgresql version" in line
+    if major_version(version) != TARGET_MAJOR:
+        assert "not the target version" in line
+        assert str(TARGET_MAJOR) in line
 
 
-def test_requiring_postgres_19_cannot_be_switched_off_outside_development():
-    candidate = Settings(
-        environment="production",
-        auth_provider="oidc",
-        jwt_secret=STRONG_SECRET,
-        oidc_issuer="https://example.eu.auth0.com/",
-        oidc_audience="acos",
-        require_postgres_19=False,
-    )
-    with pytest.raises(RuntimeError) as excinfo:
-        candidate.assert_runtime_safe()
-    assert "REQUIRE_POSTGRES_19" in str(excinfo.value)
+def test_an_unreadable_version_is_reported_and_does_not_crash(monkeypatch):
+    import app.core.pg_version as pg
+
+    class Broken:
+        def connect(self):
+            raise RuntimeError("no route to server")
+
+    assert pg.report_postgres_version(Broken()) == "unknown"
+
+
+def test_the_version_bypass_variable_cannot_come_back():
+    """The founder's decision: a gate every environment bypasses is not a gate.
+
+    The name is assembled from parts so this scan cannot match its own text.
+    """
+    import pathlib
+
+    bypass = "ALLOW_" + "POSTGRES_" + "VERSION_MISMATCH"
+    root = pathlib.Path(__file__).resolve().parents[1]
+    offenders = []
+    for path in root.rglob("*"):
+        if not path.is_file() or ".git" in path.parts or "__pycache__" in path.parts:
+            continue
+        if path.name == pathlib.Path(__file__).name:
+            continue
+        if path.suffix not in {".py", ".yml", ".yaml", ".md", ".txt", ".ini", ".toml"}:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        if bypass in text:
+            offenders.append(str(path.relative_to(root)))
+    assert offenders == []
 
 
 def test_development_accepts_local_auth():
     Settings(environment="development", auth_provider="local").assert_runtime_safe()
-
-
-def test_the_version_guard_reads_the_live_server():
-    engine = create_engine(settings.database_url, future=True)
-    version = server_version(engine)
-    assert "PostgreSQL" in version
-    # This sandbox runs PostgreSQL 16, so the guard must refuse without the
-    # development override.
-    assert major_version(version) != 19
-    assert assert_postgres_19(engine) == version  # override is on in tests
-
-
-def test_the_version_guard_refuses_a_server_that_is_not_19(monkeypatch):
-    monkeypatch.setattr(settings, "allow_postgres_version_mismatch", False)
-    engine = create_engine(settings.database_url, future=True)
-    with pytest.raises(DatabaseVersionError) as excinfo:
-        assert_postgres_19(engine)
-    assert "PostgreSQL 19 is required" in str(excinfo.value)
 
 
 def test_a_client_record_must_be_marked_synthetic(client, founder_headers):

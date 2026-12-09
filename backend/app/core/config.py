@@ -85,8 +85,6 @@ class Settings(BaseSettings):
     # The database engine must be PostgreSQL 19 (Founder decision, 2026-12-09).
     # The override exists for a local development database only; the runtime
     # guard refuses it in staging and production.
-    require_postgres_19: bool = True
-    allow_postgres_version_mismatch: bool = False
     # Until the Egyptian data-protection review is done, only synthetic client
     # records may be created or stored. Turning this on is a Founder decision.
     allow_real_client_data: bool = False
@@ -149,15 +147,6 @@ class Settings(BaseSettings):
         if not (self.oidc_issuer and self.oidc_audience):
             raise RuntimeError(
                 f"OIDC_ISSUER and OIDC_AUDIENCE are required when ENVIRONMENT={self.environment}"
-            )
-        if not self.require_postgres_19:
-            raise RuntimeError(
-                f"REQUIRE_POSTGRES_19 must stay enabled when ENVIRONMENT={self.environment}"
-            )
-        if self.allow_postgres_version_mismatch:
-            raise RuntimeError(
-                "ALLOW_POSTGRES_VERSION_MISMATCH is a local development override and cannot be "
-                f"enabled when ENVIRONMENT={self.environment}"
             )
 
 

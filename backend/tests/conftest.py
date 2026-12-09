@@ -65,7 +65,6 @@ os.environ.update(
     DOCUMENT_STORAGE_PATH=tempfile.mkdtemp(prefix="acos-test-docs-"),
     # The pinned major is 19; this sandbox only has 16, and the override is
     # allowed in development and test only.
-    ALLOW_POSTGRES_VERSION_MISMATCH="true",
 )
 
 from alembic import command  # noqa: E402
