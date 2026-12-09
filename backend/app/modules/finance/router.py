@@ -21,7 +21,7 @@ from app.modules.audit import service as audit
 from app.modules.clients.models import Client, ClientEntity
 from app.modules.documents.models import Document
 from app.modules.exceptions.models import ExceptionRecord
-from app.modules.finance import classification, promotion, service
+from app.modules.finance import classification, extraction, promotion, service
 from app.modules.finance.models import (
     AccountCodeMapping,
     ClientAccount,
@@ -50,6 +50,7 @@ from app.modules.finance.schemas import (
     PromotionRequest,
     TransactionDraftCreate,
     TransactionDraftOut,
+    TransactionExtractionOut,
     TransactionEvidenceLink,
 )
 from app.modules.identity.provider import Principal
@@ -319,6 +320,43 @@ def create_transaction_draft(
         payload={"amount": str(draft.amount), "document_id": str(draft.document_id) if draft.document_id else None},
     )
     return draft
+
+
+@router.post(
+    "/documents/{document_id}/extract-transactions",
+    response_model=TransactionExtractionOut,
+    status_code=201,
+)
+def extract_document_transactions(
+    document_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:prepare")),
+) -> TransactionExtractionOut:
+    """Read a stored document into prepared transactions, with its provenance.
+
+    Nothing is proposed here: the extraction records what the document stated, and
+    FO-05 classifies it separately. A refusal writes nothing at all.
+    """
+    document = db.get(Document, document_id)
+    if document is None:
+        raise NotFound("document not found")
+    ensure_tenant_access(principal, document.client_id)
+    provider = extraction.build_provider()
+    try:
+        outcome = extraction.extract_to_drafts(
+            db, document, provider, actor_user_id=principal.user_id
+        )
+    except extraction.ExtractionRefused as refused:
+        db.rollback()
+        raise ValidationFailure(
+            str(refused), details={"document_id": str(document_id)}
+        ) from None
+    db.commit()
+    return TransactionExtractionOut(
+        extraction_id=outcome.extraction_id,
+        drafts=outcome.drafts,
+        source=outcome.source,
+    )
 
 
 @router.get("/transaction-drafts/{draft_id}", response_model=TransactionDraftOut)

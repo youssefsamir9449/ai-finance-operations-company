@@ -143,6 +143,14 @@ class TransactionDraftCreate(BaseModel):
     external_system_id: str | None = Field(default=None, max_length=200)
 
 
+class TransactionExtractionOut(BaseModel):
+    """What an extraction produced: the record, the drafts, and who made them."""
+
+    extraction_id: uuid.UUID
+    drafts: list[uuid.UUID]
+    source: str | None = None
+
+
 class TransactionDraftOut(BaseModel):
     id: uuid.UUID
     client_id: uuid.UUID | None

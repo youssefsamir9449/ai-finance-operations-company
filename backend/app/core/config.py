@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     session_content_store: str = "none"
     # none until a model key exists. The stub is never selected here.
     classification_provider: str = "none"
+    # none until a model key exists. The stub is never selected here.
+    extraction_provider: str = "none"
 
     # --- identity ----------------------------------------------------------
     # "local" = password + JWT issued by this service.
