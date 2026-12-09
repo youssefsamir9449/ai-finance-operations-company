@@ -103,6 +103,14 @@ client management, F-05 tasks, F-06 workflow monitor, F-07 approvals, F-08
 exceptions, F-09 agent performance, F-10 system health, reporting, documents,
 ledger, budgets, security.
 
+F-06 workflow monitor carries the run controls the engine already had routes
+for: pause on a run that is moving, resume on a paused or interrupted run, cancel
+on anything unfinished, and nothing on a finished run. Each button is the
+router's own transition, the screen reloads from the API after it, and a refusal
+is shown as the API's message rather than a cheerful state change. Proven in the
+headless browser: pause moved the run to paused on screen and in the API, resume
+back to running, cancel to cancelled, and the finished run offers no buttons.
+
 The five screens added last, field by field against Part 8.3:
 
 | Screen | Shown from the API | Specified but not recorded, so not shown |

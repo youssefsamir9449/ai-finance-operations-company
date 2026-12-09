@@ -6,6 +6,7 @@
  * Every state shown here comes from the API. Where the API does not say
  * something, the screen says it does not know rather than filling the gap.
  */
+import { useState } from 'react';
 import type {
   AgentInstanceRow,
   AgentRow,
@@ -17,7 +18,7 @@ import type {
   WorkflowRow,
   WorkflowRunRow,
 } from '../api/types';
-import { api } from '../api/client';
+import { ApiError, api } from '../api/client';
 import { Failure, Loading, Panel, Pill, useAsync, when } from './ui';
 
 export function OrganizationView() {
@@ -269,6 +270,37 @@ export function ClientsAdminView() {
 export function WorkflowMonitorView() {
   const workflows = useAsync((signal) => api.workflows(signal), []);
   const runs = useAsync((signal) => api.workflowRuns(undefined, signal), []);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  // The controls offered here are the transitions the API accepts, and nothing
+  // else: pause on a run that is moving, resume on a paused or interrupted one,
+  // cancel on anything not already finished. The router refuses the rest, so
+  // offering them would be a button that only ever errors.
+  const TERMINAL = new Set(['completed', 'failed', 'cancelled']);
+  const canPause = (status: string) => status === 'running' || status === 'pending';
+  const canResume = (status: string) => status === 'paused' || status === 'interrupted';
+  const canCancel = (status: string) => !TERMINAL.has(status);
+
+  async function act(runId: string, action: 'pause' | 'resume' | 'cancel') {
+    setBusy(`${runId}:${action}`);
+    setActionError(null);
+    try {
+      if (action === 'pause') await api.pauseWorkflowRun(runId);
+      else if (action === 'resume') await api.resumeWorkflowRun(runId);
+      else await api.cancelWorkflowRun(runId);
+      runs.reload();
+    } catch (error) {
+      setActionError(
+        error instanceof ApiError
+          ? error.message
+          : 'التشغيل ما اتغيّرش، والحالة اللي على الشاشة هي الحالة الحقيقية.',
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
   if (workflows.loading || runs.loading) return <Loading what="مراقبة سير العمل" />;
   if (workflows.error) return <Failure message={workflows.error} onRetry={workflows.reload} />;
   const workflowRows: WorkflowRow[] = workflows.data ?? [];
@@ -292,6 +324,11 @@ export function WorkflowMonitorView() {
           <strong>{failed}</strong>
         </div>
       </div>
+      {actionError && (
+        <p className="lv-error" role="alert">
+          {actionError}
+        </p>
+      )}
       <Panel title="سير العمل" hint="التعريفات وحالتها. الحالة بتبان زي ما هي، والتفعيل بيتم من الـ API.">
         <table className="lv-table">
           <thead>
@@ -321,7 +358,7 @@ export function WorkflowMonitorView() {
       </Panel>
       <Panel
         title="التشغيلات"
-        hint="أحدث 50 تشغيل. سبب الفشل بيظهر زي ما سجله المحرك، ومفيش سبب مخترع."
+        hint="أحدث 50 تشغيل. سبب الفشل بيظهر زي ما سجله المحرك، ومفيش سبب مخترع. الإيقاف والاستكمال والإلغاء بيتنفذوا في المحرك؛ الاستكمال بيسجّل حدث في الـ outbox."
       >
         <table className="lv-table">
           <thead>
@@ -330,22 +367,59 @@ export function WorkflowMonitorView() {
               <th>البداية</th>
               <th>النهاية</th>
               <th>سبب الفشل</th>
+              <th>إجراء</th>
             </tr>
           </thead>
           <tbody>
             {runRows.map((row) => (
-              <tr key={row.id} data-run-status={row.status}>
+              <tr key={row.id} data-run-status={row.status} data-run-id={row.id}>
                 <td>
                   <Pill value={row.status} />
                 </td>
                 <td>{when(row.started_at)}</td>
                 <td>{when(row.completed_at)}</td>
                 <td>{row.failure_reason ?? '—'}</td>
+                <td className="lv-row-actions">
+                  {canPause(row.status) && (
+                    <button
+                      type="button"
+                      className="lv-btn lv-btn-small"
+                      data-action="pause"
+                      disabled={busy === `${row.id}:pause`}
+                      onClick={() => act(row.id, 'pause')}
+                    >
+                      إيقاف مؤقت
+                    </button>
+                  )}
+                  {canResume(row.status) && (
+                    <button
+                      type="button"
+                      className="lv-btn lv-btn-small lv-btn-ok"
+                      data-action="resume"
+                      disabled={busy === `${row.id}:resume`}
+                      onClick={() => act(row.id, 'resume')}
+                    >
+                      استكمال
+                    </button>
+                  )}
+                  {canCancel(row.status) && (
+                    <button
+                      type="button"
+                      className="lv-btn lv-btn-small lv-btn-no"
+                      data-action="cancel"
+                      disabled={busy === `${row.id}:cancel`}
+                      onClick={() => act(row.id, 'cancel')}
+                    >
+                      إلغاء
+                    </button>
+                  )}
+                  {!canPause(row.status) && !canResume(row.status) && !canCancel(row.status) && '—'}
+                </td>
               </tr>
             ))}
             {runRows.length === 0 && (
               <tr>
-                <td colSpan={4}>مفيش تشغيلات لسه.</td>
+                <td colSpan={5}>مفيش تشغيلات لسه.</td>
               </tr>
             )}
           </tbody>

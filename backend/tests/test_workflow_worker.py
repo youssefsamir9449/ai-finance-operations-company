@@ -79,7 +79,9 @@ def test_pending_events_are_published_and_recorded(db, queue):
     db.add(row)
     db.flush()
 
-    published = publisher.publish_pending(db)
+    # Other tests leave pending rows behind, and the publisher takes them in
+    # creation order, so ask for enough that this row is certainly in the batch.
+    published = publisher.publish_pending(db, limit=500)
     db.flush()
 
     assert published >= 1
@@ -292,3 +294,32 @@ def test_the_worker_runs_as_its_own_process():
     )
     assert result.returncode == 0, result.stderr[-2000:]
     assert "missing: []" in result.stdout, result.stdout
+
+
+def test_the_publisher_takes_pending_rows_in_creation_order_up_to_its_limit(db, queue):
+    """Why a test that publishes must ask for a big enough batch.
+
+    Other modules leave pending rows behind, and the publisher takes them oldest
+    first up to `limit`. A test that expects its own fresh row to be delivered has
+    to allow for the backlog, or it silently publishes somebody else's events.
+    """
+    rows = []
+    for _ in range(55):
+        row = OutboxEvent(
+            event_type="task.updated",
+            aggregate_type="task",
+            aggregate_id=uuid.uuid4(),
+            available_at=utcnow(),
+        )
+        db.add(row)
+        rows.append(row)
+    db.flush()
+
+    assert publisher.publish_pending(db, limit=50) == 50
+    db.flush()
+    assert rows[0].status == OutboxStatus.PUBLISHED
+    assert rows[-1].status == OutboxStatus.PENDING, "the newest row is outside a 50-row batch"
+
+    assert publisher.publish_pending(db, limit=500) >= 1
+    db.flush()
+    assert rows[-1].status == OutboxStatus.PUBLISHED

@@ -256,3 +256,63 @@ def test_workflow_runs_can_be_listed_for_the_monitor(
     filtered = client.get("/api/v1/workflow-runs?status=cancelled", headers=founder_headers)
     assert filtered.status_code == 200, filtered.text
     assert filtered.json() == []
+
+
+def test_a_run_can_be_paused_resumed_and_cancelled_from_the_api(
+    client, founder_headers, client_user, two_clients
+):
+    """F-06's run controls: the three transitions the monitor offers, and the guard.
+
+    The screen offers pause on a run that is moving, resume on a paused one and
+    cancel on anything unfinished; these are the routes behind those buttons.
+    """
+    definition = client.post(
+        "/api/v1/workflows",
+        headers=founder_headers,
+        json={"workflow_code": f"WF-{uuid.uuid4().hex[:6]}", "workflow_name": "Pause proof",
+              "status": "draft"},
+    )
+    assert definition.status_code == 201, definition.text
+    definition_id = definition.json()["id"]
+    version = client.post(
+        f"/api/v1/workflows/{definition_id}/versions",
+        headers=founder_headers,
+        json={"definition": {"steps": [{"code": "A", "title": "Collect data",
+                                       "task_type": f"t{uuid.uuid4().hex[:8]}"}]}},
+    )
+    assert version.status_code == 201, version.text
+    assert client.post(
+        f"/api/v1/workflows/{definition_id}/activate", headers=founder_headers
+    ).status_code == 200
+
+    created = client.post(
+        "/api/v1/workflow-runs",
+        headers=founder_headers,
+        json={"workflow_definition_id": definition_id, "client_id": two_clients["a"]},
+    )
+    assert created.status_code == 201, created.text
+    run_id = created.json()["id"]
+    assert created.json()["status"] == "running"
+
+    # A client-portal user holds no workflow:controlled_write permission.
+    refused = client.post(f"/api/v1/workflow-runs/{run_id}/pause", headers=client_user["headers"])
+    assert refused.status_code == 403, refused.text
+    still_running = client.get(f"/api/v1/workflow-runs/{run_id}", headers=founder_headers)
+    assert still_running.json()["status"] == "running", "a refused pause must not change the run"
+
+    paused = client.post(f"/api/v1/workflow-runs/{run_id}/pause", headers=founder_headers)
+    assert paused.status_code == 200, paused.text
+    assert paused.json()["status"] == "paused"
+
+    resumed = client.post(f"/api/v1/workflow-runs/{run_id}/resume", headers=founder_headers)
+    assert resumed.status_code == 200, resumed.text
+    assert resumed.json()["status"] == "running"
+
+    cancelled = client.post(f"/api/v1/workflow-runs/{run_id}/cancel", headers=founder_headers)
+    assert cancelled.status_code == 200, cancelled.text
+    assert cancelled.json()["status"] == "cancelled"
+
+    # A finished run accepts none of them: the screen shows no buttons for it.
+    for action in ("pause", "resume", "cancel"):
+        late = client.post(f"/api/v1/workflow-runs/{run_id}/{action}", headers=founder_headers)
+        assert late.status_code == 409, f"{action} on a cancelled run: {late.status_code} {late.text}"

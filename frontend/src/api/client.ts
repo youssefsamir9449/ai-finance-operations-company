@@ -330,6 +330,12 @@ export const api = {
   workflows: (signal?: AbortSignal) => request<WorkflowRow[]>('/workflows', { signal }),
   workflowRuns: (status?: string, signal?: AbortSignal) =>
     request<WorkflowRunRow[]>(`/workflow-runs${status ? `?status=${status}` : ''}`, { signal }),
+  pauseWorkflowRun: (runId: string) =>
+    request<WorkflowRunRow>(`/workflow-runs/${runId}/pause`, { method: 'POST', body: {} }),
+  resumeWorkflowRun: (runId: string) =>
+    request<WorkflowRunRow>(`/workflow-runs/${runId}/resume`, { method: 'POST', body: {} }),
+  cancelWorkflowRun: (runId: string) =>
+    request<WorkflowRunRow>(`/workflow-runs/${runId}/cancel`, { method: 'POST', body: {} }),
 
   controls: (signal?: AbortSignal) => request<SecurityControl[]>('/security/controls', { signal }),
   engageControl: (code: string) =>
