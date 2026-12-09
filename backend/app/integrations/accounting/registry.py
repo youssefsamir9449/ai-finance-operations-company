@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Callable
 
 from app.core.exceptions import DomainError
-from app.integrations.accounting.base import AccountingAdapter
+from app.integrations.accounting.base import OPERATIONS, AccountingAdapter
 
 
 class AdapterUnavailable(DomainError):
@@ -21,6 +21,13 @@ _ADAPTERS: dict[str, Callable[[], AccountingAdapter]] = {}
 
 
 def register(name: str, factory: Callable[[], AccountingAdapter]) -> None:
+    """Register one provider. A capability the specification does not name is refused."""
+    probe = factory()
+    unknown = sorted(set(probe.capabilities) - set(OPERATIONS))
+    if unknown:
+        raise ValueError(
+            f"{name} declares capabilities the specification does not define: {', '.join(unknown)}"
+        )
     _ADAPTERS[name] = factory
 
 
