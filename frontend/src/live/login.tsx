@@ -7,6 +7,7 @@
  */
 import { useState, type FormEvent } from 'react';
 import { useAuth } from './auth';
+import { formFallback } from './ui';
 
 const DEV_EMAIL = (import.meta.env.VITE_DEV_LOGIN_EMAIL as string | undefined) ?? '';
 const DEV_PASSWORD = (import.meta.env.VITE_DEV_LOGIN_PASSWORD as string | undefined) ?? '';
@@ -19,8 +20,8 @@ export function LoginScreen() {
   const [busy, setBusy] = useState(false);
   const error = state.status === 'anonymous' ? state.error : null;
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
+  async function attempt() {
+    if (busy) return;
     setBusy(true);
     try {
       await signIn(email, password);
@@ -31,9 +32,19 @@ export function LoginScreen() {
     }
   }
 
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    void attempt();
+  }
+
+  // The embedded page cannot submit a form natively; see `formFallback`.
+  const submit = formFallback(() => {
+    void attempt();
+  });
+
   return (
     <div className="lv-root lv-login-wrap" dir="rtl" lang="ar">
-      <form className="lv-login" onSubmit={onSubmit}>
+      <form className="lv-login" onSubmit={onSubmit} {...submit.form}>
         <div className="lv-login-mark" aria-hidden="true">
           AI-COS
         </div>
@@ -72,7 +83,7 @@ export function LoginScreen() {
           </p>
         )}
 
-        <button type="submit" className="lv-btn lv-btn-primary" disabled={busy}>
+        <button type="submit" className="lv-btn lv-btn-primary" disabled={busy} {...submit.button}>
           {busy ? 'بيدخل…' : 'دخول'}
         </button>
 

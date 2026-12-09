@@ -3,6 +3,7 @@
  * formatting, status pills and the loading/error states.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
 import { ApiError } from '../api/client';
 
 export interface AsyncState<T> {
@@ -224,6 +225,36 @@ export function Panel({
       {children}
     </section>
   );
+}
+
+/**
+ * A form that still runs when the browser refuses to submit it.
+ *
+ * The Files renderer embeds the app in an iframe whose sandbox leaves out
+ * `allow-forms`. The browser then drops the submission a `type="submit" button
+ * or the Enter key would start: the click lands, the form's `onSubmit` never
+ * runs, and nothing appears in the console. These props call the same function
+ * straight from the click and the Enter key, so the form works both in the
+ * embedded page and in a normal browser, where `preventDefault` on the click
+ * keeps it from submitting twice.
+ */
+export function formFallback(run: () => void) {
+  return {
+    form: {
+      onKeyDown: (event: ReactKeyboardEvent<HTMLFormElement>) => {
+        const tag = (event.target as HTMLElement | null)?.tagName;
+        if (event.key !== 'Enter' || tag === 'TEXTAREA') return;
+        event.preventDefault();
+        run();
+      },
+    },
+    button: {
+      onClick: (event: ReactMouseEvent<HTMLButtonElement>) => {
+        event.preventDefault();
+        run();
+      },
+    },
+  };
 }
 
 export function Loading({ what }: { what: string }) {

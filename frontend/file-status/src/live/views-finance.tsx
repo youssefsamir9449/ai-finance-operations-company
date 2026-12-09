@@ -18,7 +18,7 @@ import type {
   ReportingRunRow,
   TransactionDraftRow,
 } from '../api/types';
-import { Failure, Loading, Panel, Pill, money, num, statusLabel, useAsync, when } from './ui';
+import { Failure, Loading, Panel, Pill, formFallback, money, num, statusLabel, useAsync, when } from './ui';
 
 const REVIEW_LABEL: Record<string, string> = {
   draft: 'مسودة',
@@ -331,8 +331,7 @@ export function DocumentsView() {
     }
   }
 
-  async function upload(event: React.FormEvent) {
-    event.preventDefault();
+  async function upload() {
     if (!file || !selected) return;
     setBusy('upload');
     setError(null);
@@ -356,6 +355,11 @@ export function DocumentsView() {
     }
   }
 
+  // The embedded page cannot submit a form natively; see `formFallback`.
+  const submit = formFallback(() => {
+    void upload();
+  });
+
   return (
     <div className="lv-view">
       <div className="lv-view-head">
@@ -372,7 +376,14 @@ export function DocumentsView() {
 
       <ClientPicker list={list} selected={selected} onPick={setPicked} clients={clients} />
 
-      <form className="lv-upload" onSubmit={upload}>
+      <form
+        className="lv-upload"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void upload();
+        }}
+        {...submit.form}
+      >
         <label className="lv-field">
           <span>ملف جديد</span>
           <input
@@ -381,7 +392,12 @@ export function DocumentsView() {
             disabled={!selected || busy === 'upload'}
           />
         </label>
-        <button type="submit" className="lv-btn lv-btn-primary" disabled={!file || !selected || busy === 'upload'}>
+        <button
+          type="submit"
+          className="lv-btn lv-btn-primary"
+          disabled={!file || !selected || busy === 'upload'}
+          {...submit.button}
+        >
           ابدأ الرفع
         </button>
         <span className="lv-muted">أقصى حجم 25 ميجا، وبصمة الملف بتتحفظ وتتحقق بعد الرفع.</span>

@@ -21,7 +21,7 @@ import type {
   WorkflowRunRow,
 } from '../api/types';
 import { ApiError, api } from '../api/client';
-import { Failure, Loading, Panel, Pill, useAsync, when } from './ui';
+import { Failure, Loading, Panel, Pill, formFallback, useAsync, when } from './ui';
 
 export function OrganizationView() {
   const departments = useAsync((signal) => api.departments(signal), []);
@@ -384,8 +384,7 @@ export function ClientsAdminView() {
 
   const rows: ClientRow[] = clients.data ?? [];
 
-  async function create(event: FormEvent) {
-    event.preventDefault();
+  async function create() {
     setBusy('create');
     setError(null);
     setNotice(null);
@@ -459,6 +458,11 @@ export function ClientsAdminView() {
     }
   }
 
+  // The embedded page cannot submit a form natively; see `formFallback`.
+  const submit = formFallback(() => {
+    void create();
+  });
+
   if (clients.loading) return <Loading what="العملاء" />;
   if (clients.error) return <Failure message={clients.error} onRetry={clients.reload} />;
 
@@ -467,7 +471,14 @@ export function ClientsAdminView() {
       title="العملاء"
       hint="كل عميل بتصنيف بياناته وعملته. التصنيف هو اللي بيحدد إذا كانت بياناته حقيقية أو تجريبية."
     >
-      <form className="lv-upload" onSubmit={create}>
+      <form
+        className="lv-upload"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void create();
+        }}
+        {...submit.form}
+      >
         <label className="lv-field">
           <span>الكود</span>
           <input
@@ -511,6 +522,7 @@ export function ClientsAdminView() {
           className="lv-btn lv-btn-primary"
           disabled={!draft.client_code.trim() || !draft.legal_name.trim() || busy === 'create'}
           data-action="create-client"
+          {...submit.button}
         >
           سجّل عميل
         </button>
