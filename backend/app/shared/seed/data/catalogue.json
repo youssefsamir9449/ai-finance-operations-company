@@ -1,6 +1,6 @@
 {
   "source": "AI Finance Operations Agency Database Build Pack v1.0, sql/migrations/0003_seed_reference_data.sql",
-  "note": "Values copied verbatim from the pack's own seed. The pack states no package price, so starting_price stays NULL and core.package_prices stays empty. The pack also seeds no package-to-service links, so core.package_services stays empty.",
+  "note": "Values copied verbatim from the pack's own seed. The founder settled the naming on 9 December 2026: the pack's package names win, and the Master Blueprint Part 20.2 names become descriptive text (description and package_configuration.blueprint_package_name) so client-facing material still maps. The pack states no package price, so starting_price stays NULL and core.package_prices stays empty. The pack also seeds no package-to-service links, so core.package_services stays empty.",
   "services": [
     {
       "service_code": "FIN-01",
@@ -84,8 +84,17 @@
       "included_transactions": 100,
       "included_bank_accounts": 1,
       "package_configuration": {
-        "tier": "essential"
-      }
+        "tier": "essential",
+        "blueprint_package_name": "Essential Finance Operations",
+        "blueprint_includes": [
+          "Bookkeeping",
+          "AP and AR recording",
+          "Bank Reconciliation",
+          "Basic Monthly Financial Summary"
+        ],
+        "blueprint_source": "Master Blueprint Part 20.2, Service Packaging"
+      },
+      "description": "Essential Finance Operations"
     },
     {
       "package_code": "EG-GROWTH",
@@ -95,8 +104,19 @@
       "included_transactions": 300,
       "included_bank_accounts": 3,
       "package_configuration": {
-        "tier": "growth"
-      }
+        "tier": "growth",
+        "blueprint_package_name": "Business Finance Operations",
+        "blueprint_includes": [
+          "Everything in Essential",
+          "Vendor Reconciliations",
+          "Customer Reconciliations",
+          "Monthly Closing",
+          "Financial Statements",
+          "Management Reporting"
+        ],
+        "blueprint_source": "Master Blueprint Part 20.2, Service Packaging"
+      },
+      "description": "Business Finance Operations"
     },
     {
       "package_code": "EG-FINANCE-PARTNER",
@@ -106,8 +126,20 @@
       "included_transactions": 800,
       "included_bank_accounts": 5,
       "package_configuration": {
-        "tier": "finance_partner"
-      }
+        "tier": "finance_partner",
+        "blueprint_package_name": "Finance Intelligence",
+        "blueprint_includes": [
+          "Everything in Business Finance Operations",
+          "Budgeting",
+          "Financial Forecasting",
+          "Variance Analysis",
+          "Profitability Analysis",
+          "Cash Flow Forecasting",
+          "Management Insights"
+        ],
+        "blueprint_source": "Master Blueprint Part 20.2, Service Packaging"
+      },
+      "description": "Finance Intelligence"
     },
     {
       "package_code": "INT-ESSENTIAL",
@@ -117,8 +149,17 @@
       "included_transactions": 100,
       "included_bank_accounts": 1,
       "package_configuration": {
-        "tier": "essential"
-      }
+        "tier": "essential",
+        "blueprint_package_name": "Essential Finance Operations",
+        "blueprint_includes": [
+          "Bookkeeping",
+          "AP and AR recording",
+          "Bank Reconciliation",
+          "Basic Monthly Financial Summary"
+        ],
+        "blueprint_source": "Master Blueprint Part 20.2, Service Packaging"
+      },
+      "description": "Essential Finance Operations"
     },
     {
       "package_code": "INT-GROWTH",
@@ -128,8 +169,19 @@
       "included_transactions": 300,
       "included_bank_accounts": 3,
       "package_configuration": {
-        "tier": "growth"
-      }
+        "tier": "growth",
+        "blueprint_package_name": "Business Finance Operations",
+        "blueprint_includes": [
+          "Everything in Essential",
+          "Vendor Reconciliations",
+          "Customer Reconciliations",
+          "Monthly Closing",
+          "Financial Statements",
+          "Management Reporting"
+        ],
+        "blueprint_source": "Master Blueprint Part 20.2, Service Packaging"
+      },
+      "description": "Business Finance Operations"
     },
     {
       "package_code": "INT-FINANCE-PARTNER",
@@ -139,8 +191,20 @@
       "included_transactions": 800,
       "included_bank_accounts": 5,
       "package_configuration": {
-        "tier": "finance_partner"
-      }
+        "tier": "finance_partner",
+        "blueprint_package_name": "Finance Intelligence",
+        "blueprint_includes": [
+          "Everything in Business Finance Operations",
+          "Budgeting",
+          "Financial Forecasting",
+          "Variance Analysis",
+          "Profitability Analysis",
+          "Cash Flow Forecasting",
+          "Management Insights"
+        ],
+        "blueprint_source": "Master Blueprint Part 20.2, Service Packaging"
+      },
+      "description": "Finance Intelligence"
     }
   ],
   "prices": [],

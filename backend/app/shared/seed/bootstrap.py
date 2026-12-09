@@ -465,27 +465,40 @@ def seed_catalogue(session: Session) -> dict:
         services_created += 1
 
     packages_created = 0
+    packages_updated = 0
     for entry in payload["packages"]:
+        fields = {
+            "package_name": entry["package_name"],
+            "description": entry.get("description"),
+            "market": entry["market"],
+            "currency": entry["currency"],
+            "included_transactions": entry["included_transactions"],
+            "included_bank_accounts": entry["included_bank_accounts"],
+            "package_configuration": {**entry["package_configuration"], "source": source},
+        }
         existing = session.execute(
             select(ServicePackage).where(ServicePackage.package_code == entry["package_code"])
         ).scalar_one_or_none()
         if existing is not None:
+            # The catalogue is reference data owned by this seeder: keep it on the
+            # stated values instead of leaving an older copy in place.
+            changed = False
+            for field, value in fields.items():
+                if getattr(existing, field) != value:
+                    setattr(existing, field, value)
+                    changed = True
+            packages_updated += 1 if changed else 0
             continue
         session.add(
-            ServicePackage(
-                package_code=entry["package_code"],
-                package_name=entry["package_name"],
-                market=entry["market"],
-                currency=entry["currency"],
-                included_transactions=entry["included_transactions"],
-                included_bank_accounts=entry["included_bank_accounts"],
-                package_configuration={**entry["package_configuration"], "source": source},
-                status="draft",
-            )
+            ServicePackage(package_code=entry["package_code"], status="draft", **fields)
         )
         packages_created += 1
     session.flush()
-    return {"services_created": services_created, "packages_created": packages_created}
+    return {
+        "services_created": services_created,
+        "packages_created": packages_created,
+        "packages_updated": packages_updated,
+    }
 
 
 def seed_service_packages(session: Session) -> dict:

@@ -91,7 +91,29 @@ def test_prices_and_package_links_stay_empty(db):
 
 def test_catalogue_seed_is_idempotent(db):
     report = seed_catalogue(db)
-    assert report == {"services_created": 0, "packages_created": 0}
+    assert report == {"services_created": 0, "packages_created": 0, "packages_updated": 0}
+
+
+def test_blueprint_names_survive_as_package_text(db):
+    """Founder decision, 9 December 2026: the pack names win, the blueprint names describe."""
+    expected = {
+        "essential": "Essential Finance Operations",
+        "growth": "Business Finance Operations",
+        "finance_partner": "Finance Intelligence",
+    }
+    for row in db.execute(select(ServicePackage)).scalars().all():
+        tier = row.package_configuration["tier"]
+        assert row.description == expected[tier]
+        assert row.package_configuration["blueprint_package_name"] == expected[tier]
+        assert row.package_configuration["blueprint_includes"]
+        assert row.package_name in {
+            "Essential",
+            "Growth",
+            "Finance Partner",
+            "Essential International",
+            "Growth International",
+            "Finance Partner International",
+        }
 
 
 def test_package_market_check_holds(db):
