@@ -49,7 +49,7 @@ export function App() {
             aria-selected={view === 'board'}
             onClick={() => setView('board')}
           >
-            حالة الشغل (مولّدة من التشغيل)
+            اللوحة (خريطة المكتب)
           </button>
           <button
             type="button"
