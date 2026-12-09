@@ -87,3 +87,51 @@ def test_seed_binds_every_department_head_by_agent_code(db):
         )
     ).scalar()
     assert resolved == len(expected)
+
+
+def test_exception_events_are_append_only(admin_session):
+    """DBI-001 Part 13.4: an exception record is never deleted because it was resolved."""
+    engine = admin_session.get_bind()
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        connection.execute(text("SELECT set_config('app.corporate_scope', 'on', true)"))
+        exception_id = connection.execute(
+            text(
+                "INSERT INTO ops.exceptions (id, exception_code) "
+                "VALUES (uuidv7(), 'EX-APPEND') RETURNING id"
+            )
+        ).scalar()
+        connection.execute(
+            text(
+                "INSERT INTO ops.exception_events (id, exception_id, event_type, previous_status, new_status) "
+                "VALUES (uuidv7(), :e, 'status_changed', 'open', 'resolved')"
+            ),
+            {"e": exception_id},
+        )
+        with pytest.raises(Exception) as update_error:
+            connection.execute(
+                text("UPDATE ops.exception_events SET new_status = 'open' WHERE exception_id = :e"),
+                {"e": exception_id},
+            )
+        assert "append-only" in str(update_error.value).lower()
+        transaction.rollback()
+
+
+def test_system_health_events_table_matches_the_document(db):
+    columns = db.execute(
+        text(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema = 'monitoring' AND table_name = 'system_health_events' ORDER BY ordinal_position"
+        )
+    ).scalars().all()
+    assert list(columns) == [
+        "id",
+        "component",
+        "severity",
+        "status",
+        "event_type",
+        "error_code",
+        "event_details",
+        "started_at",
+        "resolved_at",
+    ]
