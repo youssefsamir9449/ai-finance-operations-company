@@ -51,7 +51,7 @@ class ClientEntityCreate(BaseModel):
     registration_number: str | None = Field(default=None, max_length=120)
     country_code: str | None = Field(default=None, min_length=2, max_length=2)
     functional_currency: str | None = Field(default=None, min_length=3, max_length=3)
-    reporting_framework: str | None = Field(default=None, max_length=64)
+    accounting_framework: str | None = Field(default=None, max_length=64)
     fiscal_year_end: date | None = None
     is_primary: bool = False
 
@@ -63,7 +63,7 @@ class ClientEntityOut(TimestampedOut):
     registration_number: str | None
     country_code: str | None
     functional_currency: str | None
-    reporting_framework: str | None
+    accounting_framework: str | None
     fiscal_year_end: date | None
     status: str
     is_primary: bool
@@ -93,7 +93,7 @@ class EngagementCreate(BaseModel):
     name: str | None = Field(default=None, max_length=200)
     engagement_code: str | None = Field(default=None, max_length=32)
     contract_id: uuid.UUID | None = None
-    package_id: uuid.UUID | None = None
+    service_package_id: uuid.UUID | None = None
     status: str = Field(default="draft", max_length=32)
     start_date: date | None = None
     end_date: date | None = None
@@ -106,7 +106,7 @@ class EngagementOut(TimestampedOut):
     client_id: uuid.UUID
     engagement_code: str | None
     contract_id: uuid.UUID | None
-    package_id: uuid.UUID | None
+    service_package_id: uuid.UUID | None
     name: str | None
     status: str
     start_date: date | None

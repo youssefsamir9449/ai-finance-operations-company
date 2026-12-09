@@ -57,7 +57,7 @@ class Engagement(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     engagement_code: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
     # Composite tenant-safe FK: the contract must belong to the same client.
     contract_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
-    package_id: Mapped[uuid.UUID | None] = mapped_column(
+    service_package_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("core.service_packages.id", ondelete="SET NULL")
     )
     name: Mapped[str | None] = mapped_column(String(200))

@@ -42,9 +42,14 @@ class AgentRole(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     job_title: Mapped[str] = mapped_column(String(200), nullable=False)
     role_version: Mapped[str] = mapped_column(String(32), nullable=False, default="1.0")
-    status: Mapped[AgentStatus] = mapped_column(
+    role_status: Mapped[AgentStatus] = mapped_column(
         enum_column(AgentStatus, "agent_status"), nullable=False, default=AgentStatus.PROPOSED
     )
+
+    @property
+    def status(self) -> AgentStatus:
+        """The API keeps calling it ``status``; the database column is ``role_status``."""
+        return self.role_status
 
     # Reporting: code from the document plus a resolved self-reference when the
     # manager is itself a registered role.
@@ -81,7 +86,7 @@ class AgentVersion(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """Versioned Agent specification (TIS-001 Part 4.3 B).
 
     Production Agents must use immutable approved versions: a row becomes
-    executable only when ``approval_status`` is ``approved`` and ``approved_at``
+    executable only when ``status`` is ``approved`` and ``approved_at``
     is set.
     """
 
@@ -97,7 +102,7 @@ class AgentVersion(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     input_schema: Mapped[dict | None] = mapped_column(JSONB)
     output_schema: Mapped[dict | None] = mapped_column(JSONB)
     configuration: Mapped[dict | None] = mapped_column(JSONB)
-    approval_status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="draft")
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     agent_role: Mapped[AgentRole] = relationship(back_populates="versions")

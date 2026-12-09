@@ -75,9 +75,9 @@ def build_catalog() -> list[dict[str, str]]:
         for category in ActionCategory:
             catalog.append(
                 {
-                    "code": permission_code(resource, category),
+                    "permission_code": permission_code(resource, category),
                     "resource": resource,
-                    "action_category": category.value,
+                    "action": category.value,
                     "description": f"{category.name.title().replace('_', ' ')} on {resource} resources",
                 }
             )

@@ -6,7 +6,7 @@ def test_permission_catalog_is_four_categories_by_nine_resources(client, founder
     assert response.status_code == 200
     permissions = response.json()
     assert len(permissions) == 36
-    categories = {permission["action_category"] for permission in permissions}
+    categories = {permission["action"] for permission in permissions}
     assert categories == {"read", "prepare", "controlled_write", "restricted_action"}
     resources = {permission["resource"] for permission in permissions}
     assert resources == {
@@ -90,7 +90,7 @@ def test_role_permission_change_requires_approval(client, founder_headers, secon
         json={"permission_codes": ["client:read"], "approval_request_id": approval_id},
     )
     assert applied.status_code == 200, applied.text
-    assert [permission["code"] for permission in applied.json()["permissions"]] == ["client:read"]
+    assert [permission["permission_code"] for permission in applied.json()["permissions"]] == ["client:read"]
 
     unknown = client.put(
         f"/api/v1/roles/{role_id}/permissions",

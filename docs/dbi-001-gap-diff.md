@@ -1,15 +1,16 @@
 # DBI-001 gap diff (column level)
 
-Source: DBI-001 Database Implementation Blueprint v1.0.
-Current side: `main` after the schema move, the missing tables and columns, the two field-list
-tables, ops.agent_runs and the Part 16 CHECK constraints.
+Source: DBI-001 Database Implementation Blueprint v1.0 (`docs/dbi-001.md`; column
+extraction in `docs/dbi-001-spec.json`). Current side: a database built by
+`alembic upgrade head` on `main`, read from the live catalogue.
+Regenerate with `python3 backend/scripts/dbi_gap_diff.py`.
 
-- conforming: 22
-- present, columns differ: 29
+- conforming: 24
+- present, columns differ: 27
 - missing table: 0
 
 Extra columns the document does not name are deliberate and listed with their reason in
-`dbi-001-additions.md`, together with the rename candidates.
+`dbi-001-additions.md`.
 
 ## Missing tables
 
@@ -21,57 +22,34 @@ Extra columns the document does not name are deliberate and listed with their re
 
 | Table | Missing in code | Extra in code |
 |---|---|---|
+| audit.audit_events | - | tenant_id, summary |
+| core.agent_instances | - | created_at, updated_at, runtime_profile |
+| core.agent_roles | - | role_version, reports_to_label, manager_role_id, coordinates_with, direct_reports, responsibilities, inputs, outputs, tools, authority, prohibitions, restrictions, escalation, kpis, priority, functional_independence, independent_oversight, source_document, source_section, updated_at, position_id |
+| core.agent_versions | - | updated_at |
+| core.client_accounting_configurations | - | accounting_system, external_entity_reference, base_currency, fiscal_year_start_month, status, tenant_id, updated_at |
+| core.client_entities | - | is_primary, tenant_id, created_at, updated_at, fiscal_year_end |
+| core.clients | - | organization_id, organization_name, activated_at, source_reference |
+| core.contracts | - | tenant_id, updated_at |
+| core.departments | - | description, parent_department_id, head_agent_role_id, source_reference, updated_at |
+| core.engagements | - | service_package_id, name, sla_definition, service_limits, tenant_id, created_at, updated_at |
 | core.organizations | - | source_reference |
-| core.departments | - | description, head_agent_role_id, parent_department_id, source_reference, updated_at |
-| identity.users | - | full_name, is_founder, password_hash, tenant_id, updated_at |
+| core.service_packages | - | description, created_at, updated_at |
+| core.service_scopes | - | scope_description, tenant_id, created_at, updated_at |
 | identity.client_memberships | - | tenant_id, updated_at |
-| core.clients | - | activated_at, organization_id, organization_name, source_reference |
-| core.client_entities | - | created_at, fiscal_year_end, is_primary, reporting_framework, tenant_id, updated_at |
-| core.contracts | - | document_reference, effective_from, effective_to, reference, signed_on, status, tenant_id, updated_at |
-| core.service_packages | - | code, created_at, description, name, updated_at |
-| core.engagements | - | created_at, name, package_id, service_limits, sla_definition, tenant_id, updated_at |
-| core.service_scopes | - | created_at, scope_description, tenant_id, updated_at |
-| core.client_accounting_configurations | - | accounting_system, base_currency, external_entity_reference, fiscal_year_start_month, status, tenant_id, updated_at |
-| core.agent_roles | - | authority, coordinates_with, direct_reports, escalation, functional_independence, independent_oversight, inputs, kpis, manager_role_id, outputs, position_id, priority, prohibitions, reports_to_code, reports_to_label, responsibilities, restrictions, role_version, source_document, source_section, status, tools, updated_at |
-| core.agent_versions | - | approval_status, updated_at |
-| core.agent_instances | - | created_at, runtime_profile, updated_at |
-| security.permission_catalog | - | action_category, code, created_at, updated_at |
-| security.approval_policies | - | activity, approval_authority, authority_level, created_at, preparing_agent, reviewing_agent, source_reference, updated_at |
-| ops.tasks | - | attempt_count, failure_category, failure_reason, next_attempt_at, record_version, tenant_id, updated_at, workflow_run_id |
-| ops.task_events | - | tenant_id, updated_at |
-| ops.task_dependencies | - | created_at, updated_at |
-| ops.workflow_definitions | - | updated_at |
-| ops.workflow_versions | - | approved_by_user_id, created_at, updated_at |
-| ops.workflow_runs | - | created_at, input_data, lease_expires_at, locked_by, record_version, tenant_id, updated_at |
-| ops.workflow_steps | - | attempt_count, created_at, failure_category, failure_reason, next_attempt_at, tenant_id, updated_at |
+| identity.users | - | password_hash, tenant_id, updated_at |
+| ops.approval_decisions | - | decided_by_label, evidence_reference, updated_at, tenant_id |
+| ops.approval_requests | - | tenant_id, activity, policy_id, target_type, target_id, amount, currency, beneficiary, evidence, requested_by_user_id, requesting_agent_role_id, execution_status, executed_at, created_at, updated_at |
 | ops.outbox_events | - | last_error, updated_at |
-| docs.documents | checksum_sha256 | - |
-| docs.document_versions | checksum_sha256 | - |
-| ops.approval_requests | - | activity, amount, beneficiary, created_at, currency, decided_at, evidence, executed_at, execution_status, policy_id, proposed_action, requested_by_user_id, requesting_agent_role_id, required_decider, risk_classification, target_id, target_type, tenant_id, updated_at |
-| ops.approval_decisions | - | decided_at, decided_by_label, decided_by_user_id, evidence_reference, rationale, tenant_id, updated_at |
-| audit.audit_events | - | actor_agent_role_id, actor_user_id, created_at, payload, summary, tenant_id, updated_at |
+| ops.task_dependencies | - | created_at, updated_at |
+| ops.task_events | - | tenant_id, updated_at |
+| ops.tasks | - | workflow_run_id, record_version, attempt_count, failure_category, failure_reason, next_attempt_at, tenant_id, updated_at |
+| ops.workflow_definitions | - | updated_at |
+| ops.workflow_runs | - | input_data, locked_by, lease_expires_at, record_version, tenant_id, created_at, updated_at |
+| ops.workflow_steps | - | attempt_count, next_attempt_at, failure_category, failure_reason, tenant_id, created_at, updated_at |
+| ops.workflow_versions | - | approved_by_user_id, created_at, updated_at |
+| security.approval_policies | - | activity, preparing_agent, reviewing_agent, approval_authority, authority_level, source_reference, created_at, updated_at |
+| security.permission_catalog | - | created_at, updated_at |
 
 ## Conforming
 
-- core.agent_evaluations
-- security.agent_tool_grants
-- ops.idempotency_records
-- docs.document_extractions
-- knowledge.knowledge_documents
-- knowledge.knowledge_versions
-- finance.transaction_staging
-- finance.journal_drafts
-- finance.journal_draft_lines
-- finance.reconciliation_runs
-- finance.reconciliation_items
-- finance.closing_periods
-- finance.reporting_runs
-- ops.exceptions
-- ops.exception_events
-- integrations.integration_connections
-- integrations.external_object_mappings
-- audit.tool_execution_logs
-- monitoring.usage_records
-- monitoring.cost_records
-- monitoring.system_health_events
-- ops.agent_runs
+`audit.tool_execution_logs`, `core.agent_evaluations`, `docs.document_extractions`, `docs.document_versions`, `docs.documents`, `finance.closing_periods`, `finance.journal_draft_lines`, `finance.journal_drafts`, `finance.reconciliation_items`, `finance.reconciliation_runs`, `finance.reporting_runs`, `finance.transaction_staging`, `integrations.external_object_mappings`, `integrations.integration_connections`, `knowledge.knowledge_documents`, `knowledge.knowledge_versions`, `monitoring.cost_records`, `monitoring.system_health_events`, `monitoring.usage_records`, `ops.agent_runs`, `ops.exception_events`, `ops.exceptions`, `ops.idempotency_records`, `security.agent_tool_grants`

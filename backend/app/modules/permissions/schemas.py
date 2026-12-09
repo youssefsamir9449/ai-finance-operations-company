@@ -8,9 +8,10 @@ from app.shared.schemas import TimestampedOut
 
 
 class PermissionOut(TimestampedOut):
-    code: str
+    permission_code: str
     resource: str
-    action_category: str
+    action: str
+    risk_level: str | None = None
     description: str | None
 
 

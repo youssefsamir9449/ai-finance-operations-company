@@ -54,7 +54,7 @@ def load_permissions(session: Session, user_id: uuid.UUID) -> frozenset[str]:
     from app.modules.identity.models import Permission, RolePermission, UserRole
 
     rows = session.execute(
-        select(Permission.code)
+        select(Permission.permission_code)
         .join(RolePermission, RolePermission.permission_id == Permission.id)
         .join(UserRole, UserRole.role_id == RolePermission.role_id)
         .where(UserRole.user_id == user_id)

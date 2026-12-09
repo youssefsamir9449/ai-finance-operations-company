@@ -87,10 +87,10 @@ def _load(name: str) -> list[dict]:
 
 
 def seed_permissions(session: Session) -> int:
-    existing = {code for code in session.execute(select(Permission.code)).scalars()}
+    existing = {code for code in session.execute(select(Permission.permission_code)).scalars()}
     created = 0
     for entry in build_catalog():
-        if entry["code"] in existing:
+        if entry["permission_code"] in existing:
             continue
         session.add(Permission(**entry))
         created += 1
@@ -99,7 +99,7 @@ def seed_permissions(session: Session) -> int:
 
 
 def seed_roles(session: Session) -> None:
-    permissions = {p.code: p for p in session.execute(select(Permission)).scalars()}
+    permissions = {p.permission_code: p for p in session.execute(select(Permission)).scalars()}
     founder_codes = sorted(permissions)
 
     def upsert(code: str, name: str, description: str, codes: list[str]) -> Role:
@@ -226,7 +226,7 @@ def seed_agent_roles(session: Session, departments: dict[str, Department]) -> di
                 source_section=f"{entry['code']}: {entry['title_heading']}",
                 # The documents do not state an activation status for any role;
                 # Part 4.2 lists Proposed first, so roles start there.
-                status=AgentStatus.PROPOSED,
+                role_status=AgentStatus.PROPOSED,
             )
             session.add(role)
             session.flush()

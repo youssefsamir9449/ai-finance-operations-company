@@ -75,9 +75,9 @@ class Permission(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "permission_catalog"
     __table_args__ = {"schema": "security"}
 
-    code: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    permission_code: Mapped[str] = mapped_column(String(150), unique=True, nullable=False)
     resource: Mapped[str] = mapped_column(String(64), nullable=False)
-    action_category: Mapped[str] = mapped_column(String(48), nullable=False)
+    action: Mapped[str] = mapped_column(String(50), nullable=False)
     description: Mapped[str | None] = mapped_column(String(500))
 
     roles: Mapped[list[Role]] = relationship(

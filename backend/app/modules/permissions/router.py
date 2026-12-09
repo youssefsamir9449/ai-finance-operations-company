@@ -65,7 +65,7 @@ def _user_out(user: User) -> UserOut:
 def list_permissions(
     db: Session = Depends(get_db), principal: Principal = Depends(require("identity:read"))
 ) -> list[Permission]:
-    return list(db.execute(select(Permission).order_by(Permission.code)).scalars())
+    return list(db.execute(select(Permission).order_by(Permission.permission_code)).scalars())
 
 
 @router.get("/roles", response_model=list[RoleOut])
@@ -116,9 +116,9 @@ def set_role_permissions(
         target_id=str(role.id),
     )
     permissions = list(
-        db.execute(select(Permission).where(Permission.code.in_(payload.permission_codes))).scalars()
+        db.execute(select(Permission).where(Permission.permission_code.in_(payload.permission_codes))).scalars()
     )
-    found = {permission.code for permission in permissions}
+    found = {permission.permission_code for permission in permissions}
     missing = sorted(set(payload.permission_codes) - found)
     if missing:
         raise ValidationFailure("unknown permission codes", details={"unknown": missing})

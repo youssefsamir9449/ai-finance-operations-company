@@ -74,7 +74,7 @@ def list_agents(
             Department.department_code == department_code
         )
     if status is not None:
-        statement = statement.where(AgentRole.status == status)
+        statement = statement.where(AgentRole.role_status == status)
     if q:
         pattern = f"%{q}%"
         statement = statement.where(
@@ -161,21 +161,21 @@ def change_agent_status(
     principal: Principal = Depends(require("agent:controlled_write")),
 ) -> AgentRole:
     role = _get_role(db, agent_id)
-    if payload.status is role.status:
+    if payload.status is role.role_status:
         raise Conflict(f"agent role is already {payload.status.value}")
-    if payload.status not in ALLOWED_TRANSITIONS[role.status]:
+    if payload.status not in ALLOWED_TRANSITIONS[role.role_status]:
         raise RuleViolation(
-            f"cannot move agent role from {role.status.value} to {payload.status.value}",
+            f"cannot move agent role from {role.role_status.value} to {payload.status.value}",
             details={
-                "allowed": sorted(status.value for status in ALLOWED_TRANSITIONS[role.status])
+                "allowed": sorted(status.value for status in ALLOWED_TRANSITIONS[role.role_status])
             },
         )
-    previous = role.status
-    role.status = payload.status
+    previous = role.role_status
+    role.role_status = payload.status
     db.flush()
     audit.record(
         db,
-        event_type="agent_role.status_changed",
+        event_type="agent_role.role_status_changed",
         entity_type="agent_role",
         entity_id=role.id,
         actor_user_id=principal.user_id,
@@ -188,19 +188,19 @@ def change_agent_status(
 def _set_status(
     db: Session, role: AgentRole, status: AgentStatus, principal: Principal, reason: str
 ) -> AgentRole:
-    if role.status is status:
+    if role.role_status is status:
         raise Conflict(f"agent role is already {status.value}")
-    if status not in ALLOWED_TRANSITIONS[role.status]:
+    if status not in ALLOWED_TRANSITIONS[role.role_status]:
         raise RuleViolation(
-            f"cannot move agent role from {role.status.value} to {status.value}",
-            details={"allowed": sorted(item.value for item in ALLOWED_TRANSITIONS[role.status])},
+            f"cannot move agent role from {role.role_status.value} to {status.value}",
+            details={"allowed": sorted(item.value for item in ALLOWED_TRANSITIONS[role.role_status])},
         )
-    previous = role.status
-    role.status = status
+    previous = role.role_status
+    role.role_status = status
     db.flush()
     audit.record(
         db,
-        event_type="agent_role.status_changed",
+        event_type="agent_role.role_status_changed",
         entity_type="agent_role",
         entity_id=role.id,
         actor_user_id=principal.user_id,
@@ -250,7 +250,7 @@ def list_agent_versions(
         {
             "id": str(version.id),
             "version_number": version.version_number,
-            "approval_status": version.approval_status,
+            "status": version.status,
             "approved_at": version.approved_at.isoformat() if version.approved_at else None,
             "configuration": version.configuration,
             "created_at": version.created_at.isoformat(),
