@@ -95,7 +95,7 @@ def register_agent_role(
         raise Conflict("agent role code already exists")
 
     data = payload.model_dump()
-    manager_code = data.get("reports_to_code")
+    manager_code = data.get("manager_agent_code")
     manager = None
     if manager_code:
         manager = db.execute(

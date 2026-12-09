@@ -40,12 +40,12 @@ class Contract(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):
     client_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("core.clients.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    reference: Mapped[str] = mapped_column(String(120), nullable=False)
-    status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
-    signed_on: Mapped[date | None] = mapped_column(Date)
-    effective_from: Mapped[date | None] = mapped_column(Date)
-    effective_to: Mapped[date | None] = mapped_column(Date)
-    document_reference: Mapped[str | None] = mapped_column(String(300))
+    contract_number: Mapped[str] = mapped_column(String(120), nullable=False)
+    contract_status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
+    signed_date: Mapped[date | None] = mapped_column(Date)
+    start_date: Mapped[date | None] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date)
+    contract_document_id: Mapped[str | None] = mapped_column(String(300))
 
 
 class Engagement(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin):

@@ -48,7 +48,7 @@ class AgentRole(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     # Reporting: code from the document plus a resolved self-reference when the
     # manager is itself a registered role.
-    reports_to_code: Mapped[str | None] = mapped_column(String(32))
+    manager_agent_code: Mapped[str | None] = mapped_column(String(32))
     reports_to_label: Mapped[str | None] = mapped_column(String(200))
     manager_role_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="SET NULL"), index=True

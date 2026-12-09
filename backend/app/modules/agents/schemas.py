@@ -26,7 +26,7 @@ class AgentRoleCreate(BaseModel):
     department_id: uuid.UUID
     job_title: str = Field(min_length=1, max_length=200)
     role_version: str = Field(default="1.0", max_length=32)
-    reports_to_code: str | None = Field(default=None, max_length=32)
+    manager_agent_code: str | None = Field(default=None, max_length=32)
     reports_to_label: str | None = Field(default=None, max_length=200)
     coordinates_with: str | None = Field(default=None, max_length=200)
     direct_reports: str | None = None
@@ -52,7 +52,7 @@ class AgentRoleUpdate(BaseModel):
     job_title: str | None = Field(default=None, min_length=1, max_length=200)
     department_id: uuid.UUID | None = None
     role_version: str | None = Field(default=None, max_length=32)
-    reports_to_code: str | None = Field(default=None, max_length=32)
+    manager_agent_code: str | None = Field(default=None, max_length=32)
     mission: str | None = None
     responsibilities: list[str] | None = None
     inputs: list[str] | None = None
@@ -78,7 +78,7 @@ class AgentRoleOut(TimestampedOut):
     job_title: str
     role_version: str
     status: AgentStatus
-    reports_to_code: str | None
+    manager_agent_code: str | None
     reports_to_label: str | None
     manager_role_id: uuid.UUID | None
     coordinates_with: str | None

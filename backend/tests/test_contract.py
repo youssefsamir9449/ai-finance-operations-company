@@ -81,7 +81,7 @@ def test_agent_activate_and_suspend(client, founder_headers, admin_session):
             "agent_name": "Activation Probe",
             "department_id": finance["id"],
             "job_title": "Probe",
-            "reports_to_code": "FO-02",
+            "manager_agent_code": "FO-02",
         },
     )
     assert created.status_code == 201, created.text

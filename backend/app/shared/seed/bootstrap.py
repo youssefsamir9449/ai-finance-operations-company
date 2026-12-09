@@ -175,7 +175,7 @@ def seed_agent_roles(session: Session, departments: dict[str, Department]) -> di
         spec = {
             "agent_name": entry["name"],
             "job_title": entry["job_title"],
-            "reports_to_code": entry.get("reports_to_code"),
+            "manager_agent_code": entry.get("manager_agent_code"),
             "reports_to_label": entry.get("reports_to"),
             "coordinates_with": entry.get("coordinates_with"),
             "direct_reports": entry.get("direct_reports"),
@@ -205,7 +205,7 @@ def seed_agent_roles(session: Session, departments: dict[str, Department]) -> di
                 agent_name=entry["name"],
                 department_id=departments[_dept_code(entry)].id,
                 job_title=entry["job_title"],
-                reports_to_code=entry.get("reports_to_code"),
+                manager_agent_code=entry.get("manager_agent_code"),
                 reports_to_label=entry.get("reports_to"),
                 coordinates_with=entry.get("coordinates_with"),
                 direct_reports=entry.get("direct_reports"),
@@ -234,8 +234,8 @@ def seed_agent_roles(session: Session, departments: dict[str, Department]) -> di
 
     # Resolve manager references now that every role exists.
     for role in roles.values():
-        if role.reports_to_code and role.reports_to_code in roles:
-            role.reports_to_role_id = roles[role.reports_to_code].id
+        if role.manager_agent_code and role.manager_agent_code in roles:
+            role.reports_to_role_id = roles[role.manager_agent_code].id
     session.flush()
     return roles
 
@@ -297,7 +297,7 @@ def seed_reporting_lines(session: Session, roles: dict[str, AgentRole]) -> int:
     }
     created = 0
     for code, role in roles.items():
-        manager = roles.get(role.reports_to_code) if role.reports_to_code else None
+        manager = roles.get(role.manager_agent_code) if role.manager_agent_code else None
         key = (role.id, manager.id if manager else None)
         if key in existing:
             continue

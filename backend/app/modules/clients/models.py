@@ -59,8 +59,8 @@ class ServicePackage(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "service_packages"
     __table_args__ = {"schema": "core"}
 
-    code: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
-    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    package_code: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
+    package_name: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="active")
 
@@ -76,7 +76,7 @@ class ClientEntity(Base, UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin)
     registration_number: Mapped[str | None] = mapped_column(String(120))
     country_code: Mapped[str | None] = mapped_column(String(2))
     functional_currency: Mapped[str | None] = mapped_column(String(3))
-    reporting_framework: Mapped[str | None] = mapped_column(String(64))
+    accounting_framework: Mapped[str | None] = mapped_column(String(64))
     fiscal_year_end: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="active")
     is_primary: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

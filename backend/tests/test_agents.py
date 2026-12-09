@@ -36,7 +36,7 @@ def test_register_agent_role_and_duplicate(client, founder_headers):
         "agent_name": "Test Specialist",
         "department_id": finance["id"],
         "job_title": "Test Specialist",
-        "reports_to_code": "FO-02",
+        "manager_agent_code": "FO-02",
         "mission": "Only the fields supplied are stored.",
     }
     created = client.post("/api/v1/agents", headers=founder_headers, json=payload)
