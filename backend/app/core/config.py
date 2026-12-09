@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     # none | memory. A separate encrypted store is the chosen design
     # (option b); none is the default until one is provisioned.
     session_content_store: str = "none"
+    # none until a model key exists. The stub is never selected here.
+    classification_provider: str = "none"
 
     # --- identity ----------------------------------------------------------
     # "local" = password + JWT issued by this service.

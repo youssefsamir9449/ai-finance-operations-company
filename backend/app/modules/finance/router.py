@@ -21,7 +21,7 @@ from app.modules.audit import service as audit
 from app.modules.clients.models import Client, ClientEntity
 from app.modules.documents.models import Document
 from app.modules.exceptions.models import ExceptionRecord
-from app.modules.finance import promotion, service
+from app.modules.finance import classification, promotion, service
 from app.modules.finance.models import (
     AccountCodeMapping,
     ClientAccount,
@@ -358,6 +358,45 @@ def link_transaction_evidence(
             "previous_document_id": str(previous) if previous else None,
         },
     )
+    return draft
+
+
+@router.post("/transaction-drafts/{draft_id}/classify", response_model=TransactionDraftOut)
+def classify_transaction_draft(
+    draft_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:prepare")),
+) -> TransactionStaging:
+    """Ask FO-05 for an account, and record the proposal with its provenance.
+
+    A proposal that fails validation is a refusal: nothing is written to the
+    draft, and the caller is told why. A transaction that needs a split goes to
+    the human exception queue and is given no account.
+    """
+    draft = _transaction(db, draft_id, principal)
+    # Held before the call: a refusal rolls the session back, and the row object
+    # is gone after that, so its id has to be in hand already.
+    draft_key = str(draft.id)
+    provider = classification.build_provider()
+    try:
+        outcome = classification.classify(
+            db, draft, provider, actor_user_id=principal.user_id
+        )
+    except classification.ProposalRefused as refused:
+        db.rollback()
+        raise ValidationFailure(str(refused), details={"draft_id": draft_key}) from None
+    if outcome.requires_distribution:
+        # The routing is the outcome the rule asks for, so it is committed before
+        # the caller is told: the queue record and the flag must outlive the error.
+        db.commit()
+        raise MappingRequired(
+            outcome.refusal or "this transaction needs a split",
+            details={
+                "exception_id": str(outcome.exception_id) if outcome.exception_id else None,
+                "draft_id": draft_key,
+            },
+        )
+    db.commit()
     return draft
 
 
