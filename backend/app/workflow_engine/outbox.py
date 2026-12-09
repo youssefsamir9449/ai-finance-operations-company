@@ -59,3 +59,22 @@ def emit(
     db.add(event)
     db.flush()
     return event
+
+
+class ConsumedEvent(Base):
+    """What a consumer has already processed (Part 12.3 step 6).
+
+    The outbox event id is the primary key, so a second delivery cannot claim it.
+    No payload is stored: this is a ledger of work done, not a copy of the event.
+    """
+
+    __tablename__ = "consumed_events"
+    __table_args__ = {"schema": "ops"}
+
+    event_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    event_type: Mapped[str] = mapped_column(String(96), nullable=False)
+    aggregate_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    aggregate_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    handler: Mapped[str] = mapped_column(String(96), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(32), nullable=False)
+    consumed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)

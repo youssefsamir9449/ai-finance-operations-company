@@ -45,7 +45,7 @@ def publish_pending(db: Session, *, limit: int = 50) -> int:
                     "event_type": row.event_type,
                     "aggregate_type": row.aggregate_type,
                     "aggregate_id": str(row.aggregate_id),
-                    "payload": row.payload,
+                    "payload": row.event_payload,
                 },
             )
         except Exception as error:  # queue unavailable: keep the row pending

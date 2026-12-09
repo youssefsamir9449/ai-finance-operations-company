@@ -1,0 +1,294 @@
+"""Durable event handling: publish, then consume idempotently (TIS-001 Part 12.3).
+
+The outbox already wrote rows in the same transaction as the business change. What
+was missing was anything that delivered them, and anything that processed what was
+delivered: rows could sit pending forever and the queue had no subscriber.
+
+These tests drive the real publisher, the real consumer and the real workflow
+engine, with the in-process queue standing in for Redis.
+"""
+from __future__ import annotations
+
+import uuid
+
+import pytest
+from sqlalchemy import select
+
+from app.core.database import apply_scope, utcnow
+from app.modules.workflows.models import (
+    RunStatus,
+    WorkflowDefinition,
+    WorkflowRun,
+    WorkflowVersion,
+)
+from app.workflow_engine import consumer, engine, publisher
+from app.workflow_engine.outbox import ConsumedEvent, OutboxEvent, OutboxStatus
+from app.workflow_engine.queue import InlineQueue, set_queue
+from app.workflow_engine.worker import run_once
+
+
+@pytest.fixture()
+def queue():
+    queue = InlineQueue()
+    set_queue(queue)
+    yield queue
+    set_queue(None)
+
+
+def _commit(db) -> None:
+    db.commit()
+    apply_scope(db, None, True)
+
+
+def _version(db, task_type: str) -> WorkflowVersion:
+    code = f"WFW{uuid.uuid4().hex[:6].upper()}"
+    definition = WorkflowDefinition(workflow_code=code, workflow_name="Worker test workflow")
+    db.add(definition)
+    db.flush()
+    version = WorkflowVersion(
+        workflow_definition_id=definition.id,
+        version_number=1,
+        definition={"workflow_code": code, "steps": [
+            {"code": "A", "title": "Only step", "task_type": task_type},
+        ]},
+        approved_at=utcnow(),
+    )
+    db.add(version)
+    db.flush()
+    return version
+
+
+def _run_events(db, run_id) -> list[OutboxEvent]:
+    return list(
+        db.execute(
+            select(OutboxEvent)
+            .where(OutboxEvent.aggregate_type == "workflow_run", OutboxEvent.aggregate_id == run_id)
+            .order_by(OutboxEvent.created_at)
+        ).scalars()
+    )
+
+
+def test_pending_events_are_published_and_recorded(db, queue):
+    row = OutboxEvent(
+        event_type="task.created",
+        aggregate_type="task",
+        aggregate_id=uuid.uuid4(),
+        event_payload={"task": "example"},
+        available_at=utcnow(),
+    )
+    db.add(row)
+    db.flush()
+
+    published = publisher.publish_pending(db)
+    db.flush()
+
+    assert published >= 1
+    assert row.status == OutboxStatus.PUBLISHED
+    assert row.published_at is not None
+    delivered = next(payload for _topic, payload in queue.published if payload["event_id"] == str(row.id))
+    # The payload reaches the queue: the publisher used to read a column that does not exist.
+    assert delivered["payload"] == {"task": "example"}
+
+
+def test_a_second_delivery_is_a_duplicate_and_does_nothing(db, queue):
+    row = OutboxEvent(
+        event_type="task.created",
+        aggregate_type="task",
+        aggregate_id=uuid.uuid4(),
+        available_at=utcnow(),
+    )
+    db.add(row)
+    db.flush()
+    publisher.publish_pending(db)
+    db.flush()
+    message = dict(queue.published[-1][1])
+
+    assert consumer.handle_event(db, message) == "ignored", "a task event has no run to advance"
+    assert consumer.handle_event(db, message) == "duplicate"
+
+    claimed = list(db.execute(select(ConsumedEvent).where(ConsumedEvent.event_id == row.id)).scalars())
+    assert len(claimed) == 1
+    assert claimed[0].outcome == "ignored"
+
+
+def test_a_workflow_event_advances_its_run_once(db, queue):
+    """The engine moves the run, and a duplicate delivery does not move it again."""
+    task_type = f"wt{uuid.uuid4().hex[:8]}"
+    engine.register_executor(task_type, lambda context: {"step": context.step.step_code})
+    version = _version(db, task_type)
+    run = engine.start_run(db, version=version, client_id=None)
+    db.flush()
+
+    started = [row for row in _run_events(db, run.id) if row.event_type == "workflow.run.started"]
+    assert started, "starting a run left no workflow.run.started event"
+
+    publisher.publish_pending(db)
+    db.flush()
+    message = next(
+        payload for _topic, payload in queue.published if payload["event_id"] == str(started[0].id)
+    )
+
+    assert consumer.handle_event(db, message) == "processed"
+    apply_scope(db, None, True)  # handle_event commits, which clears the scope
+    db.refresh(run)
+    assert run.status is RunStatus.COMPLETED, "the consumer did not advance the run"
+
+    assert consumer.handle_event(db, message) == "duplicate"
+    apply_scope(db, None, True)
+    db.refresh(run)
+    assert run.status is RunStatus.COMPLETED
+    assert len(_run_events(db, run.id)) >= 2, "the step did not complete a second time"
+
+
+def test_an_event_for_another_aggregate_is_recorded_as_ignored(db, queue):
+    row = OutboxEvent(
+        event_type="invoice.approved",
+        aggregate_type="invoice",
+        aggregate_id=uuid.uuid4(),
+        available_at=utcnow(),
+    )
+    db.add(row)
+    db.flush()
+    publisher.publish_pending(db)
+    db.flush()
+    message = dict(queue.published[-1][1])
+
+    assert consumer.handle_event(db, message) == "ignored"
+    claimed = db.execute(select(ConsumedEvent).where(ConsumedEvent.event_id == row.id)).scalar_one()
+    assert claimed.outcome == "ignored"
+    assert claimed.aggregate_type == "invoice"
+
+
+def test_the_worker_publishes_and_consumes_in_one_pass(db, queue):
+    """The entry point, end to end against the in-process queue."""
+    task_type = f"wt{uuid.uuid4().hex[:8]}"
+    engine.register_executor(task_type, lambda context: {"step": context.step.step_code})
+    version = _version(db, task_type)
+    run = engine.start_run(db, version=version, client_id=None)
+    _commit(db)
+
+    result = run_once(worker_id="worker-test")
+    assert result["published"] >= 1
+    assert result["processed"] >= 1, result
+
+    apply_scope(db, None, True)  # run_once commits in its own session
+    db.refresh(run)
+    assert run.status is RunStatus.COMPLETED
+    claimed = db.execute(
+        select(ConsumedEvent).where(
+            ConsumedEvent.aggregate_id == run.id, ConsumedEvent.aggregate_type == "workflow_run"
+        )
+    ).scalars().all()
+    assert claimed and claimed[0].handler == consumer.HANDLER
+
+    # A second pass publishes only what the first pass's work produced: an event
+    # that was already delivered is never delivered again.
+    first_pass = {payload["event_id"] for _topic, payload in queue.published}
+    again = run_once(worker_id="worker-test")
+    second_pass = {
+        payload["event_id"] for _topic, payload in queue.published[len(first_pass):]
+    }
+    assert again["published"] == len(second_pass)
+    assert not (first_pass & second_pass)
+    assert again["duplicates"] == 0
+
+
+def test_an_event_without_an_id_is_ignored(db, queue):
+    assert consumer.handle_event(db, {"event_type": "task.created"}) == "ignored"
+
+
+def test_every_event_in_one_pass_is_processed(db, queue):
+    """The pass must not lose its scope after its first commit.
+
+    Each event used to be handled in one session; the first commit cleared the
+    transaction-local scope, so every later event in the same pass saw an empty
+    database and was quietly recorded as ignored.
+    """
+    runs = []
+    for _ in range(2):
+        task_type = f"wt{uuid.uuid4().hex[:8]}"
+        engine.register_executor(task_type, lambda context: {"step": context.step.step_code})
+        version = _version(db, task_type)
+        runs.append(engine.start_run(db, version=version, client_id=None))
+    _commit(db)
+
+    result = run_once(worker_id="worker-test")
+    assert result["processed"] >= 2, result
+    assert result["failed"] == 0
+
+    for run in runs:
+        apply_scope(db, None, True)
+        db.refresh(run)
+        assert run.status is RunStatus.COMPLETED
+
+
+def test_a_scheduled_retry_is_picked_up_when_it_falls_due(db, queue):
+    """A transient failure schedules a retry; the sweep is what comes back for it."""
+    from app.modules.workflows.models import StepStatus, WorkflowStep
+
+    task_type = f"wt{uuid.uuid4().hex[:8]}"
+    attempts = {"n": 0}
+
+    def flaky(context):
+        attempts["n"] += 1
+        if attempts["n"] == 1:
+            raise TransientError("upstream timed out")
+        return {"step": context.step.step_code}
+
+    engine.register_executor(task_type, flaky)
+    version = _version(db, task_type)
+    run = engine.start_run(db, version=version, client_id=None)
+    engine.advance(db, run.id)
+    _commit(db)
+
+    step = db.execute(
+        select(WorkflowStep).where(WorkflowStep.workflow_run_id == run.id)
+    ).scalar_one()
+    assert step.status is StepStatus.RETRY_SCHEDULED
+    assert step.next_attempt_at is not None
+
+    # Before the retry falls due the sweep leaves it alone.
+    assert run.id not in engine.due_retries(db)
+    assert run_once(worker_id="worker-test")["retried"] == 0
+    db.refresh(step)
+    assert step.status is StepStatus.RETRY_SCHEDULED
+
+    # Once due, the sweep runs it and the run finishes.
+    step.next_attempt_at = utcnow()
+    db.commit()
+    apply_scope(db, None, True)
+    result = run_once(worker_id="worker-test")
+    assert result["retried"] >= 1, result
+    db.refresh(run)
+    assert run.status is RunStatus.COMPLETED
+
+
+def test_the_worker_runs_as_its_own_process():
+    """Importing the worker must be enough to know every table it writes.
+
+    Run as a process it imports nothing else. A partial model registry made the
+    engine fail on a foreign key it could not resolve, so the tables the engine
+    writes have to be in metadata before anything runs. A fresh interpreter with
+    no conftest is what the command line gets.
+    """
+    import pathlib
+    import subprocess
+    import sys
+
+    backend = pathlib.Path(__file__).resolve().parents[1]
+    script = (
+        "import app.workflow_engine.worker\n"
+        "from app.core.database import Base\n"
+        "needed = ['core.clients', 'ops.tasks', 'core.agent_roles', 'ops.workflow_runs',\n"
+        "          'ops.workflow_steps', 'ops.outbox_events', 'ops.consumed_events']\n"
+        "print('missing:', [name for name in needed if name not in Base.metadata.tables])\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=backend,
+        capture_output=True,
+        text=True,
+        env={"PATH": "/usr/bin:/bin", "PYTHONPATH": str(backend)},
+    )
+    assert result.returncode == 0, result.stderr[-2000:]
+    assert "missing: []" in result.stdout, result.stdout

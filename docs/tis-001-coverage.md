@@ -54,7 +54,17 @@ nothing deletes or redacts a turn yet.
 ## Part 12 - workflow engine
 
 Built: engine, transactional outbox with publisher and queue, retry policy with
-failure categories, and lease-based concurrency (`locked_by` + `lease_expires_at`).
+failure categories, lease-based concurrency (`locked_by` + `lease_expires_at`),
+and event handling end to end (12.3 step 6): the publisher delivers pending
+outbox rows, `ops.consumed_events` makes each event id processed once, the
+consumer advances the run an event names, and `python -m app.workflow_engine.worker`
+runs a pass (publish, consume, sweep retries that have fallen due).
+
+Two limits on that. The queue is in-process unless `REDIS_URL` is set; Redis and
+Celery are not installed here, so the Redis transport is written but has never
+run. And the worker is a process you start, not a daemon the app starts: nothing
+in this environment runs it on a schedule, so events are only consumed while it
+is running.
 
 ## Part 13 - integrations
 

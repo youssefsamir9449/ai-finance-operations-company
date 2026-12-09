@@ -460,6 +460,27 @@ def cancel_run(db: Session, run: WorkflowRun) -> WorkflowRun:
     return run
 
 
+def due_retries(db: Session, *, now: datetime | None = None, limit: int = 50) -> list[uuid.UUID]:
+    """Runs holding a step whose retry is due (TIS-001 Part 12.4).
+
+    A transient failure schedules the next attempt with a backoff. Nothing else
+    wakes that run up: the retry would wait for an unrelated event. The worker
+    calls this on every pass and advances what comes back.
+    """
+    moment = now or utcnow()
+    rows = db.execute(
+        select(WorkflowStep.workflow_run_id)
+        .where(
+            WorkflowStep.status == StepStatus.RETRY_SCHEDULED,
+            WorkflowStep.next_attempt_at.isnot(None),
+            WorkflowStep.next_attempt_at <= moment,
+        )
+        .distinct()
+        .limit(limit)
+    ).scalars()
+    return list(rows)
+
+
 def interrupt_expired(db: Session, now: datetime | None = None) -> int:
     """Mark runs whose lease expired as interrupted (TIS-001 Part 12.5)."""
     moment = now or utcnow()

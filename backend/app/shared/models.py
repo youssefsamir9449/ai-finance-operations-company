@@ -14,7 +14,7 @@ from app.modules.tasks import models as task_models  # noqa: F401
 from app.modules.workflows import models as workflow_models  # noqa: F401
 from app.modules.documents import models as document_models  # noqa: F401
 from app.modules.finance import models as finance_models  # noqa: F401
-from app.workflow_engine.outbox import OutboxEvent  # noqa: F401
+from app.workflow_engine.outbox import ConsumedEvent, OutboxEvent  # noqa: F401
 from app.core.idempotency import IdempotencyKey  # noqa: F401
 from app.agent_runtime import models as runtime_models  # noqa: F401
 from app.modules.exceptions import models as exception_models  # noqa: F401

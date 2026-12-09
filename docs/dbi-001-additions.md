@@ -244,3 +244,20 @@ conversation.
 
 Retention and redaction are still unset (see the 0028 entry). Resumption reads
 turns; it deletes and rewrites nothing.
+
+## Migration 0030: the consumer's ledger
+
+`ops.consumed_events`: `event_id` (primary key, the outbox event id), `event_type`,
+`aggregate_type`, `aggregate_id` (indexed, for tracing), `handler`, `outcome`
+(CHECK `processed` / `ignored`), `consumed_at`. The app role holds SELECT and
+INSERT; there is no UPDATE or DELETE grant, so a claim cannot be rewritten.
+
+The primary key is what makes delivery idempotent: the second delivery of an
+event cannot insert its claim, so it does nothing. No payload is stored. This is
+a ledger of work done, not a second copy of the event, which keeps it from
+becoming a place business data accumulates outside the tables that own it.
+
+`outcome` records what the consumer did with an event it claimed: `processed`
+means the run it named was advanced, `ignored` means the event concerned no
+workflow run. Both are claims; an event that fails to process is not claimed at
+all, so a redelivery is still processed once.
