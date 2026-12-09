@@ -10,10 +10,12 @@ from app.modules.dashboard import router as dashboard
 from app.modules.documents import router as documents
 from app.modules.exceptions import router as exceptions
 from app.modules.finance import router as finance
+from app.modules.integrations import router as integrations
 from app.modules.identity import router as auth
 from app.modules.organization import router as organization
 from app.modules.permissions import router as permissions
 from app.modules.reporting import router as reporting
+from app.modules.support import router as support
 from app.modules.security import router as security
 from app.modules.tasks import router as tasks
 from app.modules.tasks import run_router
@@ -35,7 +37,9 @@ for _module in (
     workflows,
     documents,
     finance,
+    integrations,
     reporting,
+    support,
     exceptions,
     dashboard,
     run_router,

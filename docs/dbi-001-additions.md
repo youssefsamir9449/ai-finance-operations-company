@@ -173,3 +173,14 @@ Total: 141 columns across 28 tables.
   `uuidv7()` shim (`backend/app/core/uuidv7.py`). On 19 the shim is skipped and the native function
   is used. Nothing here has been verified on 19, and the Docker image has not been run because
   Docker is unavailable in this environment.
+
+## Migration 0026: core.support_requests
+
+TIS-001 Part 8.4 lists support tickets as a portal function and Part 15.2 gives
+the route `/client/support`, but no column list. DBI-001 does not carry the table.
+The columns are: `id`, `client_id`, `subject`, `body`, `status` (open /
+in_progress / resolved / closed, CHECK), `opened_by`, `opened_by_client_user`,
+`client_note`, `internal_note`, `created_at`, `updated_at`. The split between the
+two notes exists because Part 8.4 forbids showing a client internal discussion.
+Row-level security is forced on the table and the runtime role holds the four
+DML grants, same as every other tenant table.
