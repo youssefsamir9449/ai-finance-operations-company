@@ -107,3 +107,68 @@ class ReconciliationOut(BaseModel):
     items: list[ReconciliationItemOut] = []
 
     model_config = {"from_attributes": True}
+
+
+class TransactionDraftCreate(BaseModel):
+    """A prepared transaction (TIS-001 Part 21 F: "Transaction drafts can be created").
+
+    Every field is optional because DBI-001 Part 12 does not state which of them
+    a draft must carry; what a draft must not do is carry a negative amount or a
+    document from another client.
+    """
+
+    transaction_type: str | None = Field(default=None, max_length=50)
+    transaction_date: date | None = None
+    accounting_period: date | None = None
+    reference_number: str | None = Field(default=None, max_length=150)
+    description: str | None = None
+    amount: Decimal | None = Field(default=None, gt=0)
+    currency: str | None = Field(default=None, min_length=3, max_length=3)
+    proposed_account_code: str | None = Field(default=None, max_length=100)
+    document_id: uuid.UUID | None = None
+    engagement_id: uuid.UUID | None = None
+    task_id: uuid.UUID | None = None
+    entity_id: uuid.UUID | None = None
+    external_system_id: str | None = Field(default=None, max_length=200)
+
+
+class TransactionDraftOut(BaseModel):
+    id: uuid.UUID
+    client_id: uuid.UUID | None
+    entity_id: uuid.UUID | None
+    engagement_id: uuid.UUID | None
+    task_id: uuid.UUID | None
+    document_id: uuid.UUID | None
+    transaction_type: str | None
+    transaction_date: date | None
+    accounting_period: date | None
+    reference_number: str | None
+    description: str | None
+    amount: Decimal | None
+    currency: str | None
+    proposed_account_code: str | None
+    transaction_status: str | None
+    external_system_id: str | None
+    created_at: datetime | None
+
+    model_config = {"from_attributes": True}
+
+
+class TransactionEvidenceLink(BaseModel):
+    document_id: uuid.UUID
+
+
+class EvidenceDocumentOut(BaseModel):
+    id: uuid.UUID
+    file_name: str | None
+    document_type: str | None
+    processing_status: str | None
+
+    model_config = {"from_attributes": True}
+
+
+class JournalLineEvidenceOut(BaseModel):
+    line_id: uuid.UUID
+    line_number: int | None
+    account_code: str | None
+    document: EvidenceDocumentOut | None

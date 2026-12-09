@@ -111,12 +111,35 @@ pick up. Nothing here calls a model or spends anything.
 extraction (409 when there is none, 404 when the named extraction belongs to
 another document, 409 when it has already been decided).
 
-## 3. What is proven
+## 3. Prepared transactions and the evidence link
 
-* `python3 -m pytest -q` in `backend/`: **208 passed, 1 skipped**.
-  `tests/test_reporting.py` (16 tests) and `tests/test_documents_api.py`
-  (16 tests) cover every refusal path above against a real PostgreSQL with row
-  level security on.
+TIS-001 Part 21 F: "Transaction drafts can be created" and "Journal drafts are
+linked to evidence". `finance.transaction_staging` already existed with no API;
+these are its verbs.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/clients/{client_id}/transaction-drafts` | List one client's prepared transactions |
+| POST | `/clients/{client_id}/transaction-drafts` | Prepare a transaction |
+| GET | `/transaction-drafts/{id}` | Retrieve one |
+| POST | `/transaction-drafts/{id}/evidence` | Attach the document it came from |
+| GET | `/journal-drafts/{id}/evidence` | Each journal line with its document |
+| POST | `/journal-drafts/{id}/lines/{line_id}/evidence` | Point one line at its document |
+
+Rules enforced: a draft never posts anything, its `transaction_status` stays
+NULL because no reference document states that column's vocabulary (open
+question), the amount must be positive, and any document a draft or a journal
+line points at must belong to the same client (404 otherwise, so another
+tenant's document is not disclosed). A journal line's `source_reference` is
+checked on creation as well as through the link endpoint, and the link endpoint
+refuses a line that belongs to a different draft.
+
+## 4. What is proven
+
+* `python3 -m pytest -q` in `backend/`: **219 passed, 1 skipped**.
+  `tests/test_reporting.py` (16), `tests/test_documents_api.py` (16) and
+  `tests/test_transaction_drafts.py` (11) cover every refusal path above against
+  a real PostgreSQL with row level security on.
 * A live run over HTTP on a scratch database (`/tmp/verify/reporting_docs.py`):
   report opened in `pending_review`/`draft`; release refused before validation
   (409 `RULE_VIOLATION`); approved request; `validated`; released with a real
@@ -124,9 +147,12 @@ another document, 409 when it has already been decided).
   computed, posting refused without approval, then recorded with the hash
   unchanged before and after; a 2,015-byte PDF uploaded through its ticket, its
   sha256 stored, downloaded back byte-identical through a short-lived link,
-  version 1 listed, extraction requested, then validated.
+  version 1 listed, extraction requested, then validated; a transaction draft
+  created with no status, evidence attached to it, a journal draft created with
+  its first line already pointing at the document, and the evidence view
+  returning that document name for line 1 and null for line 2.
 
-## 4. Not proven, and why
+## 5. Not proven, and why
 
 * **Real object storage.** Content goes to a filesystem path. Backblaze B2 is not
   provisioned and nothing was spent.

@@ -6,6 +6,7 @@ records the audit event.
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
@@ -13,15 +14,17 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import ensure_tenant_access, require
-from app.core.exceptions import NotFound
+from app.core.exceptions import NotFound, RuleViolation
 from app.modules.audit import service as audit
 from app.modules.clients.models import Client
+from app.modules.documents.models import Document
 from app.modules.finance import service
 from app.modules.finance.models import (
     JournalDraft,
     JournalDraftLine,
     ReconciliationItem,
     ReconciliationRun,
+    TransactionStaging,
 )
 from app.modules.finance.schemas import (
     JournalDraftCreate,
@@ -31,6 +34,11 @@ from app.modules.finance.schemas import (
     ReconciliationItemIn,
     ReconciliationItemOut,
     ReconciliationOut,
+    EvidenceDocumentOut,
+    JournalLineEvidenceOut,
+    TransactionDraftCreate,
+    TransactionDraftOut,
+    TransactionEvidenceLink,
 )
 from app.modules.identity.provider import Principal
 
@@ -104,6 +112,11 @@ def create_journal_draft(
     principal: Principal = Depends(require("reporting:controlled_write")),
 ) -> JournalDraftOut:
     _client(db, client_id, principal)
+    # TIS-001 Part 21 F: a journal draft is linked to evidence. Every reference a
+    # line carries has to be a document of this same client.
+    for line in payload.lines:
+        if line.source_reference is not None:
+            _evidence_document(db, line.source_reference, client_id)
     draft = service.build_journal_draft(db, client_id, payload)
     audit.record(
         db,
@@ -219,3 +232,194 @@ def complete_reconciliation(
         summary=f"reconciliation completed with difference {run.difference}",
     )
     return _run_out(db, run)
+
+
+# ---------------------------------------------------------------------------
+# Prepared transactions (TIS-001 Part 21 F: "Transaction drafts can be created")
+# ---------------------------------------------------------------------------
+
+
+def _evidence_document(db: Session, document_id: uuid.UUID, client_id: uuid.UUID) -> Document:
+    """A draft's evidence has to be a document of the same client (DBI-001 Part 17.1)."""
+    document = db.get(Document, document_id)
+    if document is None or document.client_id != client_id:
+        raise NotFound("document not found")
+    return document
+
+
+def _transaction(db: Session, draft_id: uuid.UUID, principal: Principal) -> TransactionStaging:
+    draft = db.get(TransactionStaging, draft_id)
+    if draft is None:
+        raise NotFound("transaction draft not found")
+    ensure_tenant_access(principal, draft.client_id)
+    return draft
+
+
+@router.get("/clients/{client_id}/transaction-drafts", response_model=list[TransactionDraftOut])
+def list_transaction_drafts(
+    client_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:read")),
+) -> list[TransactionStaging]:
+    _client(db, client_id, principal)
+    return list(
+        db.execute(
+            select(TransactionStaging)
+            .where(TransactionStaging.client_id == client_id)
+            .order_by(TransactionStaging.created_at)
+        ).scalars()
+    )
+
+
+@router.post("/clients/{client_id}/transaction-drafts", response_model=TransactionDraftOut, status_code=201)
+def create_transaction_draft(
+    client_id: uuid.UUID,
+    payload: TransactionDraftCreate,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:prepare")),
+) -> TransactionStaging:
+    """Prepare a transaction without posting it.
+
+    The row is a draft: it holds what was extracted or keyed, and it is not a
+    posted entry. ``transaction_status`` is left NULL because no reference
+    document states the vocabulary of that column.
+    """
+    _client(db, client_id, principal)
+    if payload.document_id is not None:
+        _evidence_document(db, payload.document_id, client_id)
+
+    draft = TransactionStaging(
+        client_id=client_id,
+        transaction_status=None,
+        created_at=datetime.now(timezone.utc),
+        **payload.model_dump(),
+    )
+    db.add(draft)
+    db.flush()
+    audit.record(
+        db,
+        event_type="transaction_draft.created",
+        entity_type="transaction_staging",
+        entity_id=draft.id,
+        tenant_id=client_id,
+        actor_user_id=principal.user_id,
+        summary=f"transaction draft {draft.reference_number or draft.id} created",
+        payload={"amount": str(draft.amount), "document_id": str(draft.document_id) if draft.document_id else None},
+    )
+    return draft
+
+
+@router.get("/transaction-drafts/{draft_id}", response_model=TransactionDraftOut)
+def get_transaction_draft(
+    draft_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:read")),
+) -> TransactionStaging:
+    return _transaction(db, draft_id, principal)
+
+
+@router.post("/transaction-drafts/{draft_id}/evidence", response_model=TransactionDraftOut)
+def link_transaction_evidence(
+    draft_id: uuid.UUID,
+    payload: TransactionEvidenceLink,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:prepare")),
+) -> TransactionStaging:
+    """Attach the document a prepared transaction came from."""
+    draft = _transaction(db, draft_id, principal)
+    if draft.client_id is None:
+        raise RuleViolation("a transaction draft without a client cannot carry evidence")
+    _evidence_document(db, payload.document_id, draft.client_id)
+    previous = draft.document_id
+    draft.document_id = payload.document_id
+    db.flush()
+    audit.record(
+        db,
+        event_type="transaction_draft.evidence_linked",
+        entity_type="transaction_staging",
+        entity_id=draft.id,
+        tenant_id=draft.client_id,
+        actor_user_id=principal.user_id,
+        summary="evidence document linked",
+        payload={
+            "document_id": str(payload.document_id),
+            "previous_document_id": str(previous) if previous else None,
+        },
+    )
+    return draft
+
+
+@router.get("/journal-drafts/{draft_id}/evidence", response_model=list[JournalLineEvidenceOut])
+def journal_draft_evidence(
+    draft_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:read")),
+) -> list[JournalLineEvidenceOut]:
+    """Each line with the document it came from, or null when it carries none."""
+    draft = _draft(db, draft_id, principal)
+    lines = list(
+        db.execute(
+            select(JournalDraftLine)
+            .where(JournalDraftLine.journal_draft_id == draft.id)
+            .order_by(JournalDraftLine.line_number)
+        ).scalars()
+    )
+    document_ids = {line.source_reference for line in lines if line.source_reference is not None}
+    documents = {}
+    if document_ids:
+        documents = {
+            document.id: document
+            for document in db.execute(
+                select(Document).where(Document.id.in_(document_ids))
+            ).scalars()
+        }
+    return [
+        JournalLineEvidenceOut(
+            line_id=line.id,
+            line_number=line.line_number,
+            account_code=line.account_code,
+            document=(
+                EvidenceDocumentOut.model_validate(documents[line.source_reference])
+                if line.source_reference in documents
+                else None
+            ),
+        )
+        for line in lines
+    ]
+
+
+@router.post("/journal-drafts/{draft_id}/lines/{line_id}/evidence", response_model=JournalLineOut)
+def link_journal_line_evidence(
+    draft_id: uuid.UUID,
+    line_id: uuid.UUID,
+    payload: TransactionEvidenceLink,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require("reporting:prepare")),
+) -> JournalDraftLine:
+    """Point one journal line at the document that supports it."""
+    draft = _draft(db, draft_id, principal)
+    line = db.get(JournalDraftLine, line_id)
+    if line is None or line.journal_draft_id != draft.id:
+        raise NotFound("journal line not found")
+    if draft.client_id is None:
+        raise RuleViolation("a journal draft without a client cannot carry evidence")
+    _evidence_document(db, payload.document_id, draft.client_id)
+
+    previous = line.source_reference
+    line.source_reference = payload.document_id
+    db.flush()
+    audit.record(
+        db,
+        event_type="journal_draft_line.evidence_linked",
+        entity_type="journal_draft_line",
+        entity_id=line.id,
+        tenant_id=draft.client_id,
+        actor_user_id=principal.user_id,
+        summary="journal line evidence linked",
+        payload={
+            "journal_draft_id": str(draft.id),
+            "document_id": str(payload.document_id),
+            "previous_document_id": str(previous) if previous else None,
+        },
+    )
+    return line
