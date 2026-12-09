@@ -21,6 +21,7 @@ from app.modules.audit import service as audit
 from app.modules.identity.provider import Principal
 from app.modules.sessions.models import AgentSession, AgentSessionTurn
 from app.modules.sessions import retention
+from app.modules.sessions.crypto import DecryptionFailed, get_cipher
 from app.modules.sessions.sanitize import sanitize
 from app.modules.sessions.schemas import (
     AgentSessionCreate,
@@ -41,13 +42,30 @@ def _get(db: Session, principal: Principal, session_id: uuid.UUID) -> AgentSessi
     return record
 
 
+def _stored_content(session_id, text: str) -> str:
+    """Encrypt before write, when a key provider is configured. Off by default."""
+    cipher = get_cipher()
+    return cipher.encrypt(session_id, text) if cipher is not None else text
+
+
+def _readable_content(turn: AgentSessionTurn) -> str:
+    """Decrypt on read. A destroyed key is a stated failure, not a silent blank."""
+    cipher = get_cipher()
+    if cipher is None or not turn.content.startswith("v1:AES-256-GCM:"):
+        return turn.content
+    try:
+        return cipher.decrypt(turn.session_id, turn.content)
+    except DecryptionFailed:
+        return "[unreadable: the ciphertext did not authenticate]"
+
+
 def _turn_out(turn: AgentSessionTurn) -> AgentSessionTurnOut:
     return AgentSessionTurnOut(
         id=turn.id,
         session_id=turn.session_id,
         sequence=turn.sequence,
         speaker=turn.speaker,
-        content=turn.content,
+        content=_readable_content(turn),
         tool_name=turn.tool_name,
         outcome_summary=turn.outcome_summary,
         error_code=turn.error_code,
@@ -206,7 +224,7 @@ def append_turn(
         session_id=record.id,
         sequence=int(highest) + 1,
         speaker=payload.speaker,
-        content=sanitized.text,
+        content=_stored_content(record.id, sanitized.text),
         # The tool fields outlive the content, so they are sanitized the same way.
         tool_name=payload.tool_name,
         outcome_summary=(sanitize(payload.outcome_summary).text if payload.outcome_summary else None),

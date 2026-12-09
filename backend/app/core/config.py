@@ -41,6 +41,14 @@ class Settings(BaseSettings):
     document_url_ttl_minutes: int = 15
     document_max_upload_bytes: int = 25 * 1024 * 1024
 
+    # --- session content encryption (Part 11.6) ------------------------------
+    # Founder decision 2026-12-09: the thirty-day rule must hold for backups too,
+    # so a session's key has to live somewhere a database backup does not reach.
+    # No provider is chosen yet, so encryption is off and the seam in
+    # app/modules/sessions/crypto.py is what exists. "local" is tests only.
+    session_content_encryption: bool = False
+    session_key_provider: str = "none"
+
     # --- identity ----------------------------------------------------------
     # "local" = password + JWT issued by this service.
     # "oidc"  = bearer token issued by an external OIDC provider, verified here.

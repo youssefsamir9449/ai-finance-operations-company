@@ -23,6 +23,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.modules.audit import service as audit
+from app.modules.sessions.crypto import get_cipher
 from app.modules.sessions.models import AgentSession, AgentSessionMetadata, AgentSessionTurn
 
 CONTENT_RETENTION_DAYS = 30
@@ -111,6 +112,13 @@ def purge_session(db: Session, session: AgentSession, *, now: datetime | None = 
     session.content_purged_at = now
     session.metadata_expires_at = now + timedelta(days=METADATA_RETENTION_DAYS)
 
+    # Crypto-erasure, when a key provider is configured: every copy of this
+    # session's content, including copies in a database backup, becomes unreadable
+    # the moment the key is gone. With no provider configured there is nothing to
+    # destroy, and the deletion above is the whole story.
+    cipher = get_cipher()
+    key_destroyed = cipher.destroy_session_key(session.id) if cipher is not None else None
+
     audit.record(
         db,
         event_type="agent_session.content_purged",
@@ -123,6 +131,7 @@ def purge_session(db: Session, session: AgentSession, *, now: datetime | None = 
             "turns_deleted": result.turns_deleted,
             "opened_at": (session.opened_at or session.created_at or now).isoformat(),
             "purged_at": now.isoformat(),
+            "key_destroyed": key_destroyed,
         },
     )
     result.sessions.append(session.id)
