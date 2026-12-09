@@ -125,3 +125,55 @@ def test_two_runs_of_one_workflow_do_not_share_a_code(db):
         codes.append(tasks[0].task_code)
 
     assert len(set(codes)) == 2, codes
+
+
+def test_the_permission_catalogue_key_is_unique_in_the_database(admin_session):
+    """DBI-001 states permission_code UNIQUE; the model said so and the database did not."""
+    from app.core.database import apply_scope
+
+    apply_scope(admin_session, None, True)
+    existing = admin_session.execute(
+        text("SELECT permission_code FROM security.permission_catalog LIMIT 1")
+    ).scalar()
+    assert existing, "the permission catalogue should be seeded"
+    with pytest.raises(IntegrityError):
+        admin_session.execute(
+            text(
+                "INSERT INTO security.permission_catalog "
+                "(id, permission_code, resource, action) "
+                "VALUES (uuidv7(), :code, 'clients', 'read')"
+            ),
+            {"code": existing},
+        )
+        admin_session.flush()
+    admin_session.rollback()
+
+
+def test_a_package_code_is_unique_and_may_still_be_empty(admin_session):
+    """The blueprint states no package codes, so an empty code must stay legal."""
+    from app.core.database import apply_scope
+
+    apply_scope(admin_session, None, True)
+    admin_session.execute(
+        text(
+            "INSERT INTO core.service_packages (id, package_code, package_name, status) "
+            "VALUES (uuidv7(), NULL, 'Unstated package A', 'draft'), "
+            "(uuidv7(), NULL, 'Unstated package B', 'draft')"
+        )
+    )
+    admin_session.execute(
+        text(
+            "INSERT INTO core.service_packages (id, package_code, package_name, status) "
+            "VALUES (uuidv7(), 'PKG-DUPLICATE', 'Stated package', 'draft')"
+        )
+    )
+    admin_session.flush()
+    with pytest.raises(IntegrityError):
+        admin_session.execute(
+            text(
+                "INSERT INTO core.service_packages (id, package_code, package_name, status) "
+                "VALUES (uuidv7(), 'PKG-DUPLICATE', 'Second package', 'draft')"
+            )
+        )
+        admin_session.flush()
+    admin_session.rollback()
