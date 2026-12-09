@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { App as BlueprintApp } from '../App';
 import { useAuth } from './auth';
+import { POLL_INTERVAL_MS, useLastRefreshAt } from './ui';
 import {
   AgentsView,
   ApprovalsView,
@@ -69,6 +70,12 @@ function tabFromHash(): Tab {
 
 export function Shell() {
   const { state, signOut } = useAuth();
+  // Part 15.3: these screens poll rather than subscribe. The label states when
+  // the browser last read the data, not that the data is live.
+  const lastRefreshAt = useLastRefreshAt();
+  const freshness = lastRefreshAt
+    ? `آخر تحديث ${new Date(lastRefreshAt).toLocaleTimeString('en-GB', { hour12: false })} · تحديث تلقائي كل ${Math.round(POLL_INTERVAL_MS / 1000)} ثانية`
+    : 'بيتم تحميل البيانات...';
   const [tab, setTab] = useState<Tab>(tabFromHash);
 
   useEffect(() => {
@@ -107,6 +114,9 @@ export function Shell() {
             </button>
           ))}
         </nav>
+        <div className="lv-freshness" dir="rtl">
+          <span data-freshness>{freshness}</span>
+        </div>
         <div className="lv-user">
           <span className="lv-user-mail" dir="ltr">
             {principal?.email ?? '—'}

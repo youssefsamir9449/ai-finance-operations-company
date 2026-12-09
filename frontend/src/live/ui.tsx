@@ -2,7 +2,7 @@
  * Small shared pieces for the live screens: a data hook, number and date
  * formatting, status pills and the loading/error states.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ApiError } from '../api/client';
 
 export interface AsyncState<T> {
@@ -12,7 +12,40 @@ export interface AsyncState<T> {
   reload: () => void;
 }
 
-export function useAsync<T>(loader: (signal: AbortSignal) => Promise<T>, deps: unknown[] = []): AsyncState<T> {
+/**
+ * TIS-001 Part 15.3 says to poll first for low-frequency dashboards, and to reach
+ * for SSE or WebSockets only once a clear need for push is established. Nothing
+ * here has established one: an approval or an exception can wait half a minute.
+ *
+ * The screens therefore re-read their endpoints on this interval. A refresh
+ * never clears the screen: the last good data stays until new data arrives, and
+ * the topbar says when that was, so nobody reads a stale panel as live.
+ */
+export const POLL_INTERVAL_MS = 30_000;
+
+let lastRefreshAt = 0;
+const refreshListeners = new Set<() => void>();
+
+function noteRefresh(): void {
+  lastRefreshAt = Date.now();
+  refreshListeners.forEach((listener) => listener());
+}
+
+function subscribeRefresh(listener: () => void): () => void {
+  refreshListeners.add(listener);
+  return () => refreshListeners.delete(listener);
+}
+
+/** When the last successful read landed, in this browser's clock. */
+export function useLastRefreshAt(): number {
+  return useSyncExternalStore(subscribeRefresh, () => lastRefreshAt, () => 0);
+}
+
+export function useAsync<T>(
+  loader: (signal: AbortSignal) => Promise<T>,
+  deps: unknown[] = [],
+  pollMs: number = POLL_INTERVAL_MS,
+): AsyncState<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -23,27 +56,43 @@ export function useAsync<T>(loader: (signal: AbortSignal) => Promise<T>, deps: u
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
-    setLoading(true);
-    loaderRef.current(controller.signal)
-      .then((value) => {
-        if (cancelled) return;
-        setData(value);
-        setError(null);
-      })
-      .catch((reason: unknown) => {
-        if (cancelled) return;
-        if (reason instanceof DOMException && reason.name === 'AbortError') return;
-        setError(reason instanceof ApiError ? reason.message : 'تعذّر تحميل البيانات.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    let timer: number | undefined;
+
+    const read = (first: boolean) => {
+      if (first) setLoading(true);
+      loaderRef.current(controller.signal)
+        .then((value) => {
+          if (cancelled) return;
+          setData(value);
+          setError(null);
+          noteRefresh();
+        })
+        .catch((reason: unknown) => {
+          if (cancelled) return;
+          if (reason instanceof DOMException && reason.name === 'AbortError') return;
+          setError(reason instanceof ApiError ? reason.message : 'تعذّر تحميل البيانات.');
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    };
+
+    read(true);
+
+    if (pollMs > 0) {
+      timer = window.setInterval(() => {
+        // A hidden tab has nobody reading it; do not spend requests on it.
+        if (document.visibilityState === 'visible') read(false);
+      }, pollMs);
+    }
+
     return () => {
       cancelled = true;
       controller.abort();
+      if (timer !== undefined) window.clearInterval(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nonce, ...deps]);
+  }, [nonce, pollMs, ...deps]);
 
   const reload = useCallback(() => setNonce((value) => value + 1), []);
   return { data, error, loading, reload };

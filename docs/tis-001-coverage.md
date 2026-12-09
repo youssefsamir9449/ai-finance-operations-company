@@ -80,8 +80,18 @@ The five screens added last, field by field against Part 8.3:
 | F-06 workflow monitor | definition code, name, status, runs with status, start, end, failure reason | workflow version on the run row, client, current step, assigned agents, duration, approval interruptions, timeline |
 | F-10 system health | database status, kill switches defined, engaged now, which ones | queue, agent worker, integration, storage status, security alerts, metrics, alerting |
 
-**Not built:** real-time updates (Part 15.3), and the actions and fields listed in
-the right-hand column above.
+Real-time updates (Part 15.3): built as polling. Every dashboard screen re-reads
+its endpoints every 30 seconds while the tab is visible, the topbar states the
+time of the last read and the interval, and a refresh never clears the screen or
+shows a panel as live when it is not. Polling goes through the same authenticated,
+tenant-scoped routes as the first load, so a client identity polls only what it
+could already read. No SSE or WebSocket channel exists: Part 15.3 allows one when
+a clear need for push is established, and nothing in this system has established
+one yet - an approval or an exception can wait half a minute. The condition that
+would justify push is named in `docs/realtime.md`.
+
+**Not built:** the actions and fields listed in the right-hand column above, and a
+push channel (see `docs/realtime.md` for the condition that would open one).
 
 Client portal: overview, documents, reports, service status, reconciliations,
 support, approvals, contract and billing, messages - all nine Part 8.4 functions

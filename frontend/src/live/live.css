@@ -131,6 +131,14 @@
   font-size: 12px;
 }
 
+.lv-freshness {
+  margin-inline-start: auto;
+  margin-inline-end: 14px;
+  color: var(--lv-muted, #8fa3b8);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 /* ---------- layout ---------- */
 
 .lv-main {
