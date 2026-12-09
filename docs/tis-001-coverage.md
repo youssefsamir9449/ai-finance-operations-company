@@ -144,6 +144,18 @@ client created through the form appeared as prospect with EG / EGP / synthetic o
 row and in the API, then an edit of legal name and reporting currency showed the new
 values in both, with the country and the classification left as they were.
 
+F-10 system health carries the kill switch: the five controls TIS-001 Part 14.6
+names, each with its state, source, reason and engagement time, and an engage button on
+a clear control or a release button on an engaged one. Both are the security router's
+own routes, both are Founder-only there, and each writes an audit event; the screen
+reloads the controls and the health summary from the API after the action, so a
+refusal leaves the real state on screen. A control the environment holds shows
+`environment` as its source and its release button is disabled, because the
+environment can only engage a control and releasing it needs the variable cleared.
+Proven in the headless browser: engaging INTEGRATIONS_DISABLED showed engaged on the
+row and in `/security/controls`, the health summary listed it, and releasing it
+returned the row and both API reads to clear.
+
 The five screens added last, field by field against Part 8.3:
 
 | Screen | Shown from the API | Specified but not recorded, so not shown |
@@ -152,7 +164,7 @@ The five screens added last, field by field against Part 8.3:
 | F-03 agent workforce | code, name, job title, status, department, version count, instances with client; job specification, prompt version, suspend, activate | current tasks, success rate, cost, last execution; execution history, create version, version approval, governed activation request |
 | F-04 client management | code, legal name, status, country, data classification, reporting currency, timezone; create, edit | market, active engagements, monthly contract value, package, service scope, onboarding status, outstanding issues |
 | F-06 workflow monitor | definition code, name, status, runs with status, start, end, failure reason | workflow version on the run row, client, current step, assigned agents, duration, approval interruptions, timeline |
-| F-10 system health | database status, kill switches defined, engaged now, which ones | queue, agent worker, integration, storage status, security alerts, metrics, alerting |
+| F-10 system health | database status, kill switches defined, engaged now, which ones; engage and release each kill switch | queue, agent worker, integration, storage status, security alerts, metrics, alerting |
 
 Real-time updates (Part 15.3): built as polling. Every dashboard screen re-reads
 its endpoints every 30 seconds while the tab is visible, the topbar states the
@@ -242,8 +254,8 @@ posting.
    first-class record with no retention period or redaction rule set, which are
    open questions.
 2. The remaining actions on F-03 (create version, version approval, execution
-   history) and F-10, and the unrecorded fields on F-03, F-04, F-06 and F-10 (see
-   the table under Part 15).
+   history) and the unrecorded fields and status sources on F-03, F-04, F-06 and
+   F-10 (see the table under Part 15).
 3. All four integration families: accounting, banking, email, n8n.
 4. Workload identity and a secrets manager (14.3, 14.4).
 5. CI pipeline, images, and a non-local environment (19.4).

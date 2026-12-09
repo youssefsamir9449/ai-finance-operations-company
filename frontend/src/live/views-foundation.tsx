@@ -15,6 +15,7 @@ import type {
   DepartmentRow,
   PositionRow,
   ReportingRelationshipRow,
+  SecurityControl,
   SystemHealth,
   WorkflowRow,
   WorkflowRunRow,
@@ -799,40 +800,143 @@ export function WorkflowMonitorView() {
 
 export function SystemHealthView() {
   const health = useAsync<SystemHealth>((signal) => api.systemHealth(signal), []);
-  if (health.loading) return <Loading what="حالة النظام" />;
+  const controls = useAsync<SecurityControl[]>((signal) => api.controls(signal), []);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function act(code: string, action: 'engage' | 'release') {
+    setBusy(`${code}:${action}`);
+    setError(null);
+    setNotice(null);
+    try {
+      if (action === 'engage') await api.engageControl(code);
+      else await api.releaseControl(code);
+      setNotice(
+        action === 'engage'
+          ? `المفتاح ${code} اتفعّل، والحدث اتسجل في سجل التدقيق.`
+          : `المفتاح ${code} اتفك، والحدث اتسجل في سجل التدقيق.`,
+      );
+      controls.reload();
+      health.reload();
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'المفتاح ماتغيّرش، والحالة اللي على الشاشة هي الحقيقية.',
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (health.loading || controls.loading) return <Loading what="حالة النظام" />;
   if (health.error) return <Failure message={health.error} onRetry={health.reload} />;
   const data = health.data;
+  const rows: SecurityControl[] = controls.data ?? [];
   return (
-    <Panel
-      title="حالة النظام"
-      hint="اللي النظام بيقدر يقوله عن نفسه دلوقتي: قاعدة البيانات ومفاتيح الإيقاف. مفيش مراقبة خارجية ولا تنبيهات."
-    >
-      <table className="lv-table">
-        <tbody>
-          <tr>
-            <th>قاعدة البيانات</th>
-            <td>
-              <Pill value={data?.database} />
-            </td>
-          </tr>
-          <tr>
-            <th>مفاتيح إيقاف معرّفة</th>
-            <td>{data?.kill_switch_count ?? 0}</td>
-          </tr>
-          <tr>
-            <th>مفعّلة دلوقتي</th>
-            <td>{(data?.kill_switches_engaged ?? []).length}</td>
-          </tr>
-          <tr>
-            <th>المفاتيح المفعّلة</th>
-            <td>{(data?.kill_switches_engaged ?? []).join('، ') || 'مفيش'}</td>
-          </tr>
-        </tbody>
-      </table>
-      <p className="lv-hint">
-        مفيش مقاييس أداء ولا تنبيهات ولا اتفاقية خدمة: الشاشة دي بتقول اللي متاح، ومش بتدّعي مراقبة
-        مش موجودة.
-      </p>
-    </Panel>
+    <>
+      <Panel
+        title="حالة النظام"
+        hint="اللي النظام بيقدر يقوله عن نفسه دلوقتي: قاعدة البيانات ومفاتيح الإيقاف. مفيش مراقبة خارجية ولا تنبيهات."
+      >
+        <table className="lv-table">
+          <tbody>
+            <tr>
+              <th>قاعدة البيانات</th>
+              <td>
+                <Pill value={data?.database} />
+              </td>
+            </tr>
+            <tr>
+              <th>مفاتيح إيقاف معرّفة</th>
+              <td>{data?.kill_switch_count ?? 0}</td>
+            </tr>
+            <tr>
+              <th>مفعّلة دلوقتي</th>
+              <td>{(data?.kill_switches_engaged ?? []).length}</td>
+            </tr>
+            <tr>
+              <th>المفاتيح المفعّلة</th>
+              <td>{(data?.kill_switches_engaged ?? []).join('، ') || 'مفيش'}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="lv-hint">
+          مفيش مقاييس أداء ولا تنبيهات ولا اتفاقية خدمة: الشاشة دي بتقول اللي متاح، ومش بتدّعي مراقبة
+          مش موجودة.
+        </p>
+      </Panel>
+
+      <Panel
+        title="مفاتيح الإيقاف"
+        hint="تفعيل أو فك أي مفتاح فعل بيسجّل حدث في سجل التدقيق. المفتاح اللي البيئة مفعّلاها مش بيتفك من هنا."
+      >
+        {error && <p className="lv-error">{error}</p>}
+        {notice && <p className="lv-notice">{notice}</p>}
+        <table className="lv-table">
+          <thead>
+            <tr>
+              <th>المفتاح</th>
+              <th>الحالة</th>
+              <th>المصدر</th>
+              <th>السبب</th>
+              <th>اتفعّل امتى</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              // The environment can only engage a control, never release one, so
+              // a release button on an environment-held control would be a button
+              // that changes nothing.
+              const heldByEnvironment = row.source === 'environment';
+              return (
+                <tr key={row.code} data-control={row.code} data-engaged={row.engaged ? 'yes' : 'no'}>
+                  <td>{row.code}</td>
+                  <td>
+                    <Pill value={row.engaged ? 'engaged' : 'clear'} />
+                  </td>
+                  <td>{row.source}</td>
+                  <td>{row.reason ?? '—'}</td>
+                  <td>{when(row.engaged_at)}</td>
+                  <td className="lv-actions">
+                    {row.engaged ? (
+                      <button
+                        type="button"
+                        className="lv-btn lv-btn-small lv-btn-ok"
+                        onClick={() => act(row.code, 'release')}
+                        disabled={heldByEnvironment || busy === `${row.code}:release`}
+                        title={
+                          heldByEnvironment
+                            ? 'البيئة مفعّلاها، ولازم تتشال من إعدادات البيئة'
+                            : undefined
+                        }
+                        data-action="release-control"
+                      >
+                        فك
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="lv-btn lv-btn-small lv-btn-no"
+                        onClick={() => act(row.code, 'engage')}
+                        disabled={busy === `${row.code}:engage`}
+                        data-action="engage-control"
+                      >
+                        فعّل
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={6}>مفيش مفاتيح إيقاف معرّفة.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </Panel>
+    </>
   );
 }
