@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.deps import require
+from app.core.deps import ensure_tenant_access
 from app.core.exceptions import Conflict, Forbidden, NotFound, ValidationFailure
 from app.modules.identity.provider import Principal
 from app.core.permissions import ApprovalType
@@ -60,12 +61,12 @@ def create_approval(
 ) -> ApprovalRequest:
     if payload.policy_id is not None and db.get(ApprovalPolicy, payload.policy_id) is None:
         raise NotFound("approval policy not found")
-    tenant_id = payload.tenant_id
-    if not principal.corporate_scope:
-        # A client user can only raise approvals inside their own tenant.
-        tenant_id = principal.tenant_id
-        if payload.tenant_id is not None and payload.tenant_id != principal.tenant_id:
-            raise Forbidden("cannot raise an approval for another tenant")
+    # A client user can only raise an approval inside their own tenant. The shared
+    # guard answers the same question as every other route, so the refusal looks
+    # the same here as everywhere else instead of being a special case.
+    if payload.tenant_id is not None:
+        ensure_tenant_access(principal, payload.tenant_id)
+    tenant_id = payload.tenant_id if principal.corporate_scope else principal.tenant_id
     if payload.approval_type is ApprovalType.CLIENT and tenant_id is None:
         raise ValidationFailure("a client approval requires a tenant_id")
     request = approval_service.create_request(
