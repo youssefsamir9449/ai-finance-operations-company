@@ -432,8 +432,6 @@ def main() -> int:
     return 0
 
 
-if __name__ == "__main__":
-    sys.exit(main())
 
 
 # DBI-001 Part 9 requires every commercial column on a package; the blueprint
@@ -633,3 +631,7 @@ def seed_agent_versions(session: Session) -> int:
         created += 1
     session.flush()
     return created
+
+
+if __name__ == "__main__":
+    sys.exit(main())
