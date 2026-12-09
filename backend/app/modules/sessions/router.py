@@ -180,7 +180,28 @@ def append_turn(
     # Central write-time sanitization (founder decision 2026-12-09): nothing is
     # stored in a transcript before it passes through here. An agent that skips
     # this is not a policy problem to review later; there is no other door.
-    sanitized = sanitize(payload.content)
+    #
+    # Fail closed: if the sanitizer itself fails, the content is not stored at all,
+    # the failure is recorded without the text, and the caller is told the write
+    # was refused. A finished task is never a reason to store the raw content.
+    try:
+        sanitized = sanitize(payload.content)
+    except Exception:  # noqa: BLE001 - any failure here must refuse the write
+        audit.record(
+            db,
+            event_type="agent_session_turn.redaction_failed",
+            entity_type="agent_session",
+            entity_id=record.id,
+            tenant_id=record.client_id,
+            actor_user_id=principal.user_id,
+            summary="sanitization failed; the turn was refused and nothing was stored",
+            payload={"reason": "sanitizer_error", "speaker": payload.speaker},
+        )
+        db.commit()
+        raise ValidationFailure(
+            "the content could not be sanitized, so it was not stored; nothing was written",
+            details={"session_id": str(record.id)},
+        ) from None
     turn = AgentSessionTurn(
         session_id=record.id,
         sequence=int(highest) + 1,
