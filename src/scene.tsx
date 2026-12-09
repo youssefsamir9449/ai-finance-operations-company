@@ -251,8 +251,13 @@ function Envoy({ s, person, walking, standing }: { s: number; person: Person; wa
         <IsoBox x={u(-0.058)} y={u(-0.042)} z={u(0.15)} w={u(0.116)} d={u(0.082)} h={u(0.15)} top={person.shirt} right={shirtR} left={shirtL} />
         <IsoBox x={u(-0.034)} y={u(-0.03)} z={u(0.29)} w={u(0.07)} d={u(0.064)} h={u(0.062)} top={person.skin} right={shade(person.skin, -0.12)} left={shade(person.skin, -0.24)} />
         <IsoBox x={u(-0.037)} y={u(-0.033)} z={u(0.352)} w={u(0.076)} d={u(0.07)} h={u(0.03)} top={person.hair} right={shade(person.hair, 0.1)} left={shade(person.hair, -0.2)} />
-        <IsoBox x={u(-0.082)} y={u(-0.035)} z={u(0.18)} w={u(0.026)} d={u(0.032)} h={u(0.1)} top={person.shirt} right={shirtR} left={shirtL} />
-        <IsoBox x={u(0.056)} y={u(-0.035)} z={u(0.18)} w={u(0.026)} d={u(0.032)} h={u(0.1)} top={person.shirt} right={shirtR} left={shirtL} />
+        {/* الدراعين — بيتبادلوا مع الخطوة، عكس الرجلين */}
+        <g className="hq-envoy-arm hq-envoy-arm-a">
+          <IsoBox x={u(-0.082)} y={u(-0.035)} z={u(0.18)} w={u(0.026)} d={u(0.032)} h={u(0.1)} top={person.shirt} right={shirtR} left={shirtL} />
+        </g>
+        <g className="hq-envoy-arm hq-envoy-arm-b">
+          <IsoBox x={u(0.056)} y={u(-0.035)} z={u(0.18)} w={u(0.026)} d={u(0.032)} h={u(0.1)} top={person.shirt} right={shirtR} left={shirtL} />
+        </g>
         {/* ملف ماسك في إيده */}
         <IsoBox x={u(0.052)} y={u(-0.092)} z={u(0.16)} w={u(0.05)} d={u(0.042)} h={u(0.045)} top="#7de9f5" right="#4bb9cc" left="#3a97a8" />
         {standing && (
@@ -425,20 +430,20 @@ function DeskBody({ cfg, desk, cx, cy, selected, person, hidePerson, receiving }
             z={0}
             w={0.1 * s}
             d={0.1 * s}
-            h={0.12 * s}
+            h={0.1 * s}
             top={C.potTop}
             right={C.potRight}
             left={C.potLeft}
           />
           {[-0.04, 0, 0.04].map((dx, i) => {
-            const c = project(x0 + dw - 0.06 * s + dx * s, y0 - 0.05 * s, 0.26 * s);
+            const c = project(x0 + dw - 0.06 * s + dx * s, y0 - 0.05 * s, 0.165 * s);
             return (
               <ellipse
                 key={i}
                 cx={c[0]}
                 cy={c[1]}
-                rx={0.038 * s}
-                ry={0.075 * s}
+                rx={0.032 * s}
+                ry={0.055 * s}
                 transform={`rotate(${dx > 0 ? 20 : dx < 0 ? -20 : 0} ${c[0]} ${c[1]})`}
                 fill={i === 1 ? '#34a08c' : '#27786b'}
               />
@@ -764,16 +769,16 @@ export function OfficeScene({
         return (
           <g key={i}>
             <ellipse cx={c[0]} cy={c[1] + 0.02 * s} rx={0.14 * s} ry={0.07 * s} fill="url(#hq-shadow)" />
-            <IsoBox x={px - 0.06 * s} y={py - 0.06 * s} z={0} w={0.12 * s} d={0.12 * s} h={0.13 * s} top={C.potTop} right={C.potRight} left={C.potLeft} />
+            <IsoBox x={px - 0.06 * s} y={py - 0.06 * s} z={0} w={0.12 * s} d={0.12 * s} h={0.11 * s} top={C.potTop} right={C.potRight} left={C.potLeft} />
             {[-0.045, 0, 0.045].map((dx, k) => {
-              const p = project(px + dx * s, py, 0.28 * s);
+              const p = project(px + dx * s, py, 0.18 * s);
               return (
                 <ellipse
                   key={k}
                   cx={p[0]}
                   cy={p[1]}
-                  rx={0.042 * s}
-                  ry={0.085 * s}
+                  rx={0.036 * s}
+                  ry={0.065 * s}
                   transform={`rotate(${dx > 0 ? 22 : dx < 0 ? -22 : 0} ${p[0]} ${p[1]})`}
                   fill={k === 1 ? '#37a58f' : '#2a8074'}
                 />

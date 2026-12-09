@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FileCard } from '@instinct/files';
 import { PackagesView, ClientsView, KpiBoard } from './commercial-views';
 import { OpsView } from './ops-views';
@@ -31,7 +31,7 @@ const COPY = {
     'مستوى الصلاحية لكل دور = أقصى مستوى يقدر يشتغل فيه حسب الجزء 11.1 من البلابن (مستويات 1-4).',
   phase1Note:
     'المرحلة الأولى (الجزء 25) فيها 20 دور منطقي. البلابن بيسميهم بالمهمة (زي AP Processing Agent)، وكل واحد منهم مربوط هنا بالدور المصمم اللي بيقابله.',
-  handoffNote: 'التسليمات دي أمثلة مكتوبة للتشغيل: كل تسليم معلّق على مهمة، وبيمشي بالدور على الشاشة.',
+  handoffNote: 'التسليمات دي أمثلة مكتوبة للتشغيل: كل تسليم معلّق على مهمة، وبيتشغّل مرة واحدة بالدور. لما مفيش تسليم شغّال كل الناس بتفضل قاعدين — مفيش مشي للزينة.',
   mapNote: 'الخريطة بتعرض 7 مكاتب: المكتب التنفيذي و6 أقسام. الـ 83 دور مش 83 مكتب.',
 };
 
@@ -174,50 +174,69 @@ export function App() {
   const [taskFilter, setTaskFilter] = useState<string>('all');
   const [handoff, setHandoff] = useState<ActiveHandoff>(null);
   const [liveFeed, setLiveFeed] = useState<FeedRow | null>(null);
+  const [waiting, setWaiting] = useState(0);
+  const queueRef = useRef<number[]>([]);
+  const playingRef = useRef(false);
+  const startedRef = useRef(false);
+  const timerRef = useRef<number[]>([]);
   const memRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     saveDecisions(decisions);
   }, [decisions]);
 
-  /* دورة التسليم على خريطة المكتب: واحد في المرة، وكل تسليم معلّق على مهمة */
+  /* التسليم على خريطة المكتب: واحد في المرة، وكل تسليم معلّق على مهمة.
+     مفيش لوب زينة: التسليمات اللي في البيانات بتتشغّل مرة واحدة بالدور،
+     ولما تخلص كل الناس بتقعد في مكانها. اللي عايز يشوف تسليم تاني بيدوس عليه. */
+  const clearTimers = useCallback(() => {
+    timerRef.current.forEach((t) => window.clearTimeout(t));
+    timerRef.current = [];
+  }, []);
+
+  const playNext = useCallback(() => {
+    clearTimers();
+    const index = queueRef.current.shift();
+    setWaiting(queueRef.current.length);
+    if (index === undefined) {
+      playingRef.current = false;
+      setHandoff(null);
+      return;
+    }
+    playingRef.current = true;
+    const h = HANDOFFS[index];
+    const from = divById(h.from);
+    setHandoff({ index, phase: 'walk', startedAt: Date.now() });
+    setLiveFeed({ time: clockNow(), text: `${from?.ar ?? ''} سلّمت ${h.what} — ${h.task}`, role: from?.ar ?? '' });
+    const push = (ms: number, fn: () => void) => timerRef.current.push(window.setTimeout(fn, ms));
+    push(HANDOFF_TIMING.walk, () => setHandoff({ index, phase: 'stand', startedAt: Date.now() }));
+    push(HANDOFF_TIMING.walk + HANDOFF_TIMING.stand, () => setHandoff({ index, phase: 'back', startedAt: Date.now() }));
+    push(HANDOFF_TIMING.walk * 2 + HANDOFF_TIMING.stand, () => setHandoff(null));
+    push(HANDOFF_TIMING.walk * 2 + HANDOFF_TIMING.stand + HANDOFF_TIMING.rest, () => playNext());
+  }, [clearTimers]);
+
+  const startHandoffs = useCallback(
+    (indices: number[]) => {
+      clearTimers();
+      queueRef.current = [...indices];
+      playingRef.current = false;
+      setHandoff(null);
+      setWaiting(queueRef.current.length);
+      playNext();
+    },
+    [clearTimers, playNext],
+  );
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    /* الحركة دي بتشتغل دايمًا، حتى لو النظام طالب تقليل الحركة:
-       التسليم على الخريطة هو المعنى نفسه، مش زينة. اللي بيتوقف
-       تحت reduced-motion هو الحلقات الزخرفية بس (في style.css). */
-    let timers: number[] = [];
-    let stopped = false;
-    const clear = () => {
-      timers.forEach((t) => window.clearTimeout(t));
-      timers = [];
+    if (startedRef.current) return;
+    startedRef.current = true;
+    startHandoffs(HANDOFFS.map((_, i) => i));
+    return () => {
+      clearTimers();
+      playingRef.current = false;
+      startedRef.current = false;
     };
-    const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
-    const run = (n: number) => {
-      if (stopped) return;
-      const index = n % HANDOFFS.length;
-      const h = HANDOFFS[index];
-      const from = divById(h.from);
-      setHandoff({ index, phase: 'walk', startedAt: Date.now() });
-      setLiveFeed({ time: clockNow(), text: `${from?.ar ?? ''} سلّمت ${h.what} — ${h.task}`, role: from?.ar ?? '' });
-      later(HANDOFF_TIMING.walk, () => setHandoff({ index, phase: 'stand', startedAt: Date.now() }));
-      later(HANDOFF_TIMING.walk + HANDOFF_TIMING.stand, () => setHandoff({ index, phase: 'back', startedAt: Date.now() }));
-      later(HANDOFF_TIMING.walk * 2 + HANDOFF_TIMING.stand, () => setHandoff(null));
-      later(HANDOFF_TIMING.walk * 2 + HANDOFF_TIMING.stand + HANDOFF_TIMING.rest, () => run(index + 1));
-    };
-    const start = () => {
-      clear();
-      stopped = false;
-      run(0);
-    };
-    const stop = () => {
-      stopped = true;
-      clear();
-      setHandoff(null);
-    };
-    start();
-    return () => stop();
-  }, []);
+  }, [startHandoffs, clearTimers]);
 
   useEffect(() => {
     if (!memOpen || !memRef.current) return;
@@ -957,6 +976,29 @@ export function App() {
                 <span className="hq-stage-hint">7 مكاتب: المكتب التنفيذي و6 أقسام</span>
               </div>
               <p className="hq-hint">{COPY.mapNote}</p>
+              <div className={`hq-ho-live${handoff ? ' is-live' : ''}`} role="status" aria-live="polite">
+                <span className="hq-ho-live-dot" aria-hidden="true" />
+                {handoff ? (
+                  <>
+                    <span className="hq-ho-live-tag">تسليم شغّال دلوقتي</span>
+                    <span className="hq-ho-live-what">
+                      {divById(HANDOFFS[handoff.index].from)?.ar} ← {divById(HANDOFFS[handoff.index].to)?.ar} ·{' '}
+                      {HANDOFFS[handoff.index].what} · {HANDOFFS[handoff.index].task}
+                    </span>
+                    <span className="hq-ho-live-phase">
+                      {handoff.phase === 'walk' ? 'في الطريق' : handoff.phase === 'stand' ? 'بيسلّم' : 'راجع مكتبه'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="hq-ho-live-tag">مفيش تسليم شغّال</span>
+                    <span className="hq-ho-live-what">
+                      كل الناس قاعدين في مكاتبهم. الحركة بتبدأ بس لما يبقى فيه تسليم بين مكتبين من البيانات.
+                    </span>
+                  </>
+                )}
+                {waiting > 0 && <span className="hq-ho-live-wait">وفي {waiting} تسليم مستني دوره</span>}
+              </div>
               <div className="hq-scene">
                 <div className="hq-scene-wide">
                   <OfficeScene
@@ -1008,16 +1050,26 @@ export function App() {
               </ul>
               <p className="hq-legend-note">{COPY.handoffNote}</p>
               <ul className="hq-handoffs">
-                {HANDOFFS.map((h) => (
-                  <li key={h.id}>
+                {HANDOFFS.map((h, i) => (
+                  <li key={h.id} className={handoff?.index === i ? 'is-playing' : undefined}>
                     <span className="hq-ho-pair">
                       {divById(h.from)?.ar} ← {divById(h.to)?.ar}
                     </span>
                     <span className="hq-ho-what">{h.what}</span>
                     <span className="hq-ho-task">{h.task}</span>
+                    <button type="button" className="hq-ho-play" onClick={() => startHandoffs([i])}>
+                      شغّل التسليم
+                    </button>
                   </li>
                 ))}
               </ul>
+              <button
+                type="button"
+                className="hq-ho-replay"
+                onClick={() => startHandoffs(HANDOFFS.map((_, i) => i))}
+              >
+                شغّل التسليمات التلاتة من الأول
+              </button>
             </section>
           </div>
         )}
