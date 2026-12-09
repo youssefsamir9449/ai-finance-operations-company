@@ -51,6 +51,24 @@ how many turns it used out of how many the session holds.
 Part 11.6 asks for both without stating either, so they are open questions and
 nothing deletes or redacts a turn yet.
 
+## Part 11 - agent runtime and the SDK
+
+Built: agent loader, context builder, agent runner, tool registry and gateway,
+output validation, run logging, cost attribution, sessions and resume.
+
+The OpenAI Agents SDK integration exists behind the runtime's own client
+protocol (`app/agent_runtime/sdk.py`): `CosModel` answers the SDK's model seam
+from the same `ModelClient` the runtime already uses, so requests and token
+counts stay on one accounted path, and every SDK function tool calls
+`gateway.execute`, where permissions, tenant scope, the kill switch and the
+audit trail live. A gateway refusal comes back to the model as a tool result; an
+unexpected exception fails the run rather than being dressed up as a refusal.
+
+Not proven: the runner still uses the direct client. Nothing calls the SDK path
+in a live run, because there is no OpenAI key in the vault, so the integration is
+exercised by tests with a scripted model and no network. Switching the runner
+over is a separate, deliberate step once a real call has run.
+
 ## Part 12 - workflow engine
 
 Built: engine, transactional outbox with publisher and queue, retry policy with
