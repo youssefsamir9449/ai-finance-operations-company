@@ -130,7 +130,7 @@ def open_session(
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("agent:controlled_write")),
 ) -> AgentSessionOut:
-    from app.modules.agents.models import AgentRole, AgentVersion
+    from app.modules.agents.models import AgentInstance, AgentRole, AgentVersion
     from app.modules.clients.models import Client
 
     if db.get(AgentRole, payload.agent_role_id) is None:
@@ -142,6 +142,23 @@ def open_session(
         if version is None or version.agent_role_id != payload.agent_role_id:
             raise ValidationFailure("agent version does not belong to that agent role")
     ensure_tenant_access(principal, payload.client_id)
+    if payload.agent_instance_id is not None:
+        # An instance belongs to one role and one tenant. A session that names
+        # another tenant's instance would put this conversation's context under
+        # an agent that is not this client's, so the two have to agree here.
+        instance = db.get(AgentInstance, payload.agent_instance_id)
+        if instance is None:
+            raise NotFound("agent instance not found")
+        if instance.client_id != payload.client_id:
+            raise ValidationFailure(
+                "agent instance belongs to a different client",
+                details={"agent_instance_id": str(instance.id), "client_id": str(payload.client_id)},
+            )
+        if instance.agent_role_id != payload.agent_role_id:
+            raise ValidationFailure(
+                "agent instance does not host that agent role",
+                details={"agent_instance_id": str(instance.id), "agent_role_id": str(payload.agent_role_id)},
+            )
 
     ensure_client_may_hold_business_data(db, payload.client_id, what="an agent session")
     record = AgentSession(

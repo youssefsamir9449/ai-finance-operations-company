@@ -12,10 +12,23 @@ migration is the guarantee behind that: DBI-001 16.4 specifies a unique index on
 same role, tenant and name could always be inserted.
 
 Rows that already duplicate a group are merged first: the earliest row of each
-group is kept and the runs, sessions, usage records and cost records pointing at
-the others are moved onto it, so creating the index cannot fail on data that the
-defect already produced, and no attribution history is lost. A corporate
-instance (``client_id`` NULL) is its own group, exactly as the index treats it.
+group is kept and every row that names the others is moved onto it, so creating
+the index cannot fail on data that the defect already produced, and no
+attribution history is lost. A corporate instance (``client_id`` NULL) is its
+own group, exactly as the index treats it.
+
+Amended in place on 2026-12-10, before this revision reached any environment
+that outlives a test run (``docs/operations/runbook.md``: Development is the only
+environment that exists, and it is rebuilt from the seed). The first version
+moved four tables and missed three that also name an instance. ``ops.tasks`` was
+the damaging one: its foreign key is ``ON DELETE SET NULL``, so a task assigned
+to a duplicate came back unassigned after the merge instead of following its
+instance to the row that was kept. A follow-up revision could not repair that,
+because the loss happens during this migration's ``DELETE``: by the time a later
+revision runs, the duplicate id is gone and nothing records what it was. The
+merge below is therefore complete, and the repair path for a database that
+already applied the earlier version is written down in the runbook section
+"The agent instance merge (0038)" rather than guessed at in SQL.
 
 Revision ID: 0038_agent_instance_tenant
 Revises: 0037_rls_coverage
@@ -29,13 +42,19 @@ down_revision = "0037_rls_coverage"
 branch_labels = None
 depends_on = None
 
-# Every table that names an instance and would lose its attribution if a
-# duplicate row were deleted instead of merged.
-REFERENCES = (
-    ("ops", "agent_runs"),
-    ("core", "agent_sessions"),
-    ("monitoring", "usage_records"),
-    ("monitoring", "cost_records"),
+# Every table and column that names an instance, and would lose its attribution
+# if a duplicate row were deleted instead of merged. Three of them carry a
+# foreign key that nulls the column on delete (ops.agent_runs,
+# core.agent_sessions, ops.tasks); the rest would be left pointing at a row that
+# no longer exists.
+REFERENCE_COLUMNS = (
+    ("ops", "agent_runs", "agent_instance_id"),
+    ("ops", "tasks", "assigned_agent_instance_id"),
+    ("ops", "workflow_steps", "assigned_agent_instance_id"),
+    ("core", "agent_sessions", "agent_instance_id"),
+    ("core", "agent_session_metadata", "agent_instance_id"),
+    ("monitoring", "usage_records", "agent_instance_id"),
+    ("monitoring", "cost_records", "agent_instance_id"),
 )
 
 
@@ -60,13 +79,13 @@ def upgrade() -> None:
         WHERE id <> keeper_id
         """
     )
-    for schema, table in REFERENCES:
+    for schema, table, column in REFERENCE_COLUMNS:
         op.execute(
             f"""
             UPDATE {schema}.{table} AS target
-            SET agent_instance_id = merge.keeper_id
+            SET {column} = merge.keeper_id
             FROM instance_merge AS merge
-            WHERE target.agent_instance_id = merge.duplicate_id
+            WHERE target.{column} = merge.duplicate_id
             """
         )
     op.execute(

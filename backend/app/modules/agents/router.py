@@ -24,6 +24,7 @@ from app.modules.agents.models import (
     AgentStatus,
     AgentVersion,
 )
+from app.modules.agents.naming import runtime_instance_name
 from app.modules.organization.models import Department
 from app.modules.agents.schemas import (
     AgentVersionCreate,
@@ -419,16 +420,49 @@ def set_agent_permissions(
     return created
 
 
+def _instance_out(instance: AgentInstance, agent_code: str | None) -> AgentInstanceOut:
+    """An instance as the API shows it, with the one fact an operator cannot infer.
+
+    The runner does not choose among instances: it uses the row whose name is
+    derived from the role and the tenant, and creates it when it is missing. An
+    instance registered under any other name is a real record that no run will
+    ever be hosted by, so the row says so instead of leaving it to be discovered
+    from an empty run history.
+    """
+    return AgentInstanceOut(
+        id=instance.id,
+        created_at=instance.created_at,
+        updated_at=instance.updated_at,
+        agent_role_id=instance.agent_role_id,
+        agent_version_id=instance.agent_version_id,
+        tenant_id=instance.client_id,
+        name=instance.instance_name,
+        status=instance.status,
+        used_by_runtime=agent_code is not None
+        and instance.instance_name == runtime_instance_name(agent_code, instance.client_id),
+    )
+
+
 @router.get("/agent-instances", response_model=list[AgentInstanceOut])
 def list_agent_instances(
     agent_id: uuid.UUID | None = Query(default=None),
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("agent:read")),
-) -> list[AgentInstance]:
+) -> list[AgentInstanceOut]:
     statement = select(AgentInstance).order_by(AgentInstance.created_at)
     if agent_id is not None:
         statement = statement.where(AgentInstance.agent_role_id == agent_id)
-    return list(db.execute(statement).scalars())
+    rows = list(db.execute(statement).scalars())
+    if not rows:
+        return []
+    codes = dict(
+        db.execute(
+            select(AgentRole.id, AgentRole.agent_code).where(
+                AgentRole.id.in_({row.agent_role_id for row in rows})
+            )
+        ).all()
+    )
+    return [_instance_out(row, codes.get(row.agent_role_id)) for row in rows]
 
 
 @router.post("/agent-instances", response_model=AgentInstanceOut, status_code=201)
@@ -436,7 +470,7 @@ def create_agent_instance(
     payload: AgentInstanceCreate,
     db: Session = Depends(get_db),
     principal: Principal = Depends(require("agent:controlled_write")),
-) -> AgentInstance:
+) -> AgentInstanceOut:
     role = _get_role(db, payload.agent_role_id)
     # An instance can be bound to a client, and the binding is a tenant boundary:
     # a client user may only bind one inside their own tenant.
@@ -472,4 +506,4 @@ def create_agent_instance(
         actor_user_id=principal.user_id,
         summary=f"instance of {role.agent_code} created",
     )
-    return instance
+    return _instance_out(instance, role.agent_code)

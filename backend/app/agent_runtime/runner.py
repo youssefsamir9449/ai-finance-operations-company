@@ -34,6 +34,7 @@ from app.core.config import settings
 from app.core.exceptions import DomainError
 from app.modules.audit import service as audit
 from app.modules.agents.models import AgentInstance, AgentStatus
+from app.modules.agents.naming import runtime_instance_name
 from app.modules.sessions.models import AgentSession
 from app.modules.tasks.models import Task
 from app.security_engine import kill_switch
@@ -58,7 +59,7 @@ class RunResult:
 
 def _runtime_instance_name(configuration: AgentConfiguration, client_id: uuid.UUID | None) -> str:
     """The runtime instance's name carries its tenant, so two tenants cannot share a row."""
-    return f"{configuration.role.agent_code} runtime ({client_id or 'corporate'})"
+    return runtime_instance_name(configuration.role.agent_code, client_id)
 
 
 def _instance_for(
@@ -126,9 +127,17 @@ def run_task(
 ) -> RunResult:
     kill_switch.assert_clear(db, kill_switch.Control.AGENT_RUNTIME_PAUSED)
     configuration = load_configuration(db, agent_role_id, version_id=version_id)
+
+    task = db.get(Task, task_id)
+    if task is None:
+        from app.core.exceptions import NotFound
+
+        raise NotFound("task not found")
     # Founder decision 2026-12-09: 70% warns, 85% throttles new work, 100% stops it.
+    # The limit belongs to the tenant the task belongs to, so one client's spend
+    # cannot throttle another client's runs of the same role.
     budget_state = budget.assert_within_budget(
-        db, agent_role_id, configuration.role.agent_code, critical=critical
+        db, agent_role_id, configuration.role.agent_code, client_id=task.client_id, critical=critical
     )
     per_run_limit = budget_state.per_run_limit
     max_tool_calls = int(
@@ -136,12 +145,6 @@ def run_task(
         or budget_state.max_tool_calls
         or settings.agent_max_tool_calls
     )
-
-    task = db.get(Task, task_id)
-    if task is None:
-        from app.core.exceptions import NotFound
-
-        raise NotFound("task not found")
     # A run belongs to a conversation only when one is named, and only if that
     # conversation is still open and belongs to this agent and this client.
     session: AgentSession | None = None

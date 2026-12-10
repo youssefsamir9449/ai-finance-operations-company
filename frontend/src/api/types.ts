@@ -426,6 +426,8 @@ export interface AgentInstanceRow {
   tenant_id: string | null;
   name: string;
   status: string;
+  /** The runner uses the instance whose name is derived from role and tenant, and no other. */
+  used_by_runtime: boolean;
 }
 
 export interface WorkflowRow {

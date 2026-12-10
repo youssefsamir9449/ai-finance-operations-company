@@ -9,8 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import effective_tenant_filter, ensure_tenant_access, require
-from app.core.exceptions import Conflict, NotFound, RuleViolation
+from app.core.exceptions import Conflict, NotFound, RuleViolation, ValidationFailure
 from app.core.identifiers import next_task_code
+from app.modules.agents.models import AgentInstance
 from app.modules.audit import service as audit
 from app.modules.identity.provider import Principal
 from app.modules.tasks.models import Task, TaskEvent, TaskStatus
@@ -212,6 +213,26 @@ def assign_task(
         raise Conflict(f"task is already {task.status.value}")
     if payload.agent_instance_id is None and payload.agent_role_id is None:
         raise Conflict("assign needs an agent instance or an agent role")
+    if payload.agent_instance_id is not None:
+        # An instance is bound to one tenant. Taking the id from the request
+        # without checking it let a task in one client's tenant be assigned to
+        # another client's agent, which is the boundary this whole record is for.
+        instance = db.get(AgentInstance, payload.agent_instance_id)
+        if instance is None:
+            raise NotFound("agent instance not found")
+        if instance.client_id != task.client_id:
+            raise ValidationFailure(
+                "agent instance belongs to a different client",
+                details={"agent_instance_id": str(instance.id), "client_id": str(task.client_id)},
+            )
+        if payload.agent_role_id is not None and instance.agent_role_id != payload.agent_role_id:
+            raise ValidationFailure(
+                "agent instance does not host that agent role",
+                details={
+                    "agent_instance_id": str(instance.id),
+                    "agent_role_id": str(payload.agent_role_id),
+                },
+            )
     task.assigned_agent_instance_id = payload.agent_instance_id
     if payload.agent_role_id is not None:
         task.supervising_agent_role_id = payload.agent_role_id
