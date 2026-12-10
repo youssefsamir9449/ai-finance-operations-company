@@ -11,7 +11,7 @@ The repository layout follows TIS-001 Part 3.1 (`backend/`, `frontend/`,
 `documentation/`). Where TIS-001 and ACOS-001 disagree on implementation detail,
 TIS-001 is followed and the choice is recorded in "TIS-001 conformance" below.
 
-The web app in `frontend/src/` is untouched. Nothing here is imported by it yet.
+The web app in `frontend/src/` was untouched when this README was written, and the static prototype remains standalone. Since Milestone 7 the live application (`frontend/src/live/`) is served by this API at `/app` and calls it directly (`docs/milestone-7-frontend.md`). *(Annotation added 2026-12-11, replacing "Nothing here is imported by it yet".)*
 
 ## Stack
 
@@ -104,7 +104,7 @@ From the repository root:
 
 ```bash
 export POSTGRES_OWNER_PASSWORD=... ACOS_APP_PASSWORD=...
-cp api/.env.example api/.env     # fill it in
+cp backend/.env.example backend/.env     # fill it in
 docker compose up --build
 ```
 
@@ -116,8 +116,9 @@ The API container runs `alembic upgrade head` and the seeder before serving.
 
 ## Schema
 
-32 tables (plus Alembic's own `alembic_version`). Column names follow TIS-001
+32 tables (plus Alembic's own `alembic_version`) is the Phase 1 count. The schema has grown since — 67 modelled tables at the remediation baseline — and the generated `docs/data-dictionary.md` is the authority for the current inventory. Column names follow TIS-001
 Part 4.3 wherever it names a column; ACOS-001-only additions are marked below.
+The grouping table that follows is the Phase 1 record. *(Annotation added 2026-12-11.)*
 
 | Group | Tables |
 |---|---|
@@ -129,13 +130,18 @@ Part 4.3 wherever it names a column; ACOS-001-only additions are marked below.
 | Audit | `audit_events`, `access_logs` |
 
 Not in Phase 1 (Part 18 puts them later): tasks, workflows, documents,
-knowledge, finance operations, cost records.
+knowledge, finance operations, cost records. *(Annotation 2026-12-11: tasks,
+workflow tables, documents, finance preparation records, reporting and cost
+records now exist from Milestone 4 onward — see `docs/data-dictionary.md` and
+the milestone records. The line is kept as the Phase 1 record.)*
 
 ## Tenancy
 
-`clients.id` is the tenant id. Twelve tables carry `tenant_id` and have
+`clients.id` is the tenant id. Every tenant-scoped table carries `tenant_id` and has
 row level security enabled **and forced**, with policies keyed to two
-session settings the server sets per request:
+session settings the server sets per request; `backend/tests/test_rls_coverage.py`
+walks the live catalog and fails any client-scoped table without forced RLS and a
+policy (the count was twelve at Phase 1 and grew with every migration). *(Annotation 2026-12-11.)*
 
 * `app.tenant_id` — the caller's tenant, from the persisted user record.
 * `app.corporate_scope` — `on` only for the founder.
@@ -146,9 +152,9 @@ alongside the database policies, as Part 7.3 requires both.
 
 ## Permissions
 
-36 permission codes: the nine API groups of Part 11.1 crossed with the four
-action categories of Part 8.2 (`read`, `prepare`, `controlled_write`,
-`restricted_action`). Every route declares the code it needs; permissions are
+40 permission codes (`read`, `prepare`, `controlled_write`, `restricted_action`
+across the API groups; Milestone 6 raised the Phase 1 count of 36, and
+`backend/tests/test_seed_source.py` holds the catalog at 40). Every route declares the code it needs; permissions are
 read from the database on each request, so a revoked grant stops working
 immediately instead of living on inside an issued token.
 
@@ -262,10 +268,15 @@ Deliberate deviations, all in ACOS-001's favour or documented as open:
 4. **`/approvals/{id}/decide` is kept** as an alias beside the Part 6.9
    `approve`/`reject` endpoints, and `/org-chart`, `/service-scopes` remain as
    aliases of the Part 6 paths.
-5. **`agent_runs`, `tasks`, `workflows`, `documents`, `knowledge`, `exceptions`,
-   `integration_connections`, `tool_execution_logs`, `security_incidents`,
-   `usage_records`, `cost_records`, `system_health_events` are not created**:
-   TIS-001 Part 20 puts them in Milestone 4 and later.
+5. **The Phase 1 build did not create** `agent_runs`, `tasks`, `workflows`,
+   `documents`, `knowledge`, `exceptions`, `integration_connections`,
+   `tool_execution_logs`, `security_incidents`,
+   `usage_records`, `cost_records`, `system_health_events`:
+   TIS-001 Part 20 puts them in Milestone 4 and later. *(Annotation 2026-12-11:
+   tasks, workflow tables, documents, exceptions, agent runs, usage and cost
+   records and the knowledge tables now exist; `integration_connections`,
+   `tool_execution_logs`, `security_incidents` and `system_health_events` still
+   do not. `docs/data-dictionary.md` is the current inventory.)*
 6. **`client_users` columns are minimal** (`client_id`, `user_id`, `status`):
    TIS-001 lists the table but not its columns.
 7. **Database role separation is partial in development**: the migration role
@@ -284,14 +295,22 @@ Deliberate deviations, all in ACOS-001's favour or documented as open:
 | Agent roles | 81 | Agent Workforce Specification v1.0 |
 | Reporting relationships | 81 | `Reports To` of each role |
 | Approval policies | 11 | Master Blueprint Part 11.2 |
-| Permissions | 36 | Part 8.2 × Part 11.1 |
+| Permissions | 40 | Part 8.2 categories across the API groups (Milestone 6 raised the initial 36) |
 | Roles | 6 | founder + five client portal roles (Part 13.3) |
 | Clients | 0 | the documents describe no client |
 
 Fields a document does not state are stored as `NULL`. Which fields those are,
-and every derived mapping, is listed in `app/seed/data/SOURCES.md`.
+and every derived mapping, is listed in `app/shared/seed/data/SOURCES.md`.
 
 ## Phase 2 seams
+
+*(Annotation 2026-12-11: the paths below were the Phase 1 file layout. The seams
+they pointed at now live at `app/core/approvals.py` — the approval gate used by
+promotion, release and posting confirmation; `app/modules/agents/models.py` —
+agent versions, prompts and tool profiles; and `app/modules/identity/provider.py`
+— the OIDC provider. The TIS-001 Part 3.1 packages `agent_runtime/`,
+`workflow_engine/`, `tool_gateway/`, `approval_engine/` and `security_engine/`
+exist beside `modules/`. The original Phase 1 record follows.)*
 
 * `app/services/approval.py` — the gate Phase 4's approval interface calls.
 * `app/models/agent.py` — `agent_versions`, `agent_prompts`,

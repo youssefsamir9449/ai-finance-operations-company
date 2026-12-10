@@ -108,10 +108,17 @@ seed.
 2. Create the portal identity and bind it to the client - **PROVEN** (API)
 3. Record the engagement and its scope - **PROVEN** (API)
 4. Collect the chart of accounts and the opening balances - **NEEDS ACCOUNT**,
-   and in practice a human: no reference document states a chart of accounts, and
-   the mapping table cannot even hold one until proposal 0001 is approved
-5. Submit the first documents - **PROVEN** at the API level; no portal screens
-   exist yet, so a client cannot do it in a browser - **UNPROVEN** end to end
+   and in practice a human: no reference document states a chart of accounts for
+   any client. The mapping table has carried the approved composite key since
+   migration `0031_mapping_rules_v2` (proposal 0001, applied) and
+   `finance.client_accounts` stores the per-client chart as data - both ship
+   empty *(annotation 2026-12-11: the earlier "cannot even hold one until
+   proposal 0001 is approved" wording is superseded — the proposal was applied)*
+5. Submit the first documents - **PROVEN** at the API level; portal screens
+   exist since Milestone 9 (`docs/milestone-9-client-portal.md`), but
+   end-to-end submission by a real client in a browser remains - **UNPROVEN**
+   *(annotation 2026-12-11: the earlier "no portal screens exist yet" wording is
+   superseded)*
 
 ## 7. Deployment and rollback
 
@@ -120,8 +127,12 @@ seed.
 - Applying it to PostgreSQL 19, the pinned version, and rolling it back there -
   **UNPROVEN**: that image is not available here
 - Rolling back a bad release in staging - **UNPROVEN**
-- The composite-key migration (proposal 0001) cannot be rehearsed here at all: it
-  needs PostgreSQL 15 or newer for `NULLS NOT DISTINCT`
+- The composite-key migration (proposal 0001) was applied as
+  `0031_mapping_rules_v2`, which reached the same approved key with a **partial**
+  unique index over `draft` and `approved` only, so it runs on PostgreSQL 16 and
+  is exercised by the suite in this sandbox *(annotation 2026-12-11: the
+  earlier note — unapplied, and needing PostgreSQL 15+ for `NULLS NOT
+  DISTINCT` — is superseded)*
 
 ## 8. Security operations
 
@@ -136,6 +147,22 @@ seed.
 ## 9. Known operational gaps
 
 - No delivery channel to a client: the system issues a report and does not send it.
-- No portal frontend.
+- No client portal as a separate application: the portal exists inside the founder
+  bundle (Milestone 9); the independent build and deployment ADR-001 requires is
+  not done. *(Annotation 2026-12-11: the earlier "No portal frontend." line is
+  superseded.)*
 - No scanner, no model provider, no accounting provider, no email provider.
 - No staging or production environment has ever been stood up.
+
+## 10. ERPNext Site operations (target state — added 2026-12-11)
+
+*Nothing in this section is implemented or executable today. It records the operational responsibilities the accepted architecture assigns, to be proven step by step as checklist workstreams 5, 6 and 21 land; the consolidated architecture is `docs/architecture/master-architecture-blueprint.md` (section 6).*
+
+| Responsibility | Intended state | Status today |
+|---|---|---|
+| Site provisioning | One ERPNext Site and database per customer, created by the provisioning system, configured with that customer's legal companies | **NEEDS ACCOUNT** — no ERPNext code, image, host, or the FD-09/FD-14 decisions |
+| Site upgrades and maintenance | Company-operated, per a runbook proven by drill | **NEEDS ACCOUNT** |
+| Site backups and restore | Per-Site backups and restore drills, with the data-loss window stated to the client (Gate E) | **NEEDS ACCOUNT** |
+| Site monitoring and on-call | Per-Site health, alert routing, an owner; whether a 24-hour SLA can be sold depends on FD-19 | **NEEDS ACCOUNT** |
+| Suspension and offboarding | Operations paused with kill switches and a Site freeze; offboarding with site handover or archival, data export, evidence retention and credential revocation | **NEEDS ACCOUNT** |
+| Posting verification | Posting confirmations **retrieved from the customer's Site** (Gate C bar), never asserted by the platform | **NEEDS ACCOUNT** — today's posting confirmation records a human-supplied reference and contacts nothing |
