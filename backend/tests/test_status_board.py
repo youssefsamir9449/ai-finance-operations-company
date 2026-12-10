@@ -423,21 +423,70 @@ def test_every_division_chief_is_a_defined_role(blueprint: dict[str, list[dict]]
 def test_every_agent_role_assignment_is_a_defined_role(
     blueprint: dict[str, list[dict]],
 ) -> None:
-    """An agent may only hold roles the blueprint defines, and roles point back."""
-    role_ids = {role["id"] for role in blueprint["roles"]}
-    agent_ids = {agent["id"] for agent in blueprint["agents"]}
+    """The two sides of an assignment are one mapping, and they must agree exactly.
+
+    The blueprint states each assignment twice: `AGENTS[].roles` lists the roles an
+    agent holds, and `ROLES[].agent` names the agent that holds a role. A change to
+    one side alone would leave the other describing a different organization, so
+    this test reads both and compares them, and then checks that what the agents
+    hold is exactly the set of active roles.
+    """
+    roles = blueprint["roles"]
+    agents = blueprint["agents"]
+    role_ids = {role["id"] for role in roles}
+    agent_ids = {agent["id"] for agent in agents}
+
+    # Every role an agent lists exists, and every role names an agent that exists.
     unknown: list[str] = []
-    for agent in blueprint["agents"]:
+    for agent in agents:
         for role_id in agent["roles"]:
             if role_id not in role_ids:
                 unknown.append(f"{agent['id']} -> {role_id}")
     assert not unknown, f"agent-role assignments with no such role: {unknown}"
     backwards = [
         f"{role['id']} -> {role['agent']}"
-        for role in blueprint["roles"]
+        for role in roles
         if role["agent"] is not None and role["agent"] not in agent_ids
     ]
     assert not backwards, f"roles assigned to an agent that is not defined: {backwards}"
+
+    # A. For each agent, what it lists and what the roles point back at are the same set.
+    for agent in agents:
+        declared = agent["roles"]
+        assert len(declared) == len(set(declared)), (
+            f"{agent['id']} lists a role more than once: {declared}"
+        )
+        pointed = {role["id"] for role in roles if role["agent"] == agent["id"]}
+        assert set(declared) == pointed, (
+            f"{agent['id']} lists {sorted(set(declared))} and the roles point at it with "
+            f"{sorted(pointed)}; the two sides of the assignment must agree"
+        )
+
+    # B. No duplicates: a role belongs to at most one agent.
+    owner: dict[str, str] = {}
+    doubled: list[str] = []
+    for agent in agents:
+        for role_id in agent["roles"]:
+            if role_id in owner:
+                doubled.append(f"{role_id}: {owner[role_id]} and {agent['id']}")
+            owner[role_id] = agent["id"]
+    assert not doubled, f"roles assigned to more than one agent: {doubled}"
+
+    # C. What the agents hold is exactly the active roles: every active role has an
+    # agent, no inactive role has one, and every assigned role is active.
+    assigned = set(owner)
+    active = {role["id"] for role in roles if role["active"]}
+    assert assigned == active, (
+        "the roles the agents hold and the active roles must be the same set; "
+        f"assigned but not active: {sorted(assigned - active)}; "
+        f"active but unassigned: {sorted(active - assigned)}"
+    )
+    inactive_assigned = [
+        f"{role['id']} -> {role['agent']}"
+        for role in roles
+        if role["agent"] is not None and not role["active"]
+    ]
+    assert not inactive_assigned, f"inactive roles assigned to an agent: {inactive_assigned}"
 
 
 def test_the_demonstration_derives_its_organization_from_the_blueprint() -> None:
