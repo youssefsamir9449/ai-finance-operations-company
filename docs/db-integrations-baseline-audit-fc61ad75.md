@@ -3,11 +3,11 @@
 Audited baseline: fc61ad75ac98824427688626786fe0e98567589c
 
 **Repository:** `youssefsamir9449/ai-finance-operations-company`
-**Report revision:** 3. Revision 2 replaced the A–H draft with this 12-section structure; revision 3 applies a reviewer's final correction list without rewriting the report. Every figure below was re-derived from a live catalog at this commit, not carried over.
+**Report revision:** 4. Revision 2 replaced the A–H draft with this 12-section structure; revision 3 applied a reviewer's final correction list; revision 4 reclassifies the 62 logical references by opening their writers and records the executed client-deletion behaviour. Every figure below was re-derived from a live catalog at this commit, not carried over.
 **Audit date:** 10 December 2026
-**Mode:** report-only. The audit itself was read-only: no application source, model, migration, test or configuration file was changed, and no branch, merge or new pull request was created. Revision 3 edits **this report file only** and pushes it to the existing branch. The database used for every catalog and behaviour fact was a throwaway instance built from the repository's own migration chain in a temporary directory and deleted afterwards.
+**Mode:** report-only. The audit itself was read-only: no application source, model, migration, test or configuration file was changed, and no branch, merge or new pull request was created. Revision 4 edits **this report file only** and pushes it to the existing branch. The database used for every catalog and behaviour fact was a throwaway instance built from the repository's own migration chain in a temporary directory and deleted afterwards.
 
-**What changed in this revision, and why.** Revision 2 replaced the A–H draft with the required 12-section structure, opened on the confirmed baseline, added the complete constraint and index inventory (section 12), and rebuilt the ER diagram from the catalog rather than from the models. Revision 3 keeps all of that and corrects eight things a reviewer identified: the database-administrator DSN statement, three composite foreign-key delete actions (and the whole composite table behind them), the logical-reference count, the `get_chart_of_accounts` finding, the Odoo and Redis classifications, the outbound-network statement, and one unrendered schema qualification in Appendix A. Section 1.6 is the original corrections register; section 1.7 is the register for this revision. Nothing was changed silently, and no entry was added to make a total come out even.
+**What changed in this revision, and why.** Revision 2 replaced the A–H draft with the required 12-section structure, opened on the confirmed baseline, added the complete constraint and index inventory (section 12), and rebuilt the ER diagram from the catalog rather than from the models. Revision 3 corrected eight things a reviewer identified. Revision 4 does the work that was still asserted rather than tested: it classifies each of the 62 logical references from the code that writes it — 38 are written, 24 are not, and one of the four revision 3 called unused is written after all — splits the "18 client references" into three kinds, and records five executed client-deletion cases, which show that a client whose document has been versioned or extracted cannot be deleted at all. Section 1.6 is the original corrections register; 1.7 is revision 3's; 1.8 is this revision's. Nothing was changed silently, and no entry was added to make a total come out even.
 
 ---
 
@@ -85,6 +85,18 @@ Each row states the wrong claim, the correction, and the evidence that settles i
 | 6 | Section 7.5: the optional OpenAI call is the only possible outbound HTTP request | Also possible: OIDC JWKS retrieval when the OIDC verification path runs with the real key resolver. No live identity-provider connection was observed. | `backend/app/modules/identity/provider.py:114-140` |
 | 7 | Appendix A: `fk_agent_roles_position` → `None.positions` | `public.positions`. The extractor rendered an unqualified target; resolved from `pg_constraint` and `pg_namespace` rather than from SQLAlchemy's string. It was the only such artifact. | Disposable-database query on `pg_constraint`/`pg_namespace`; see 5.7 |
 | 8 | Implicit: "the delete actions behave as declared" | They do not in two cases. Deleting a contract with an engagement **fails**; deleting a document leaves its versions and extractions behind with `document_id` NULL. Both are recorded as findings in 4.7 and 9.12, not fixed. | Disposable-database behaviour checks, 4.7 |
+
+### 1.8 Corrections applied in revision 4
+
+This revision tested the two claims that were still asserted from reading the schema rather than executing or opening the code: what the 62 references are in practice, and what a client delete does.
+
+| # | Previous claim | Correction | Evidence |
+|---|---|---|---|
+| 9 | Section 4.1: a dashed edge means "the application is the only thing maintaining it" | A dashed edge means only that no foreign key covers the column. 24 of the 62 are written by no code path at all, so for those nothing maintains the reference. The legend now says what the line asserts. | The writer of each of the 62 opened and read; 4.4 |
+| 10 | Section 4.4: "the four that nothing writes" | 24 of the 62 are never written, in three groups (7 unmapped tables, 2 on a table with no writer, 15 columns no mapped writer assigns). One of the four previously named — `public.agent_permissions.approval_request_id` — **is** written, from an approval the service has already validated. | `agents/router.py:379-394`; the writer table in 4.4 |
+| 11 | Section 4.4: "To `core.clients` (18)" as one category | Three kinds: 4 unchecked duplicates of a `tenant_id` that carries the FK (and 3 of those 4 never write `client_id` at all), 14 genuine unanchored references (8 written, 6 not), 0 enforced through a composite FK. The 18 here and the 18 tables in 8.2 are different sets, overlapping in 14. | Catalog plus writers; 4.4 and 8.2 |
+| 12 | Section 8.5: "deleting a client orphans documents" | Deleting a client **fails** with SQLSTATE `23503` as soon as its document has a version or an extraction. It succeeds only when the document has no children, and then the document is orphaned with `client_id` NULL. | Five executed cases in a disposable database; 4.7 (C1–C5), 8.5 |
+| 13 | Not previously stated | `core.contracts.contract_document_id` is `uuid` in the database and `String(300)` in the model and API schema. A text reference is rejected with SQLSTATE `22P02`; a UUID is accepted with no document behind it. Neither drift checker compares types. | Probe in a disposable database; `models.py:48`, `clients/schemas.py:128`, `0009:39`, `0015:21`; 4.4, 5.4, 9.12 |
 
 ---
 
@@ -300,7 +312,9 @@ Every edge in the diagram below was re-derived from the **catalog** (`pg_constra
 | Line | Meaning | Count |
 |---|---|---|
 | **Solid** `\|\|--o{` | A real foreign key constraint exists in the database, with the stated ON DELETE action. | 120 constraints over 101 distinct child→parent table pairs |
-| **Dashed** `\|\|..o{` | A column holds another table's identifier, and **no foreign key exists**. The application is the only thing maintaining it. | 62 logical references across 29 child tables (4.4) |
+| **Dashed** `\|\|..o{` | A column holds another table's identifier, and **no foreign key exists**. Nothing in the database requires the value to name a row. | 62 logical references across 29 child tables (4.4) |
+
+A dashed line does not assert that the application maintains the reference. It asserts only that no constraint covers it. Of the 62, 38 are written by code and 24 are not written by anything at this commit (4.4); the diagram draws all 62 because the column is declared either way.
 
 Two further kinds of reference are not drawn at all, because they are polymorphic rather than relational: text `entity_id` / `target_id` / `actor_id` columns and free-form UUID pointers (4.5).
 
@@ -464,55 +478,142 @@ What the solid edges do **not** cover is the finance and monitoring spine above 
 
 ### 4.4 The logical references: 62 relationships across 29 child tables
 
-Rule for inclusion: a UUID column that holds another table's primary key, where the catalog has no foreign key covering that column. Each entry gives the evidence that something in the application writes it, because a logical reference nothing writes is not a relationship at all, it is a column; the four that nothing writes are named at the end of this subsection rather than quietly dropped.
+Rule for inclusion: a UUID column that holds another table's primary key, where the catalog has no foreign key covering that column.
 
-**To `core.clients` (18) — the tenant anchors with no referential check.** `audit.audit_events.client_id`, `audit.tool_execution_logs.client_id`, `core.agent_session_metadata.client_id`, `finance.closing_periods.client_id`, `finance.journal_drafts.client_id`, `finance.reconciliation_runs.client_id`, `finance.reporting_runs.client_id`, `finance.transaction_staging.client_id`, `integrations.external_object_mappings.client_id`, `integrations.integration_connections.client_id`, `knowledge.knowledge_documents.client_id`, `monitoring.cost_records.client_id`, `monitoring.usage_records.client_id`, `ops.approval_requests.client_id`, `ops.exceptions.client_id`, `ops.task_dependencies.client_id`, `ops.task_events.client_id`, `ops.workflow_steps.client_id`. Evidence of writes: `modules/finance/router.py:310-316` (staging), `modules/finance/service.py:29-91` (drafts), `modules/finance/promotion.py:160-231` (promotion), `agent_runtime/cost.py:65-75` (usage and cost records), `modules/finance/extraction.py:214` (staging rows from a document), and the audit and task-event writers that stamp `client_id` alongside the `tenant_id` that does have a foreign key. `ops.approval_requests.client_id`, `audit.audit_events.client_id` and the two ops columns are each a second, unchecked copy of a fact the row's `tenant_id` already carries with a foreign key (8.3).
+**How "written" was decided in this revision.** Not by a grep hit. For each of the 62 the writer was opened and the value it assigns read: the constructor call or attribute assignment that inserts the row, not the column name appearing somewhere in a module. A column whose only occurrences are its model declaration, a schema field and an `audit.record(entity_id=...)` call on a different table counts as never written. On that standard **38 of the 62 are written and 24 are not**. Revision 3 said four were unwritten; that was wrong in both directions — `public.agent_permissions.approval_request_id` is written (`agents/router.py:394`, from an approval the service has already validated), and 21 columns it did not name are never written.
 
-**To `core.client_entities` (8).** `core.client_accounting_configurations.entity_id`, `core.engagements.entity_id`, `docs.documents.entity_id`, `finance.closing_periods.entity_id`, `finance.journal_drafts.entity_id`, `finance.reconciliation_runs.entity_id`, `finance.reporting_runs.entity_id`, `finance.transaction_staging.entity_id`. Consequence worth stating plainly: an **engagement can name an entity belonging to another client**, because `engagements.entity_id` has no foreign key while `engagements.client_id` does. Nothing in the code validates the pair.
+| Column | Written | Writer, and the value it writes |
+|---|---|---|
+| `audit.audit_events.client_id` | yes | `modules/audit/service.py:36` — `client_id=tenant_id`, the same value as the `tenant_id` that carries the FK |
+| `audit.tool_execution_logs.client_id` | **no** | no ORM model (3.10), no code reference |
+| `audit.tool_execution_logs.agent_run_id` | **no** | same |
+| `audit.tool_execution_logs.approval_request_id` | **no** | same |
+| `core.agent_session_metadata.client_id` | yes | `modules/sessions/retention.py:91` — `session.client_id`, copied at retention time |
+| `core.agent_session_metadata.agent_role_id` | yes | `modules/sessions/retention.py:92` — `session.agent_role_id` |
+| `core.agent_session_metadata.agent_version_id` | yes | `modules/sessions/retention.py:93` — `session.agent_version_id` |
+| `core.agent_session_metadata.agent_instance_id` | yes | `modules/sessions/retention.py:94` — `session.agent_instance_id` |
+| `core.agent_session_metadata.task_id` | yes | `modules/sessions/retention.py:96` — `session.task_id` |
+| `core.agent_session_metadata.workflow_run_id` | yes | `modules/sessions/retention.py:97` — `session.workflow_run_id` |
+| `core.agent_sessions.task_id` | yes | `modules/sessions/router.py:164` — `payload.task_id`, unchecked |
+| `core.agent_sessions.workflow_run_id` | yes | `modules/sessions/router.py:164` — `payload.workflow_run_id`; also `agent_runtime/runner.py:326` — `task.workflow_run_id` |
+| `core.client_accounting_configurations.entity_id` | **no** | `clients/router.py:517` passes `**payload.model_dump()`, and `AccountingConfigurationCreate` (`clients/schemas.py:166-173`) has no `entity_id` |
+| `core.contracts.contract_document_id` | yes | `modules/clients/router.py:426` — `ContractCreate.contract_document_id`, declared `str \| None, max_length=300` (`clients/schemas.py:128`) into a `uuid` column; see the type defect below |
+| `core.departments.head_agent_role_id` | yes | `shared/seed/bootstrap.py:270` — `department.head_agent_role_id = head.id` |
+| `core.engagements.entity_id` | **no** | `clients/router.py:389` passes `**payload.model_dump()`, and `EngagementCreate` (`clients/schemas.py:96-106`) has no `entity_id` |
+| `docs.document_extractions.agent_run_id` | **no** | the three `DocumentExtraction(...)` writers set `client_id` and `document_id` only (`documents/router.py:180`, `:475`, `finance/extraction.py:197`) |
+| `docs.documents.entity_id` | **no** | `DocumentCreate` (`documents/schemas.py:9-18`) has no `entity_id`; it is read out at `:23` and written nowhere |
+| `finance.closing_periods.client_id` | **no** | no `ClosingPeriod(...)` anywhere in `backend/app`; the table has no writer at all (3.10) |
+| `finance.closing_periods.entity_id` | **no** | same |
+| `finance.journal_drafts.client_id` | yes | `modules/finance/service.py:59` — the path's `client_id`; `modules/finance/promotion.py:194` — `staging.client_id` |
+| `finance.journal_drafts.entity_id` | yes | `modules/finance/promotion.py:196` — `staging.entity_id`; the manual create path (`service.py:59-72`) does not set it |
+| `finance.journal_drafts.engagement_id` | yes | `modules/finance/promotion.py:197` — `staging.engagement_id` |
+| `finance.journal_drafts.task_id` | yes | `modules/finance/promotion.py:198` — `staging.task_id` |
+| `finance.journal_drafts.approval_request_id` | **no** | no assignment in `backend/app`; an approval names its target as text (`approval_engine/service.py:74-101`) |
+| `finance.reconciliation_runs.client_id` | yes | `modules/finance/router.py:184` — the path's `client_id` |
+| `finance.reconciliation_runs.entity_id` | **no** | `ReconciliationCreate` (`finance/schemas.py:63-72`) has no `entity_id`, so `**payload.model_dump()` cannot supply it |
+| `finance.reconciliation_runs.task_id` | **no** | same |
+| `finance.reporting_runs.client_id` | yes | `modules/reporting/router.py:163` — the path's `client_id` |
+| `finance.reporting_runs.entity_id` | yes | `modules/reporting/router.py:163` — `payload.entity_id`, no check that the entity exists or belongs to the client |
+| `finance.reporting_runs.source_closing_period_id` | yes | `modules/reporting/router.py:169` — `payload.source_closing_period_id`, no check; the target table has no writer |
+| `finance.reporting_runs.document_id` | **no** | not in `ReportingRunCreate` (`reporting/router.py:56-63`) and not set by the constructor at `:163` |
+| `finance.transaction_staging.client_id` | yes | `modules/finance/extraction.py:214` — `document.client_id`; `modules/finance/router.py:310` — the path's `client_id` |
+| `finance.transaction_staging.entity_id` | yes | `modules/finance/extraction.py:216` — `document.entity_id` (itself never set); `finance/router.py:310-316` — `payload.entity_id` |
+| `finance.transaction_staging.engagement_id` | yes | `modules/finance/router.py:310-316` — `TransactionDraftCreate.engagement_id` (`finance/schemas.py:140`), unchecked |
+| `finance.transaction_staging.task_id` | yes | `modules/finance/router.py:310-316` — `payload.task_id` (`finance/schemas.py:141`), unchecked |
+| `finance.transaction_staging.document_id` | yes | `modules/finance/extraction.py:214` — `document.id`; on the request path `finance/router.py:307-308` calls `_evidence_document(...)` first |
+| `integrations.external_object_mappings.client_id` | **no** | no ORM model, no code reference |
+| `integrations.integration_connections.client_id` | **no** | same |
+| `knowledge.knowledge_documents.client_id` | **no** | same |
+| `knowledge.knowledge_documents.owner_agent_role_id` | **no** | same |
+| `monitoring.cost_records.client_id` | yes | `agent_runtime/cost.py:65-75` — `record_cost(...)`, from the caller's `client_id` (`runner.py:322`) |
+| `monitoring.cost_records.agent_instance_id` | yes | `agent_runtime/cost.py:67`; `runner.py:323` passes `run.agent_instance_id` |
+| `monitoring.cost_records.workflow_run_id` | yes | `agent_runtime/cost.py` `record_cost`; `runner.py:324` passes `task.workflow_run_id` |
+| `monitoring.cost_records.usage_record_id` | yes | `agent_runtime/runner.py:330` — `usage.id` |
+| `monitoring.usage_records.client_id` | yes | `agent_runtime/runner.py:307` — `task.client_id` |
+| `monitoring.usage_records.agent_instance_id` | **no** | the `UsageRecord(...)` at `runner.py:307-316` does not set it, and nothing else inserts one |
+| `monitoring.usage_records.agent_run_id` | yes | `agent_runtime/runner.py:309` — `run.id` |
+| `ops.approval_decisions.approver_user_id` | yes | `approval_engine/service.py:126` — `approver_user_id` |
+| `ops.approval_requests.client_id` | **no** | `ApprovalRequest(...)` (`approval_engine/service.py:74-101`) sets `tenant_id` only |
+| `ops.approval_requests.task_id` | **no** | same |
+| `ops.exceptions.client_id` | yes | `agent_runtime/gateway.py:195` — `ctx.client_id`; `modules/exceptions/router.py:97`; `finance/classification.py:259`; `finance/router.py:790` |
+| `ops.exceptions.task_id` | yes | `agent_runtime/gateway.py:195` — `ctx.task_id`; `ExceptionCreate.task_id` (`exceptions/schemas.py:26`) |
+| `ops.exceptions.assigned_agent_role_id` | yes | `modules/exceptions/router.py:130` — `payload.assigned_agent_role_id` |
+| `ops.task_dependencies.client_id` | **no** | `TaskDependency(...)` (`workflow_engine/engine.py:202-207`) sets the two task ids only |
+| `ops.task_events.client_id` | **no** | `TaskEvent(...)` sets `tenant_id` (`tasks/router.py:115`, `:242`, `:269`, `:308`; `workflow_engine/engine.py:96`) |
+| `ops.tasks.engagement_id` | yes | `modules/tasks/router.py:97` — `payload.engagement_id`; `workflow_engine/engine.py:179` — `engagement_id` |
+| `ops.workflow_runs.engagement_id` | yes | `workflow_engine/engine.py:154` — `engagement_id` |
+| `ops.workflow_steps.client_id` | **no** | `WorkflowStep(...)` (`workflow_engine/engine.py:169-175`) sets `tenant_id=client_id` only |
+| `ops.workflow_steps.assigned_agent_instance_id` | **no** | not set at `workflow_engine/engine.py:169-175`, and nothing assigns it later |
+| `public.agent_permissions.engagement_scope` | yes | `modules/agents/router.py:394` — `item.engagement_scope` from the request, no check that the engagement exists |
+| `public.agent_permissions.approval_request_id` | yes | `modules/agents/router.py:394` — `request.id`, from `approval_service.require_approved(...)` at `:379-386`, which checks status, action and target first |
 
-**To `core.engagements` (5).** `finance.journal_drafts.engagement_id`, `finance.transaction_staging.engagement_id`, `ops.tasks.engagement_id`, `ops.workflow_runs.engagement_id`, `public.agent_permissions.engagement_scope`. A task or a workflow run can therefore point at another client's engagement.
+**The 24 that nothing writes**, in three groups:
 
-**To `ops.tasks` (7).** `core.agent_sessions.task_id`, `core.agent_session_metadata.task_id`, `finance.journal_drafts.task_id`, `finance.reconciliation_runs.task_id`, `finance.transaction_staging.task_id`, `ops.approval_requests.task_id`, `ops.exceptions.task_id`.
+- **No model and no code at all (7):** `audit.tool_execution_logs.client_id`, `.agent_run_id`, `.approval_request_id`; `integrations.external_object_mappings.client_id`; `integrations.integration_connections.client_id`; `knowledge.knowledge_documents.client_id`; `knowledge.knowledge_documents.owner_agent_role_id`.
+- **A table with no writer at all (2):** `finance.closing_periods.client_id`, `.entity_id`.
+- **A column no mapped writer assigns (15):** `docs.document_extractions.agent_run_id`, `docs.documents.entity_id`, `core.client_accounting_configurations.entity_id`, `core.engagements.entity_id`, `finance.journal_drafts.approval_request_id`, `finance.reconciliation_runs.entity_id`, `.task_id`, `finance.reporting_runs.document_id`, `monitoring.usage_records.agent_instance_id`, `ops.approval_requests.client_id`, `.task_id`, `ops.task_dependencies.client_id`, `ops.task_events.client_id`, `ops.workflow_steps.client_id`, `.assigned_agent_instance_id`.
 
-**To `ops.workflow_runs` (3).** `core.agent_sessions.workflow_run_id`, `core.agent_session_metadata.workflow_run_id`, `monitoring.cost_records.workflow_run_id`.
+A never-written column is a declaration, not a maintained relationship. It is still counted, because the column names a specific row in a specific table and a writer that used it would be correct to do so; it is flagged so the 62 is not read as "62 references the application keeps true".
 
-**To `ops.approval_requests` (3).** `audit.tool_execution_logs.approval_request_id`, `finance.journal_drafts.approval_request_id`, `public.agent_permissions.approval_request_id`. `journal_drafts.approval_request_id` is never set by application code at this commit: only the inverse direction exists (`ApprovalDecision.approval_request_id`). It is a column, not a link in use.
+**The 18 `client_id` columns, three ways.** This is the heading revision 3 stated as one category. It is three:
 
-**To `docs.documents` (3).** `finance.reporting_runs.document_id`, `finance.transaction_staging.document_id`, `core.contracts.contract_document_id`. `transaction_staging.document_id` is the one that is validated: `modules/finance/router.py:307-309` calls `_evidence_document(db, payload.document_id, client_id)` before insert, which is an application-level substitute for the missing composite foreign key.
+| Kind | Count | Which |
+|---|---|---|
+| Unchecked duplicate of a `tenant_id` that carries the FK | 4 | `audit.audit_events` (its writer puts the same value in both columns), `ops.approval_requests`, `ops.task_events`, `ops.workflow_steps` (all three set `tenant_id` only, so `client_id` stays NULL) |
+| Genuine unanchored reference | 14 | 8 written: `finance.journal_drafts`, `finance.reconciliation_runs`, `finance.reporting_runs`, `finance.transaction_staging`, `monitoring.cost_records`, `monitoring.usage_records`, `ops.exceptions`, `core.agent_session_metadata`. 6 never written: `finance.closing_periods`, `integrations.external_object_mappings`, `integrations.integration_connections`, `knowledge.knowledge_documents`, `ops.task_dependencies`, `audit.tool_execution_logs` |
+| Enforced indirectly through a composite FK | 0 | none |
 
-**To `core.agent_instances` (4).** `monitoring.usage_records.agent_instance_id`, `monitoring.cost_records.agent_instance_id`, `core.agent_session_metadata.agent_instance_id`, `ops.workflow_steps.assigned_agent_instance_id`.
+The zero is a fact about the counting rule, not a gap in the search. The columns whose client is pinned by a composite foreign key — `docs.document_versions.client_id`, `docs.document_extractions.client_id`, `finance.journal_draft_lines.client_id`, `finance.reconciliation_items.client_id`, `core.service_scopes.client_id`, `finance.client_accounts.client_id` — are themselves FK columns, so they never entered the 62. The consequence is that **the 18 columns here and the 18 tables in 8.2 are two different sets of 18, overlapping in 14**: 8.2's four extra are the composite-FK tables, and this subsection's four extra are the duplicate-tenant tables, which pass 8.2's table-level test because their `tenant_id` does carry the foreign key.
 
-**To `core.agent_roles` (4) and `core.agent_versions` (1).** `core.agent_session_metadata.agent_role_id`, `ops.exceptions.assigned_agent_role_id`, `knowledge.knowledge_documents.owner_agent_role_id`, `core.departments.head_agent_role_id` (the department head is reachable two ways: an enforced FK on `head_agent_code` and an unenforced UUID on `head_agent_role_id`), and `core.agent_session_metadata.agent_version_id`.
+**Where the written values come from.** Of the 38 written references, 10 are taken straight from a request body with no existence check: `core.agent_sessions.task_id`, `.workflow_run_id` (`sessions/router.py:164`; the handler validates the agent version and instance at `:140-161` and not the task or the run), `core.contracts.contract_document_id`, `finance.reporting_runs.entity_id`, `.source_closing_period_id`, `finance.transaction_staging.entity_id`, `.engagement_id`, `.task_id`, `.document_id` (validated on that path), and `public.agent_permissions.engagement_scope`. The other 28 are copied from a row the code already holds: the task, the run, the session, the document, or the row's own `tenant_id`.
 
-**To `ops.agent_runs` (3).** `audit.tool_execution_logs.agent_run_id`, `docs.document_extractions.agent_run_id`, `monitoring.usage_records.agent_run_id`.
+**Two of the 62 are checked against the target before insert.** `finance.transaction_staging.document_id` through `_evidence_document(db, payload.document_id, client_id)` (`finance/router.py:307-308`), and `public.agent_permissions.approval_request_id` through `require_approved(...)` (`agents/router.py:379-386`). Everything else relies on the caller.
 
-**To `monitoring.usage_records` (1), `finance.closing_periods` (1), `identity.users` (1).** `monitoring.cost_records.usage_record_id`; `finance.reporting_runs.source_closing_period_id`; `ops.approval_decisions.approver_user_id`.
+**One written reference cannot hold what its API accepts.** `core.contracts.contract_document_id` is declared `Mapped[str | None] = mapped_column(String(300))` (`modules/engagements/models.py:48`) and accepted as a 300-character string (`clients/schemas.py:128`), while the column is `uuid`: `0009` adds it as `sa.UUID(as_uuid=True)` and `0015` fills it from the old `document_reference` text column (`0009_dbi001_missing_columns.py:39`, `0015_dbi001_core_renames.py:21`). Probed in a disposable database: a text value fails with SQLSTATE `22P02` (`invalid input syntax for type uuid`), and a random UUID is accepted with no document behind it. Neither drift checker compares column types (5.4), so nothing reports this.
+
+**To `core.client_entities` (8).** `core.client_accounting_configurations.entity_id`, `core.engagements.entity_id`, `docs.documents.entity_id`, `finance.closing_periods.entity_id`, `finance.journal_drafts.entity_id`, `finance.reconciliation_runs.entity_id`, `finance.reporting_runs.entity_id`, `finance.transaction_staging.entity_id`. Only three of the eight are ever written (`journal_drafts`, `reporting_runs`, `transaction_staging`). Consequence for the two that are declared: an engagement *could* name another client's entity, because `engagements.entity_id` has no foreign key while `engagements.client_id` does — but no code path sets it at this commit, so the exposure is latent rather than live. Probed: a random UUID in `engagements.entity_id` is accepted.
+
+**To `core.engagements` (5).** `finance.journal_drafts.engagement_id`, `finance.transaction_staging.engagement_id`, `ops.tasks.engagement_id`, `ops.workflow_runs.engagement_id`, `public.agent_permissions.engagement_scope`. All five are written. A task or a workflow run can therefore point at another client's engagement; `tasks.engagement_id` comes from the request and is not checked.
+
+**To `ops.tasks` (7).** `core.agent_sessions.task_id`, `core.agent_session_metadata.task_id`, `finance.journal_drafts.task_id`, `finance.reconciliation_runs.task_id`, `finance.transaction_staging.task_id`, `ops.approval_requests.task_id`, `ops.exceptions.task_id`. Three are never written: `agent_session_metadata`'s is copied from a session whose own `task_id` may be NULL, and the other two are never set.
+
+**To `ops.workflow_runs` (3).** `core.agent_sessions.workflow_run_id`, `core.agent_session_metadata.workflow_run_id`, `monitoring.cost_records.workflow_run_id`. All three are written, all from a value the code already holds.
+
+**To `ops.approval_requests` (3).** `audit.tool_execution_logs.approval_request_id` (never written, unmapped table), `finance.journal_drafts.approval_request_id` (never written: only the inverse direction exists, `ApprovalDecision.approval_request_id`), `public.agent_permissions.approval_request_id` (written, and the only one of the three validated). Revision 3 grouped all three as unused; that was wrong for the third.
+
+**To `docs.documents` (3).** `finance.reporting_runs.document_id` (never written), `finance.transaction_staging.document_id` (written, and validated), `core.contracts.contract_document_id` (written, and type-mismatched as above).
+
+**To `core.agent_instances` (4).** `monitoring.usage_records.agent_instance_id` (never written), `monitoring.cost_records.agent_instance_id`, `core.agent_session_metadata.agent_instance_id`, `ops.workflow_steps.assigned_agent_instance_id` (never written).
+
+**To `core.agent_roles` (4) and `core.agent_versions` (1).** `core.agent_session_metadata.agent_role_id`, `ops.exceptions.assigned_agent_role_id`, `knowledge.knowledge_documents.owner_agent_role_id` (never written), `core.departments.head_agent_role_id` (written by the seed; the department head is reachable two ways — an enforced FK on `head_agent_code` and this unenforced UUID), and `core.agent_session_metadata.agent_version_id`.
+
+**To `ops.agent_runs` (3).** `audit.tool_execution_logs.agent_run_id` (never written), `docs.document_extractions.agent_run_id` (never written), `monitoring.usage_records.agent_run_id` (written).
+
+**To `monitoring.usage_records` (1), `finance.closing_periods` (1), `identity.users` (1).** `monitoring.cost_records.usage_record_id` (written); `finance.reporting_runs.source_closing_period_id` (written from the request; probed with a random UUID and accepted, and the target table is empty after the whole migration chain); `ops.approval_decisions.approver_user_id` (written).
 
 **The subtotals, and why they add to 62:**
 
-| Target table | Relationships |
-|---|---|
-| `core.clients` | 18 |
-| `core.client_entities` | 8 |
-| `ops.tasks` | 7 |
-| `core.engagements` | 5 |
-| `core.agent_roles` | 4 |
-| `core.agent_instances` | 4 |
-| `ops.workflow_runs` | 3 |
-| `ops.approval_requests` | 3 |
-| `docs.documents` | 3 |
-| `ops.agent_runs` | 3 |
-| `core.agent_versions` | 1 |
-| `monitoring.usage_records` | 1 |
-| `finance.closing_periods` | 1 |
-| `identity.users` | 1 |
-| **Total** | **62** |
+| Target table | Relationships | Written | Never written |
+|---|---|---|---|
+| `core.clients` | 18 | 12 | 6 |
+| `core.client_entities` | 8 | 3 | 5 |
+| `ops.tasks` | 7 | 4 | 3 |
+| `core.engagements` | 5 | 5 | 0 |
+| `core.agent_roles` | 4 | 3 | 1 |
+| `core.agent_instances` | 4 | 2 | 2 |
+| `ops.workflow_runs` | 3 | 3 | 0 |
+| `ops.approval_requests` | 3 | 1 | 2 |
+| `docs.documents` | 3 | 2 | 1 |
+| `ops.agent_runs` | 3 | 1 | 2 |
+| `core.agent_versions` | 1 | 1 | 0 |
+| `monitoring.usage_records` | 1 | 1 | 0 |
+| `finance.closing_periods` | 1 | 1 | 0 |
+| `identity.users` | 1 | 1 | 0 |
+| **Total** | **62** | **38** | **24** |
 
 The counting rule, stated so it can be checked: **one relationship is one (child column → target table) pair**, on a column of UUID type whose name is `*_id`, `*_scope` or `entity_id`, that no foreign key in the catalog covers, and that is not a polymorphic identifier (4.5). Distinct child tables: 29. Distinct columns: 62, because no two of these columns point at the same target from the same table.
 
-Revision 2's prose listed only 60 of the 62 (`ops.task_events.client_id` and `ops.workflow_steps.client_id` were missing from the enumeration), and its diagram drew 60 edges of which one — `audit.audit_events.actor_id` — is an actor identifier that the rule excludes. Both are now reconciled: the diagram draws the 62, the prose enumerates the 62, and the excluded identifiers are named in 4.5. The count was not moved to 60 to match the picture, and the picture was not left at 60 to avoid editing it.
-
-**A column is not automatically a relationship.** Four of the 62 are written by nothing at this commit and are counted as *declared* references rather than maintained ones: `finance.journal_drafts.approval_request_id` (only the inverse `ApprovalDecision.approval_request_id` is ever set), `public.agent_permissions.approval_request_id`, and the two `finance.closing_periods` columns (that table has no code path at all, 3.10). They are counted because the column names a specific row in a specific table and a writer that used it would be correct to do so; they are flagged here so the 62 is not read as "62 references the application keeps true".
+Revision 2's prose listed only 60 of the 62 (`ops.task_events.client_id` and `ops.workflow_steps.client_id` were missing from the enumeration), and its diagram drew 60 edges of which one — `audit.audit_events.actor_id` — is an actor identifier that the rule excludes. Both are reconciled: the diagram draws the 62, the prose enumerates the 62, and the excluded identifiers are named in 4.5. The count was not moved to 60 to match the picture, and the picture was not left at 60 to avoid editing it.
 
 ### 4.5 Polymorphic and text references (not edges)
 
@@ -532,7 +633,7 @@ These columns hold identifiers of no single table, so they cannot be foreign key
 - **Document → extraction → prepared transaction → journal draft** is the finance spine. It is enforced down to the draft through composite keys, and then it **stops**: `journal_drafts` has no child representing posting and no foreign key at all.
 - **Workflow run → step → task** is the execution spine, with `tasks.workflow_run_id` carrying a composite FK so a task cannot point at another client's run. The `engagement_id` alongside it is unenforced.
 - **Approval request → decision** is one-to-many, and the request carries `payload_hash`, so an approval authorises one exact action rather than a class of action.
-- **Tenant ownership is not uniform**: 18 tables carry a tenant column with no foreign key to `core.clients` (8.2), and 62 references in total have no database-level guard.
+- **Tenant ownership is not uniform**: 18 tables carry a tenant column with no foreign key to `core.clients` (8.2), and 62 references in total have no database-level guard, of which 24 are not written by any code path (4.4).
 
 ### 4.7 What the composite delete actions actually do (disposable-database checks)
 
@@ -552,6 +653,18 @@ Reading `confdeltype` says what the schema declares. It does not say what happen
 - **B is a quiet defect of a different kind.** The redundant single-column foreign key `tasks_workflow_run_id_fkey` nulls `workflow_run_id` first; under `MATCH SIMPLE` a row with a NULL key column no longer matches the composite key, so the composite action never applies and `client_id` survives. Preserving the tenant column is the good outcome, but it happens by accident of constraint ordering rather than by design, and the same structure produced the opposite outcome in A. The mechanism is inferred from the observation; the observation is what the table records.
 - **C is a real defect, and the most consequential of the four.** The declared composite `CASCADE` never fires, for the same reason: the single-column `SET NULL` nulls `document_id` first, so the composite key stops matching. Deleting a document therefore leaves orphaned `document_versions` and `document_extractions` rows whose `document_id` is NULL. They remain tenant-scoped, so RLS still keeps them apart, but they belong to no document and nothing in the application will find them again. The intent — children removed with their document — is not what the database does.
 - **D behaves as declared**, which is worth recording because it shows these checks could produce a pass.
+
+**Client deletion, checked the same way (revision 4).** The same harness, with fixtures committed first and each delete attempted in its own transaction, rolled back and then re-verified: five clients, each with its own document, in cases C1–C5.
+
+| # | Client's data | Observed result of `DELETE FROM core.clients` |
+|---|---|---|
+| C1 | no documents | **Succeeded**; the client row was gone inside the transaction. |
+| C2 | a document, no versions or extractions | **Succeeded**; the document survived with `client_id` NULL, invisible under tenant scope and visible under corporate scope. |
+| C3 | a document plus one version | **Failed**, SQLSTATE `23503`, `fk_document_version_same_client`. |
+| C4 | a document plus one extraction | **Failed**, SQLSTATE `23503`, `fk_document_extraction_same_client`. |
+| C5 | a document plus a version and an extraction | **Failed**, SQLSTATE `23503`, `fk_document_version_same_client`. |
+
+Every rollback restored the fixture exactly (client, document, version and extraction counts checked after each case), so the failures are the database's decision and not damaged setup. The mechanism: `documents.client_id` is `ON DELETE SET NULL`, so the client delete issues an UPDATE of the document's `client_id` to NULL, and the child's composite key is `ON UPDATE NO ACTION`, so PostgreSQL rejects the update while a child still references the old key. A client whose document has ever been versioned or extracted is therefore undeletable until the children are removed first. Recorded as a gap in 8.5 and a defect in 9.12.
 
 **These are documented, not fixed.** No migration, model or test was changed (section 11). The remediation space belongs to whoever owns the schema: drop the redundant single-column foreign keys so the composite action is the only one, or make the composite columns nullable so `SET NULL` can complete, or replace the two `SET NULL` composites with `RESTRICT` and state the intent honestly. Finding 9.12 records the same facts as a defect.
 
@@ -611,6 +724,8 @@ This is the distinction the reviewer asked to be spelled out. There are two chec
 - **What it does not compare:** column types, default values, foreign keys and their ON DELETE actions, CHECK constraint definitions, row-level security state or policies, triggers, or schema placement. A foreign key that exists in the database and not in the model — precisely the pattern in 4.4 — is **invisible to both tools**. The 62 logical references were found by reading the catalog directly, not by either checker.
 
 **Why the suite is green while the schema is drifted:** the suite runs only the first tool, and the direction it checks is genuinely empty at this commit. The second tool would fail a build with exit 1, but nothing runs it, and CI cannot run anything because Actions is disabled. Any claim of the form "tests pass, so the schema is consistent" is a statement about model→database, not about database→model, and not about constraints at all.
+
+**A type disagreement that both tools miss, as a concrete instance.** `core.contracts.contract_document_id` is `uuid` in the database and `String(300)` in the model (`modules/engagements/models.py:48`). `test_schema_matches_models.py` compares presence and nullability, not type; `schema_drift.py` does not compare types at all. The mismatch was found by probing the column, not by either checker: a text value is rejected with SQLSTATE `22P02` (4.4).
 
 ### 5.5 Migration-authoring risks, from the code
 
@@ -768,19 +883,41 @@ Rule: a table counts if none of its tenant columns carries a foreign key to `cor
 
 **Why it matters.** RLS decides *who may see* a row. Nothing decides *whether the tenant exists*. A journal draft can carry a `client_id` that is not a client, and every child of it inherits that. A foreign key on the 14 mapped tables is a cheap fix; the four unmapped tables need models before they can have one.
 
+**This count is not the same 18 as 4.4's.** This subsection counts tables whose tenant columns carry no foreign key to `core.clients`; 4.4 counts `client_id` columns with no foreign key. The two sets share 14 members and differ by four in each direction: the four composite-FK tables here are not in 4.4's list (their `client_id` is an FK column), and the four duplicate-tenant tables there are not in this list (their `tenant_id` is enforced). The duplicate-tenant case is 8.3.
+
 ### 8.3 Gap: duplicate tenant columns, one enforced and one not
 
-`ops.approval_requests` has both `tenant_id` (FK to `core.clients`, CASCADE) and `client_id` (no FK, and not mapped by the model). `audit.audit_events` has `tenant_id` (FK) and `client_id` (no FK). `core.departments` reaches its head agent two ways: `head_agent_code` with an enforced FK, and `head_agent_role_id` with none. RLS uses whichever column the migration wrote the policy against. Two columns for one fact is how the two diverge, and the unenforced copy is the one that will be wrong first.
+Four tables carry both a `tenant_id` that has a foreign key to `core.clients` and a `client_id` that does not: `ops.approval_requests`, `ops.task_events`, `ops.workflow_steps` and `audit.audit_events`. What each writer actually does with the second column differs, and the difference matters more than the declaration:
+
+- `audit.audit_events` writes **the same value into both** (`modules/audit/service.py:36`, `client_id=tenant_id`). The two cannot diverge, and the copy carries no information the row did not already have.
+- `ops.approval_requests`, `ops.task_events` and `ops.workflow_steps` **never write `client_id` at all** (`approval_engine/service.py:74-101`, `tasks/router.py:115`, `workflow_engine/engine.py:169`). The column stays NULL on every row the current code inserts, so it is a declaration with no data behind it.
+
+RLS does not read the duplicate: all four policies key on `tenant_id` (`pg_policies`, verified on the migrated database), while the finance and document policies key on `client_id`. So the unchecked copy is inert today, and would become wrong the first time a writer populated it from a different source than `tenant_id`. `core.departments` has the same shape for its head agent: `head_agent_code` with an enforced FK, `head_agent_role_id` with none, and the seed writes both (`shared/seed/bootstrap.py:266-273`).
 
 ### 8.4 Gap: enum discipline is uneven
 
 74 CHECK constraints exist, so this is uneven rather than absent. Constrained: `transaction_status`, `support_requests.status`, `agent_sessions.status`, `system_controls`, the mapping-rule lifecycle. Free text: `ops.exceptions.status`, `journal_drafts.journal_status`, `reporting_runs.release_status`, `documents.processing_status`. `journal_drafts.journal_status` matters most: it is the column that carries the word "posted".
 
-### 8.5 Gap: `documents.client_id` is `ON DELETE SET NULL`, and the document's children do not actually cascade
+### 8.5 Gap: `documents.client_id` is `ON DELETE SET NULL`, and deleting a client whose document has children fails
 
-Deleting a client orphans documents (tenant unknown, `client_id` NULL) rather than removing them. RLS then evaluates `client_id = tenant` against NULL, so those rows are invisible to every tenant and visible only under corporate scope. Whether that is deliberate, it is a decision worth stating out loud.
+Executed in a disposable database built from the chain, not inferred from the declared actions. Five clients, each with its own document, each delete attempted in its own transaction and rolled back:
 
-The same table is on the other side of a defect: deleting a **document** is declared to cascade to `docs.document_versions` and `docs.document_extractions`, but the single-column `SET NULL` foreign key on each child fires first and the composite `CASCADE` never runs, so the children survive with `document_id` NULL (4.7, 9.12). A client-offboarding routine that removes documents therefore leaves version and extraction rows behind, tenant-scoped but attached to nothing.
+| Case | Client's data | Result of `DELETE FROM core.clients` |
+|---|---|---|
+| A | no documents | **succeeds** |
+| B | a document, no versions or extractions | **succeeds**; the document survives with `client_id` NULL |
+| C | a document plus one version | **fails**, SQLSTATE `23503`, constraint `fk_document_version_same_client` |
+| D | a document plus one extraction | **fails**, SQLSTATE `23503`, constraint `fk_document_extraction_same_client` |
+| E | a document plus a version and an extraction | **fails**, SQLSTATE `23503` on `fk_document_version_same_client` |
+
+The mechanism is the same ordering problem as 4.7, one level up. `documents.client_id` is `ON DELETE SET NULL`, so deleting the client issues an UPDATE of `documents.client_id` to NULL; the child's composite key `(client_id, document_id) → documents(client_id, id)` is `ON UPDATE NO ACTION`, so the update is rejected while any version or extraction still references the old key. PostgreSQL checks the update, not the delete, and refuses.
+
+Two consequences, both stated as observed rather than intended:
+
+1. **A client with a processed document cannot be deleted at all.** Any client whose document has ever had a version or an extraction is undeletable by `DELETE` until those children are removed first. Revision 3 said deleting a client orphans documents; that is true only in case B, where the document has no children.
+2. **In case B the document is orphaned, not removed**: `client_id` NULL, visible to no tenant (RLS compares `client_id = tenant` against NULL) and visible only under corporate scope. Verified by reading the row under both scopes after the delete and before the rollback: corporate saw the document, tenant scope saw nothing.
+
+The same table is on the other side of a defect: deleting a **document** is declared to cascade to `docs.document_versions` and `docs.document_extractions`, but the single-column `SET NULL` foreign key on each child fires first and the composite `CASCADE` never runs, so the children survive with `document_id` NULL (4.7, 9.12). A client-offboarding routine that removes documents first therefore leaves version and extraction rows behind, tenant-scoped but attached to nothing — and one that deletes the client first fails outright.
 
 ### 8.6 Gap: there is no access log in the database
 
@@ -828,7 +965,7 @@ There is an Odoo adapter that has never run, an empty registry, no transport, no
 
 ### 9.4 62 references have no database-level guard, including every tenant anchor outside the core spine
 
-The 18 tenant columns in 8.2 and the 62 logical references in 4.4 mean the database enforces the commercial, document and workflow spines and leaves the finance, monitoring and session layers to application discipline. The highest-value individual fixes: a FK from `finance.journal_drafts.client_id` and `finance.transaction_staging.client_id` (they are the roots of the finance spine), and a composite FK from `engagements.entity_id` to `client_entities (client_id, id)` (an engagement can currently name another client's entity).
+The 18 tenant columns in 8.2 and the 62 logical references in 4.4 mean the database enforces the commercial, document and workflow spines and leaves the finance, monitoring and session layers to application discipline. The 62 are not 62 live links: 38 are written by code and 24 are declared but never written, and only two of the 38 are checked against their target before insert (4.4). The highest-value individual fixes: a FK from `finance.journal_drafts.client_id` and `finance.transaction_staging.client_id` (they are the roots of the finance spine), and a composite FK from `engagements.entity_id` to `client_entities (client_id, id)` — no code writes that column today, so the exposure is latent, but nothing would stop a writer from doing it.
 
 ### 9.5 Five modelled tables are dead and ten have no model
 
@@ -866,15 +1003,18 @@ See 5.2. Works today; depends on a connection option set in two places; silently
 - `backend/tests/test_odoo_adapter.py:1-8` is honest that nothing contacts Odoo, but "28 tests" next to an adapter invites the reading that the integration is tested. What is tested is the adapter's request shape against a recording stub.
 - `docs/architecture/architecture-gap-analysis.md` documents several of the gaps above; I verified its claims against code rather than repeating them, and it is broadly accurate.
 
-### 9.12 Schema behaviour defect: two declared delete actions do not happen, and one leaves orphans
+### 9.12 Schema behaviour defects: declared delete actions that do not happen, one orphan, and a client deletion that fails
 
 Found by executing the deletes in a disposable database (4.7), not by reading the schema.
 
 - **`core.engagements → core.contracts` (composite `SET NULL`) cannot complete.** `engagements.client_id` is `NOT NULL`, so PostgreSQL rejects the delete of a referenced contract with `NotNullViolation`. A contract is undeletable while any engagement references it. Declared intent: detach. Actual behaviour: block.
 - **`docs.document_versions` and `docs.document_extractions` (`CASCADE` + `SET NULL` on the same parent) cascade nothing.** The single-column `SET NULL` nulls `document_id` first, the composite key stops matching under `MATCH SIMPLE`, and the `CASCADE` never fires. Deleting a document leaves both children behind with `document_id` NULL — orphaned rows that stay tenant-scoped but belong to no document.
+- **A client with a processed document cannot be deleted.** `DELETE FROM core.clients` fails with SQLSTATE `23503` on `fk_document_version_same_client` or `fk_document_extraction_same_client` as soon as the client's document has a version or an extraction (cases C3–C5 in 4.7). The `ON DELETE SET NULL` on `documents.client_id` turns the delete into an UPDATE of a key column that the child's composite `ON UPDATE NO ACTION` key refuses. A client whose document has no children does delete, and leaves that document with `client_id` NULL (case C2). Any offboarding procedure that starts with the client row will fail for exactly the clients that have been used most.
 - **`ops.tasks → ops.workflow_runs` (composite `SET NULL`)** happens to leave the tenant column intact for the same ordering reason, which is the outcome one would want, arrived at by accident.
 
-These are reported, not fixed: no migration, model or test was touched (section 11). They matter because a data-retention or client-offboarding routine that deletes a client's documents will silently leave versions and extractions behind, and one that deletes contracts will fail at the first engagement.
+**One schema defect of a different kind, found while classifying the references (4.4).** `core.contracts.contract_document_id` is `uuid` in the database and `String(300)` in the model and the API schema (`modules/engagements/models.py:48`, `clients/schemas.py:128`). A text reference fails at the database with SQLSTATE `22P02`; a UUID is stored with nothing checking that a document has it. Neither drift checker compares column types (5.4), so this disagreement is reported nowhere.
+
+These are reported, not fixed: no migration, model or test was touched (section 11). They matter because a data-retention or client-offboarding routine that deletes a client's documents will silently leave versions and extractions behind, one that deletes contracts will fail at the first engagement, and one that deletes the client first will fail on any client with a processed document.
 
 ---
 
@@ -909,7 +1049,7 @@ These are not contradictory, because they describe different planes: the control
 4. **Whether the drift inventory is closed or accepted and documented.** If accepted, the 46 unmapped columns need a named owner, because one of them already produced 9.1.
 5. **Which extraction and classification provider is intended** for real documents (7.2). The seam exists; the provider does not.
 6. **What the production queue is.** Installing Redis does not make the current code work, and the default deployment starts no worker at all (9.8).
-7. **Which way to repair the composite foreign keys** now that their behaviour is known: drop the redundant single-column keys so the composite action governs, make the composite columns nullable so `SET NULL` can complete, or replace the two `SET NULL` composites with `RESTRICT` and accept that contracts cannot be deleted while engagements exist (4.7, 9.12). Each changes what deletion means for client offboarding, so it is the founder's call, not an implementation detail.
+7. **Which way to repair the composite foreign keys** now that their behaviour is known: drop the redundant single-column keys so the composite action governs, make the composite columns nullable so `SET NULL` can complete, or replace the two `SET NULL` composites with `RESTRICT` and accept that contracts cannot be deleted while engagements exist (4.7, 9.12). Each changes what deletion means for client offboarding, so it is the founder's call, not an implementation detail. The same decision now covers client deletion itself: today a client whose document has a version or an extraction cannot be deleted at all, so "can a client be deleted?" has to be answered before the constraint repair is chosen (4.7, 8.5).
 
 These are engineering decisions with cost attached, not questions about the architecture above them.
 
@@ -931,8 +1071,9 @@ Stated plainly, so the report is not read as stronger than it is.
 10. **This audit did not evaluate product correctness, business logic accuracy, security beyond the database and authorisation layer described, or performance.** It evaluates structure, configuration, integration reality, isolation and consistency.
 11. **No external identity-provider request was made.** The OIDC JWKS path in 7.5 is a code path; tests substitute a key resolver, and no provider was configured or contacted.
 12. **The delete-behaviour checks used synthetic rows in a disposable database**, not a copy of any real data, and they exercise the constraints only: they do not prove what the application would do with the resulting state (for example, how a promotion run behaves against an orphaned extraction).
-13. **What was actually executed for this revision**, so no claim of "tests pass" is taken on trust: the full Alembic chain from empty on PostgreSQL 16.2 (twice, once for the catalog dump and once for the behaviour checks); `backend/scripts/schema_drift.py` against that database, exit code 1, `tables modelled: 67, tables in the migrated database: 77, hard findings: 56, soft findings: 51, verdict: DRIFT`; the disposable-database delete checks in 4.7; and the repository's test suite, `565 passed, 1 skipped` in 43.28s, on Python 3.10. The skip is `tests/test_agent_runtime_live.py`, which needs `OPENAI_API_KEY`. CI was not run and could not be: Actions is disabled and the workflow is `workflow_dispatch`-only.
+13. **What was actually executed for this revision**, so no claim of "tests pass" is taken on trust: the full Alembic chain from empty on PostgreSQL 16.2, to head `0038_agent_instance_tenant`, five times — once for the catalog dump, once for the drift script, once for the reference probes, and once for each version of the client-deletion harness; `backend/scripts/schema_drift.py` against a database built from that chain, exit code 1, `tables modelled: 67, tables in the migrated database: 77, hard findings: 56, soft findings: 51, verdict: DRIFT`; the composite delete checks in 4.7 (cases A–D) and the client-deletion checks (C1–C5), all in disposable databases; the five reference probes in 4.4 and 8.5; and the repository's test suite, re-run for this revision: `565 passed, 1 skipped` in 44.20s on Python 3.10 against PostgreSQL 16.2. The skip is `tests/test_agent_runtime_live.py`, which needs `OPENAI_API_KEY`. CI was not run and could not be: Actions is disabled and the workflow is `workflow_dispatch`-only. The first version of the client-deletion harness rolled its fixture back together with the case, so its post-rollback readings proved nothing; the cases were rebuilt with the fixtures committed first and every result quoted in 4.7 and 8.5 is from the rebuild, which reproduced the same failures.
 14. The bash output pipeline strips literal [m sequences; use the Read tool for precise content.
+15. **The 62 "written" verdicts come from reading the inserting code path** — the constructor call or attribute assignment that creates the row — not from counting occurrences of a column name. A value written through raw SQL, reflection or a dynamically built statement would be missed; the search for such a path found none, but its absence was not proven.
 ---
 
 ## 12. Appendix A — Complete Database Constraint and Index Inventory
