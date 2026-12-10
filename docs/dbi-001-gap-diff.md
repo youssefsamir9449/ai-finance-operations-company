@@ -5,6 +5,8 @@ extraction in `docs/dbi-001-spec.json`). Current side: a database built by
 `alembic upgrade head` on `main`, read from the live catalogue.
 Regenerate with `python3 backend/scripts/dbi_gap_diff.py`.
 
+*(Snapshot annotation, added 2026-12-11: the committed artifact below was generated at an earlier head — it predates migration `0031_mapping_rules_v2` (the mapping reshape and `finance.client_accounts`) and the later revisions through `0038_agent_instance_tenant`, so its conforming/differing figures and several "columns differ" rows are a historical snapshot, not a description of the current tree. Regenerating requires a throwaway PostgreSQL via `pgserver` and the backend dependencies, which the documentation-only remediation did not install; the current figures come from that command, not from this file. The modelled-tables view that regenerates without a database is `docs/data-dictionary.md`.)*
+
 - conforming: 24
 - present, columns differ: 27
 - missing table: 0

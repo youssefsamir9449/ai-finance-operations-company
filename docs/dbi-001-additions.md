@@ -6,6 +6,12 @@ safety rather than chase exact equality by removing it.
 
 Total: 141 columns across 28 tables.
 
+*(Annotation added 2026-12-11, post-redesign documentation remediation.)*
+
+*This list is a historical record of the code-only columns as of its writing. One block is superseded: the `finance.account_code_mappings` rows below (client_id, currency, source_field, source_value, side, account_code, source_reference, created_by, created_at) describe the migration-0024 shape. Migration `0031_mapping_rules_v2` reshaped the table onto the approved composite key — `entity_id`, `transaction_type`, `proposed_account_code`, with `debit_account_code` / `credit_account_code`, a draft/approved/retired lifecycle, `created_by` NOT NULL, and a partial unique index over `draft` and `approved` only. The current shape is documented in `docs/data-dictionary.md` (`finance.account_code_mappings`); the rows below are kept unchanged as history. The document's scope is the platform's operational database — preparation and evidence records, never a ledger (see the scope notice in `docs/dbi-001.md`).*
+
+*This file is regenerated in its additions-list part by `python3 backend/scripts/dbi_gap_diff.py`; the judgement-call and migration-note sections are maintained by hand.*
+
 | Table | Column | Why it exists |
 |---|---|---|
 | audit.audit_events | tenant_id | tenant isolation; RLS policies on every tenant table read it, and the whole multi-tenant design rests on it |
