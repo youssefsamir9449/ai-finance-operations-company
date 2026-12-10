@@ -1906,6 +1906,7 @@ This is the mandatory acceptance gate before the accounting department scales. N
 - [ ] 9.1.3 Record the trigger, the inputs and the SLA per step.
 - [ ] 9.1.4 Record the exception paths and who resolves each.
 - [ ] 9.1.5 Record the workflow's definition version and activation state.
+- [ ] 9.1.6 Record WF-01's states, the transitions allowed between them, the condition that makes each step successful and the output each step produces.
 
 #### 9.2 Supported transaction types
 
@@ -2005,6 +2006,7 @@ This is the mandatory acceptance gate before the accounting department scales. N
 - [ ] 9.15.3 Record the review decision with its evidence and the reviewer's identity.
 - [ ] 9.15.4 Prove a failed review returns the work to preparation with a reason.
 - [ ] 9.15.5 Test that a review by the producer is refused.
+- [ ] 9.15.6 Extend RC-02's review checklist with the currency, the accounting period, an independent recomputation of the amounts and a duplicate check.
 
 #### 9.16 Approval workflow
 
@@ -4245,8 +4247,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1775 |
-| Numbered implementation tasks | 1577 |
+| Tasks written | 1777 |
+| Numbered implementation tasks | 1579 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4257,7 +4259,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
 | Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 683 | 0 | Not started |
-| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 771 | 0 | Not started |
+| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 773 | 0 | Not started |
 | Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
 
 ### Workstream level
@@ -4272,7 +4274,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 6 | Build the ERPNext Provisioning System | 102 | 0 | Missing | Not started |
 | 7 | Build Client Accounting Onboarding | 113 | 0 | Scaffold only | Not started |
 | 8 | Build the Document Intelligence System | 120 | 0 | Partially implemented | Not started |
-| 9 | Implement the First Complete General Ledger Workflow (WF-01) | 111 | 0 | Partially implemented | Not started |
+| 9 | Implement the First Complete General Ledger Workflow (WF-01) | 113 | 0 | Partially implemented | Not started |
 | 10 | Build Accounts Payable | 75 | 0 | Missing | Not started |
 | 11 | Build Accounts Receivable | 68 | 0 | Missing | Not started |
 | 12 | Build Bank Reconciliation and GL Operations | 76 | 0 | Partially implemented | Not started |

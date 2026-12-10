@@ -1024,7 +1024,7 @@
     "9.2.1",
     "9.9.1",
     "9.7.1",
-    "9.10.3",
+    "9.10.3, 9.3.6",
     "9.6.3",
     "9.18.1"
    ],
@@ -1035,10 +1035,10 @@
     "9.1.1",
     "9.1.1",
     "9.1.2",
-    "9.1.3",
-    "9.1.1",
-    "9.3.3",
-    "9.1.3",
+    "9.1.3, 9.1.6",
+    "9.1.6",
+    "9.1.6, 9.3.3",
+    "9.1.3, 9.1.6",
     "9.1.4",
     "9.1.4"
    ],
@@ -1085,7 +1085,7 @@
     "9.11.1",
     "9.11.1",
     "9.8.1",
-    "9.8.1",
+    "9.8.1, 9.3.6",
     "9.8.1",
     "9.14.1",
     "9.13.1",
@@ -1095,16 +1095,16 @@
   },
   "9.6": {
    "targets": [
+    "9.1.2, 9.15.1",
     "9.15.1",
     "9.15.1",
     "9.15.1",
+    "9.15.1, 9.15.6",
     "9.15.1",
+    "9.15.1, 9.15.6",
+    "9.15.1, 9.15.6",
     "9.15.1",
-    "9.15.1",
-    "9.15.1",
-    "9.15.1",
-    "9.15.1",
-    "9.15.1",
+    "9.15.1, 9.15.6",
     "9.15.3",
     "9.15.4"
    ],
@@ -1127,7 +1127,7 @@
     "9.17.1",
     "9.17.1",
     "9.17.3",
-    "9.21.2",
+    "9.21.2, 9.5.1",
     "9.18.1",
     "9.17.2",
     "9.19.1",
@@ -1153,14 +1153,14 @@
    "targets": [
     "9.24.1",
     "9.24.2",
+    "9.24.2, 9.23.1",
     "9.24.2",
     "9.24.2",
     "9.24.2",
     "9.24.2",
-    "9.24.2",
-    "9.24.2",
-    "9.24.2",
-    "9.24.2",
+    "9.24.2, 9.20.1",
+    "9.24.2, 9.19.1",
+    "9.24.2, 9.14.3",
     "9.15.4",
     "9.21.2",
     "9.19.3",
@@ -5191,6 +5191,398 @@
   "8.10#10": {
    "c": "Covered",
    "why": "8.24.2 records per-document extraction results and field-level accuracy."
+  },
+  "9.1#1": {
+   "c": "Covered",
+   "why": "9.2.1 defines the transaction types in scope for the first cycle."
+  },
+  "9.1#2": {
+   "c": "Covered",
+   "why": "9.2.1's scope list is the set of entry types the first cycle supports."
+  },
+  "9.1#3": {
+   "c": "Covered",
+   "why": "9.9.1 restricts every account code to the client's approved mapping and 9.8.2 to the client's chart of accounts."
+  },
+  "9.1#4": {
+   "c": "Covered",
+   "why": "9.7.1 gives FO-03 the client's approved policy set, which is the permitted set."
+  },
+  "9.1#5": {
+   "c": "Covered",
+   "why": "9.10.3 sets the currency rule from the Site's rate policy and 9.3.6 the open-period rule; these are the two decisions this item asks for."
+  },
+  "9.1#6": {
+   "c": "Covered",
+   "why": "9.6.3 routes low confidence to human review and 9.5.1 names the exception conditions that also need a person."
+  },
+  "9.1#7": {
+   "c": "Covered",
+   "why": "9.18.1 gates posting on an approved request and the posting kill switch, which is the automatic-posting condition."
+  },
+  "9.2#1": {
+   "c": "Covered",
+   "why": "9.1.1 transcribes WF-01 from the blueprint into an executable definition with its steps and owners."
+  },
+  "9.2#2": {
+   "c": "Covered",
+   "why": "9.1.1's steps are the blueprint's stages, receipt through review."
+  },
+  "9.2#3": {
+   "c": "Covered",
+   "why": "9.1.2 maps each step to the role that owns it."
+  },
+  "9.2#4": {
+   "c": "Covered",
+   "why": "9.1.3 records the trigger and inputs per step and 9.1.6 the output each step produces."
+  },
+  "9.2#5": {
+   "c": "Covered",
+   "why": "9.1.6 records WF-01's states alongside the transitions between them."
+  },
+  "9.2#6": {
+   "c": "Covered",
+   "why": "9.1.6 records the transitions allowed between states and 9.3.3 records every transition taken as a task event and outbox row."
+  },
+  "9.2#7": {
+   "c": "Covered",
+   "why": "9.1.6 records the condition that makes each step successful and 9.1.3 its SLA."
+  },
+  "9.2#8": {
+   "c": "Covered",
+   "why": "9.1.4 records the exception paths and who resolves each, and 9.15.4 proves a failed review returns the work to preparation."
+  },
+  "9.2#9": {
+   "c": "Covered",
+   "why": "9.1.4 records the escalation paths and 9.5.3 the exception severity and routing."
+  },
+  "9.3#1": {
+   "c": "Covered",
+   "why": "9.4.1 configures FO-04 to consume the structured extraction output from workstream 8."
+  },
+  "9.3#2": {
+   "c": "Covered",
+   "why": "9.4.1 makes FO-04 the step that validates the document's data before the chain continues."
+  },
+  "9.3#3": {
+   "c": "Covered",
+   "why": "9.5.1 defines the exception conditions FO-06 raises."
+  },
+  "9.3#4": {
+   "c": "Covered",
+   "why": "9.6.1 replaces the none provider so FO-05 determines the transaction's nature."
+  },
+  "9.3#5": {
+   "c": "Covered",
+   "why": "8.20.1 matches the extracted supplier or customer against the Site's master data."
+  },
+  "9.3#6": {
+   "c": "Covered",
+   "why": "8.3.3 captures the legal entity on the document record."
+  },
+  "9.3#7": {
+   "c": "Covered",
+   "why": "9.3.6 determines the accounting period from the document date and the client's open periods."
+  },
+  "9.3#8": {
+   "c": "Covered",
+   "why": "9.9.1 draws every account code from the client's approved mapping."
+  },
+  "9.3#9": {
+   "c": "Covered",
+   "why": "9.11.1 applies the cost centre or project dimension the document or the client rule requires."
+  },
+  "9.4#1": {
+   "c": "Covered",
+   "why": "9.7.1 gives FO-03 the client's approved policy set."
+  },
+  "9.4#2": {
+   "c": "Covered",
+   "why": "9.7.1 loads the approved set from onboarding (7.9)."
+  },
+  "9.4#3": {
+   "c": "Covered",
+   "why": "9.9.1 applies the client's approved mapping to every account code."
+  },
+  "9.4#4": {
+   "c": "Covered",
+   "why": "9.8.1 defines the debit lines the journal carries."
+  },
+  "9.4#5": {
+   "c": "Covered",
+   "why": "9.8.1 defines the credit lines in the same contract."
+  },
+  "9.4#6": {
+   "c": "Covered",
+   "why": "9.10.1 applies the client's tax codes from the Site."
+  },
+  "9.4#7": {
+   "c": "Covered",
+   "why": "9.10.3 handles a foreign-currency document through the Site's rate policy, which fixes the rate and its source."
+  },
+  "9.4#8": {
+   "c": "Covered",
+   "why": "9.12.1 creates the draft through the existing draft path with the balance check, which computes the amounts."
+  },
+  "9.4#9": {
+   "c": "Covered",
+   "why": "9.7.2 requires the agent to cite which policy it applied, which is the basis of the treatment."
+  },
+  "9.4#10": {
+   "c": "Covered",
+   "why": "9.7.3 proves the agent refuses when no policy covers the case."
+  },
+  "9.5#1": {
+   "c": "Covered",
+   "why": "9.8.1 defines the journal FO-19 produces."
+  },
+  "9.5#2": {
+   "c": "Covered",
+   "why": "9.12.1 creates the draft through the existing draft path."
+  },
+  "9.5#3": {
+   "c": "Covered",
+   "why": "9.8.1 defines the journal's lines."
+  },
+  "9.5#4": {
+   "c": "Covered",
+   "why": "9.8.1 defines the accounts each line carries, debit included."
+  },
+  "9.5#5": {
+   "c": "Covered",
+   "why": "9.8.1 defines the accounts each line carries, credit included."
+  },
+  "9.5#6": {
+   "c": "Covered",
+   "why": "9.11.1 applies the cost centre dimension."
+  },
+  "9.5#7": {
+   "c": "Covered",
+   "why": "9.11.1 applies the project dimension."
+  },
+  "9.5#8": {
+   "c": "Covered",
+   "why": "9.8.1 defines the transaction date the journal carries."
+  },
+  "9.5#9": {
+   "c": "Covered",
+   "why": "9.3.6 derives the posting period from the document date and 9.18.3 refuses a posting into a closed period."
+  },
+  "9.5#10": {
+   "c": "Covered",
+   "why": "9.8.1 defines the description the journal carries."
+  },
+  "9.5#11": {
+   "c": "Covered",
+   "why": "9.14.1 links the draft to the document version and its checksum."
+  },
+  "9.5#12": {
+   "c": "Covered",
+   "why": "9.13.1 enforces debit-credit balance and records the check's result."
+  },
+  "9.5#13": {
+   "c": "Covered",
+   "why": "9.12.3 records the draft's provenance and the run that produced it, and 9.8.4 keeps the output a draft until approval."
+  },
+  "9.6#1": {
+   "c": "Covered",
+   "why": "9.1.2 maps the review step to RC-02 and 9.15.1 defines what that review checks."
+  },
+  "9.6#2": {
+   "c": "Covered",
+   "why": "9.15.1's checklist begins with the evidence for the entry."
+  },
+  "9.6#3": {
+   "c": "Covered",
+   "why": "9.15.1 checks the accounts chosen."
+  },
+  "9.6#4": {
+   "c": "Covered",
+   "why": "9.15.1 checks the accounts on both sides of the entry."
+  },
+  "9.6#5": {
+   "c": "Covered",
+   "why": "9.15.6 adds the reviewer's independent recomputation of the amounts to RC-02's checklist."
+  },
+  "9.6#6": {
+   "c": "Covered",
+   "why": "9.15.1 checks the tax."
+  },
+  "9.6#7": {
+   "c": "Covered",
+   "why": "9.15.6 adds the currency to RC-02's checklist."
+  },
+  "9.6#8": {
+   "c": "Covered",
+   "why": "9.15.6 adds the accounting period to RC-02's checklist."
+  },
+  "9.6#9": {
+   "c": "Covered",
+   "why": "9.15.1 checks the dimensions."
+  },
+  "9.6#10": {
+   "c": "Covered",
+   "why": "9.15.6 adds a duplicate check to RC-02's checklist."
+  },
+  "9.6#11": {
+   "c": "Covered",
+   "why": "9.15.3 records the review decision with its evidence and the reviewer's identity."
+  },
+  "9.6#12": {
+   "c": "Covered",
+   "why": "9.15.4 proves a failed review returns the work to preparation with a reason."
+  },
+  "9.7#1": {
+   "c": "Covered",
+   "why": "9.16.1 routes the reviewed journal to the approver the client's matrix names."
+  },
+  "9.7#2": {
+   "c": "Covered",
+   "why": "9.16.1 draws the approver from the client's approval matrix (7.19), which is the authority check."
+  },
+  "9.7#3": {
+   "c": "Covered",
+   "why": "9.16.2 binds the approval to the exact payload with a hash."
+  },
+  "9.7#4": {
+   "c": "Covered",
+   "why": "9.16.2's hash covers the payload, so a change of amount, state or content invalidates it."
+  },
+  "9.7#5": {
+   "c": "Covered",
+   "why": "9.16.3 refuses execution when the payload changed after approval."
+  },
+  "9.7#6": {
+   "c": "Covered",
+   "why": "9.16.4 records the approval decision, its reason and its time."
+  },
+  "9.7#7": {
+   "c": "Covered",
+   "why": "9.15.2 proves the reviewer cannot be the producing agent."
+  },
+  "9.8#1": {
+   "c": "Covered",
+   "why": "9.17.1 creates the draft on the client's Site through the adapter."
+  },
+  "9.8#2": {
+   "c": "Covered",
+   "why": "9.17.1 creates it on the client's Site, which is the correct company, and 9.17.3 proves the field-by-field match."
+  },
+  "9.8#3": {
+   "c": "Covered",
+   "why": "9.17.3 proves the Site's draft matches the platform's draft field by field."
+  },
+  "9.8#4": {
+   "c": "Covered",
+   "why": "9.21.2 proves a replayed step produces no duplicate posting and 9.5.1 treats a duplicate as an exception."
+  },
+  "9.8#5": {
+   "c": "Covered",
+   "why": "9.18.1 implements post_journal gated by an approved request and the kill switch."
+  },
+  "9.8#6": {
+   "c": "Covered",
+   "why": "9.17.2 records the external reference and the Site's document name."
+  },
+  "9.8#7": {
+   "c": "Covered",
+   "why": "9.19.1 retrieves the posted document from the Site and stores its name, date and status."
+  },
+  "9.8#8": {
+   "c": "Covered",
+   "why": "9.19.2 refuses to mark a transaction posted without that retrieval."
+  },
+  "9.8#9": {
+   "c": "Covered",
+   "why": "9.19.1 stores the retrieval as the posting confirmation."
+  },
+  "9.9#1": {
+   "c": "Covered",
+   "why": "9.22.1 defines the recovery action for each failure point, draft creation included."
+  },
+  "9.9#2": {
+   "c": "Covered",
+   "why": "9.22.1 defines the recovery action for a failed posting."
+  },
+  "9.9#3": {
+   "c": "Covered",
+   "why": "9.19.3 handles the lost-response case through status retrieval, not a blind retry."
+  },
+  "9.9#4": {
+   "c": "Covered",
+   "why": "9.22.1 defines the recovery action for a timed-out call."
+  },
+  "9.9#5": {
+   "c": "Covered",
+   "why": "9.19.3 resolves a platform-Site divergence by retrieving the Site's status."
+  },
+  "9.9#6": {
+   "c": "Covered",
+   "why": "9.21.3 proves a retry after a partial failure resolves to the existing Site document."
+  },
+  "9.9#7": {
+   "c": "Covered",
+   "why": "9.22.3 proves a failure leaves the transaction in a state an operator can understand, and 9.22.4 records the runbook."
+  },
+  "9.9#8": {
+   "c": "Covered",
+   "why": "9.19.2 refuses to mark a transaction posted without the Site's confirmation."
+  },
+  "9.10#1": {
+   "c": "Covered",
+   "why": "9.24.1 runs one real document from a real client through the whole chain with real approvals."
+  },
+  "9.10#2": {
+   "c": "Covered",
+   "why": "9.24.2 records the extraction among the pilot artefacts."
+  },
+  "9.10#3": {
+   "c": "Covered",
+   "why": "9.24.2 records the classification artefacts and 9.23.1 emits an event for the classification step."
+  },
+  "9.10#4": {
+   "c": "Covered",
+   "why": "9.24.2 records the draft among the pilot artefacts."
+  },
+  "9.10#5": {
+   "c": "Covered",
+   "why": "9.24.2 records the review among the pilot artefacts."
+  },
+  "9.10#6": {
+   "c": "Covered",
+   "why": "9.24.2 records the approval among the pilot artefacts."
+  },
+  "9.10#7": {
+   "c": "Covered",
+   "why": "9.24.2 records the Site document among the pilot artefacts."
+  },
+  "9.10#8": {
+   "c": "Covered",
+   "why": "9.24.2 records the Site document and 9.20.1 stores its external reference."
+  },
+  "9.10#9": {
+   "c": "Covered",
+   "why": "9.24.2 records the Site document and 9.19.1 retrieves it from the Site as evidence."
+  },
+  "9.10#10": {
+   "c": "Covered",
+   "why": "9.24.2 records the document beside the draft and 9.14.3 proves the link survives to the posted document."
+  },
+  "9.10#11": {
+   "c": "Covered",
+   "why": "9.15.4 proves a failed review returns the work to preparation with a reason."
+  },
+  "9.10#12": {
+   "c": "Covered",
+   "why": "9.21.2 proves a replayed step produces no duplicate draft and no duplicate posting."
+  },
+  "9.10#13": {
+   "c": "Covered",
+   "why": "9.19.3 handles the lost-response case through status retrieval."
+  },
+  "9.10#14": {
+   "c": "Covered",
+   "why": "9.23.2 makes the chain reconstructable from the audit events alone."
   }
  }
 }

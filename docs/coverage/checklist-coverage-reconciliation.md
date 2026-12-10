@@ -11,7 +11,7 @@ rather than print a number that does not reconcile.
 | Source plan | `docs/coverage/source-plan-ar.md`, byte-identical to the uploaded file, sha256 `86f5ffc06aa3f019a1b718fa7497be549daae35c56f2574fcbd4c35d1f77c1f6` |
 | Mapping | `docs/coverage/mapping.json`, 1726 source entries mapped |
 | Baseline | `docs/coverage/baseline-6cc1850-items.txt`, the checklist at `6cc1850` on main |
-| Checklist now | 1577 numbered tasks, 1775 tasks in the 21 workstreams |
+| Checklist now | 1579 numbered tasks, 1777 tasks in the 21 workstreams |
 
 ## What the count is, and the correction this report owes
 
@@ -30,18 +30,18 @@ way, and four of its figures did not reconcile. Each is resolved here:
 
 | Old figure | Why it was wrong | Now |
 | --- | --- | --- |
-| 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 809 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
-| 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 691, the numbered tasks no source requirement names. |
-| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 886 = 809 + 77. |
+| 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 812 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
+| 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 688, the numbered tasks no source requirement names. |
+| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 891 = 812 + 79. |
 | 855 by its own rows | The same two rows, counted once by one total and twice by the other. | There is one count, and it is asserted before the report is written. |
 
 ## Verdicts
 
 | Verdict | Requirements | Definition |
 | --- | --- | --- |
-| Preserved | 401 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
-| Merged | 1196 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
-| Missing, then added | 128 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
+| Preserved | 398 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
+| Merged | 1198 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
+| Missing, then added | 129 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
 | Deferred | 2 | Deliberately not carried, with the reason recorded below. |
 | **Total atomic requirements** | **1727** | From 1726 source entries; one composite entry was split into two. |
 
@@ -55,11 +55,11 @@ as carried.
 
 | Classification | Requirements | Definition |
 | --- | --- | --- |
-| Covered | 579 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
+| Covered | 677 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
 | Partially Covered | 0 | The task does part of the requirement; the uncovered part is recorded against it. |
 | Not Covered | 0 | No task does what the requirement asks. |
 | Deferred | 2 | Postponed by a recorded decision, with the basis and the condition for reopening it. |
-| Unreviewed | 1146 | Not yet read against its task. The audit is not finished while this is above zero. |
+| Unreviewed | 1048 | Not yet read against its task. The audit is not finished while this is above zero. |
 | **Total** | **1727** | |
 
 ## The eleven figures
@@ -70,15 +70,15 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- | --- |
 | 1 | Source-plan entries | 1726 | Bullets in the source plan, in order. |
 | 2 | Atomic requirements | 1727 | Source entries after documented splits; one entry (1.2#5) splits into two. |
-| 3 | Preserved | 401 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
-| 4 | Merged | 1196 | Atomic requirements sharing a baseline task, or carried by several tasks. |
-| 5 | Missing, then added | 128 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
+| 3 | Preserved | 398 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
+| 4 | Merged | 1198 | Atomic requirements sharing a baseline task, or carried by several tasks. |
+| 5 | Missing, then added | 129 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
 | 6 | Deferred | 2 | Atomic requirements not carried, with a recorded reason. |
-| 7 | Distinct checklist tasks referenced | 886 | Tasks named by any row, counted once. |
-| 8 | Of those, in the baseline | 809 | Referenced tasks that already existed. |
-| 9 | Of those, added by this branch | 77 | Referenced tasks this branch adds; equal to the number of added tasks. |
-| 10 | Expansion tasks | 691 | Numbered tasks in the checklist that no source requirement names. |
-| 11 | Tasks carrying more than one requirement | 404 | Tasks named by two or more atomic requirements. |
+| 7 | Distinct checklist tasks referenced | 891 | Tasks named by any row, counted once. |
+| 8 | Of those, in the baseline | 812 | Referenced tasks that already existed. |
+| 9 | Of those, added by this branch | 79 | Referenced tasks this branch adds; equal to the number of added tasks. |
+| 10 | Expansion tasks | 688 | Numbered tasks in the checklist that no source requirement names. |
+| 11 | Tasks carrying more than one requirement | 409 | Tasks named by two or more atomic requirements. |
 
 ## How the figures reconcile
 
@@ -86,15 +86,15 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- |
 | preserved + merged + missing + deferred = atomic requirements | 1727 | 1727 |
 | source entries + atomic splits = atomic requirements | 1727 | 1727 |
-| baseline targets + added targets = distinct targets | 886 | 886 |
-| distinct targets + expansion = numbered tasks in the checklist | 1577 | 1577 |
-| numbered tasks in the baseline + tasks added = numbered tasks now | 1577 | 1577 |
+| baseline targets + added targets = distinct targets | 891 | 891 |
+| distinct targets + expansion = numbered tasks in the checklist | 1579 | 1579 |
+| numbered tasks in the baseline + tasks added = numbered tasks now | 1579 | 1579 |
 | covered + partially covered + not covered + deferred + unreviewed = atomic requirements | 1727 | 1727 |
-| numbered + unnumbered = implementation tasks | 1775 | 1775 |
+| numbered + unnumbered = implementation tasks | 1777 | 1777 |
 
 Two further figures, both derived: 1500 numbered tasks in the baseline, of which
-691 are expansion tasks that no source requirement names, and the same
-691 tasks are unreferenced now, because this branch removed no task.
+688 are expansion tasks that no source requirement names, and the same
+688 tasks are unreferenced now, because this branch removed no task.
 
 ## Per workstream
 
@@ -108,7 +108,7 @@ Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 | 6 | Build the ERPNext Provisioning System | 90 | 90 | 15 | 58 | 17 | 0 | 91 |
 | 7 | Build Client Accounting Onboarding | 90 | 90 | 36 | 45 | 9 | 0 | 103 |
 | 8 | Build the Document Intelligence System | 91 | 91 | 35 | 47 | 9 | 0 | 109 |
-| 9 | Implement the First Complete General Ledger  | 98 | 98 | 20 | 77 | 1 | 0 | 99 |
+| 9 | Implement the First Complete General Ledger  | 98 | 98 | 17 | 79 | 2 | 0 | 101 |
 | 10 | Build Accounts Payable | 76 | 76 | 23 | 53 | 0 | 0 | 66 |
 | 11 | Build Accounts Receivable | 69 | 69 | 17 | 52 | 0 | 0 | 59 |
 | 12 | Build Bank Reconciliation and GL Operations | 90 | 90 | 19 | 71 | 0 | 0 | 67 |
@@ -175,7 +175,9 @@ because the traceability row says so.
 | 8.15.6 | 8.6#5, 8.6#12 | Extract the due date and the payment terms where the document states them, and record them on the structured output. |
 | 8.18.5 | 8.8#4 | Validate that the document's date falls inside the accounting period it is processed in, and route a mismatch to review. |
 | 8.18.6 | 8.8#5 | Validate the document's currency against the client's configured currencies and the rate applied, and route an unknown c |
-| 9.3.6 | 9.3#7 | Determine the accounting period a transaction belongs to from its document date and the client's open periods, and refus |
+| 9.1.6 | 9.2#4, 9.2#5, 9.2#6, 9.2#7 | Record WF-01's states, the transitions allowed between them, the condition that makes each step successful and the outpu |
+| 9.3.6 | 9.1#5, 9.3#7, 9.5#9 | Determine the accounting period a transaction belongs to from its document date and the client's open periods, and refus |
+| 9.15.6 | 9.6#5, 9.6#7, 9.6#8, 9.6#10 | Extend RC-02's review checklist with the currency, the accounting period, an independent recomputation of the amounts an |
 | 18.4.4 | 18.3#2, 18.3#3, 18.3#4 | Audit the supplier, customer and intercompany reconciliations explicitly, not only the bank reconciliation. |
 | 18.4.5 | 18.3#6, 18.3#7 | Require evidence for every match and treat an unconfirmed automated match as unreconciled. |
 | 18.4.6 | 18.3#5 | Record each unresolved difference with its owner and require a decision before the reconciliation is accepted. |
@@ -353,11 +355,15 @@ each requirement survives.
 | 8.20.1 | 8.6#2, 8.7#2, 9.3#5 | Match the extracted name and tax identifier against the Site's master data. |
 | 8.23.2 | 8.9#2, 8.9#4, 8.9#5, 8.9#6 | Include the document id, version, checksum, extraction id, fields, evidence and confidence. |
 | 8.24.1 | 8.10#1, 8.10#2, 8.10#3, 8.10#4, 8.10#5 | Assemble a test corpus of at least 30 real documents across the supported types and both languages. |
-| 9.1.1 | 9.2#1, 9.2#2, 9.2#5 | Transcribe WF-01 from `docs/service-delivery-blueprint.md` Part 3 into an executable workflow definition with  |
+| 9.1.1 | 9.2#1, 9.2#2 | Transcribe WF-01 from `docs/service-delivery-blueprint.md` Part 3 into an executable workflow definition with  |
+| 9.1.2 | 9.2#3, 9.6#1 | Map each step to the role that owns it (FO-04, FO-06, FO-05, FO-03, FO-19, RC-02). |
 | 9.1.3 | 9.2#4, 9.2#7 | Record the trigger, the inputs and the SLA per step. |
 | 9.1.4 | 9.2#8, 9.2#9 | Record the exception paths and who resolves each. |
+| 9.1.6 | 9.2#4, 9.2#5, 9.2#6, 9.2#7 | Record WF-01's states, the transitions allowed between them, the condition that makes each step successful and |
 | 9.2.1 | 9.1#1, 9.1#2 | Define the transaction types in scope for the first cycle (for example supplier invoice, expense receipt, cust |
+| 9.3.6 | 9.1#5, 9.3#7, 9.5#9 | Determine the accounting period a transaction belongs to from its document date and the client's open periods, |
 | 9.4.1 | 9.3#1, 9.3#2 | Configure FO-04 to consume the structured extraction output from workstream 8. |
+| 9.5.1 | 9.3#3, 9.8#4 | Define the exception conditions it raises (missing field, mismatch, duplicate, unmatched supplier). |
 | 9.7.1 | 9.1#4, 9.4#1, 9.4#2 | Give FO-03 the client's approved policy set from onboarding (7.9). |
 | 9.8.1 | 9.4#4, 9.4#5, 9.5#1, 9.5#3, 9.5#4, 9.5#5, 9.5#8, 9.5#9, 9.5#10 | Define the journal the agent produces: lines, accounts, dimensions, currency, date, description. |
 | 9.9.1 | 9.1#3, 9.3#8, 9.4#3 | Use the client's approved mapping (7.17) for every account code. |
@@ -366,12 +372,13 @@ each requirement survives.
 | 9.12.1 | 9.4#8, 9.5#2 | Create the draft through the existing draft path, with the balance check. |
 | 9.15.1 | 9.6#1, 9.6#2, 9.6#3, 9.6#4, 9.6#5, 9.6#6, 9.6#7, 9.6#8, 9.6#9, 9.6#10 | Define RC-02's review checklist for a journal: evidence, accounts, tax, dimensions, balance. |
 | 9.15.4 | 9.6#12, 9.10#11 | Prove a failed review returns the work to preparation with a reason. |
+| 9.15.6 | 9.6#5, 9.6#7, 9.6#8, 9.6#10 | Extend RC-02's review checklist with the currency, the accounting period, an independent recomputation of the  |
 | 9.16.1 | 9.7#1, 9.7#2 | Route the reviewed journal to the approver the client's matrix names (7.19). |
 | 9.16.2 | 9.7#3, 9.7#4, 18.10#7 | Bind the approval to the exact payload with a hash. |
 | 9.16.4 | 1.5#5, 9.7#6 | Record the approval decision, its reason and its time. |
 | 9.17.1 | 9.8#1, 9.8#2 | Create the corresponding draft journal entry on the client's Site through the adapter. |
 | 9.18.1 | 9.1#7, 9.8#5 | Implement `post_journal` for real, gated by an approved request and the posting kill switch. |
-| 9.19.1 | 9.8#7, 9.8#9 | Retrieve the posted document from the Site and store its name, date and status as evidence. |
+| 9.19.1 | 9.8#7, 9.8#9, 9.10#9 | Retrieve the posted document from the Site and store its name, date and status as evidence. |
 | 9.19.2 | 9.8#8, 9.9#8 | Refuse to mark a transaction posted without that retrieval. |
 | 9.19.3 | 9.9#3, 9.9#5, 9.10#13 | Handle the lost-response case through status retrieval, not a blind retry. |
 | 9.21.2 | 9.8#4, 9.10#12, 19.2#12 | Prove a replayed step produces no duplicate draft and no duplicate posting. |
