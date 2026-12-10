@@ -2293,7 +2293,7 @@
     "19.1.1",
     "19.1.1",
     "19.2.1",
-    "19.1.1",
+    "19.1.1, 19.2.1",
     "19.1.1",
     "19.2.3",
     "19.1.2",
@@ -2310,7 +2310,7 @@
     "19.12.1",
     "19.12.1",
     "19.12.1",
-    "19.7.3",
+    "19.12.1, 19.7.3",
     "19.2.5",
     "19.2.1",
     "19.2.3",
@@ -2423,7 +2423,7 @@
     "19.9.2",
     "19.9.2",
     "19.9.2",
-    "19.10.2",
+    "19.9.2, 19.10.2",
     "19.9.3"
    ],
    "reasons": {}
@@ -2438,7 +2438,7 @@
     "19.11.5",
     "19.11.5",
     "19.11.5",
-    "19.11.1",
+    "19.11.1, 19.2.1",
     "19.11.2",
     "19.11.6"
    ],
@@ -2476,10 +2476,10 @@
     "19.8.2",
     "19.14.2",
     "19.7.3",
-    "18.11.4",
+    "19.13.1, 18.11.4",
     "19.13.1",
     "19.13.1",
-    "19.13.1",
+    "19.13.1, 19.13.2",
     "19.13.3"
    ],
    "reasons": {}
@@ -8363,6 +8363,550 @@
   "18.11#10": {
    "c": "Covered",
    "why": "18.14.1 is the independence test, and 18.1.1 the rule it enforces."
+  },
+  "19.1#1": {
+   "c": "Covered",
+   "why": "19.1.1 records the run's instance, role, version, client and engagement."
+  },
+  "19.1#2": {
+   "c": "Covered",
+   "why": "19.1.1 records the agent role and instance on every run."
+  },
+  "19.1#3": {
+   "c": "Covered",
+   "why": "19.1.1 records the agent version on every run."
+  },
+  "19.1#4": {
+   "c": "Covered",
+   "why": "19.1.1 records the client on every run."
+  },
+  "19.1#5": {
+   "c": "Covered",
+   "why": "19.1.1 records the engagement on every run."
+  },
+  "19.1#6": {
+   "c": "Covered",
+   "why": "19.2.1 records every task and workflow transition."
+  },
+  "19.1#7": {
+   "c": "Covered",
+   "why": "19.1.1 records the run's outcome and 19.2.1 its transitions with their times."
+  },
+  "19.1#8": {
+   "c": "Covered",
+   "why": "19.1.1 records the outcome of each run."
+  },
+  "19.1#9": {
+   "c": "Covered",
+   "why": "19.2.3 records the failure point of a failed run explicitly."
+  },
+  "19.1#10": {
+   "c": "Covered",
+   "why": "19.1.2 records every tool call with its name and category."
+  },
+  "19.1#11": {
+   "c": "Covered",
+   "why": "19.1.2 records the result of each tool call."
+  },
+  "19.1#12": {
+   "c": "Covered",
+   "why": "19.2.1 records every workflow transition with its actor and time."
+  },
+  "19.2#1": {
+   "c": "Covered",
+   "why": "19.12.1 builds the founder dashboard, which lists the active workflows."
+  },
+  "19.2#2": {
+   "c": "Covered",
+   "why": "19.2.1 records every transition, which is the workflow's current stage."
+  },
+  "19.2#3": {
+   "c": "Covered",
+   "why": "19.12.1's dashboard shows the tasks waiting."
+  },
+  "19.2#4": {
+   "c": "Covered",
+   "why": "19.12.1's dashboard shows the tasks in progress."
+  },
+  "19.2#5": {
+   "c": "Covered",
+   "why": "19.12.1's dashboard shows the tasks completed."
+  },
+  "19.2#6": {
+   "c": "Covered",
+   "why": "19.12.1's dashboard shows the failed tasks and the incidents."
+  },
+  "19.2#7": {
+   "c": "Covered",
+   "why": "19.12.1's dashboard shows SLA and 19.7.3 escalates a breach."
+  },
+  "19.2#8": {
+   "c": "Covered",
+   "why": "19.2.5 detects a workflow that has stopped advancing without waiting for a failure."
+  },
+  "19.2#9": {
+   "c": "Covered",
+   "why": "19.2.1 records every transition, so a failed one is visible, and 19.2.3 records its failure point."
+  },
+  "19.2#10": {
+   "c": "Covered",
+   "why": "19.2.3 records the failure point of a failed run explicitly."
+  },
+  "19.2#11": {
+   "c": "Covered",
+   "why": "19.2.6 defines the safe restart policy for a stuck task."
+  },
+  "19.2#12": {
+   "c": "Covered",
+   "why": "9.21.2 proves a replayed step produces no duplicate draft and no duplicate posting."
+  },
+  "19.3#1": {
+   "c": "Covered",
+   "why": "19.4.1 defines the success-rate metric."
+  },
+  "19.3#2": {
+   "c": "Covered",
+   "why": "19.4.1 defines the metrics, the failure rate among them."
+  },
+  "19.3#3": {
+   "c": "Covered",
+   "why": "19.4.4 measures first-pass accuracy per agent and per client."
+  },
+  "19.3#4": {
+   "c": "Covered",
+   "why": "19.4.4 measures the rework rate."
+  },
+  "19.3#5": {
+   "c": "Covered",
+   "why": "19.4.1 defines the average duration."
+  },
+  "19.3#6": {
+   "c": "Covered",
+   "why": "19.4.1 counts the runs."
+  },
+  "19.3#7": {
+   "c": "Covered",
+   "why": "19.4.5 measures task adherence and records how it is scored."
+  },
+  "19.3#8": {
+   "c": "Covered",
+   "why": "19.4.5 measures output quality and records how it is scored."
+  },
+  "19.3#9": {
+   "c": "Covered",
+   "why": "19.4.1 includes the review rejection rate."
+  },
+  "19.3#10": {
+   "c": "Covered",
+   "why": "19.4.6 compares an agent's performance across its versions."
+  },
+  "19.3#11": {
+   "c": "Covered",
+   "why": "19.4.6 names the agents that need improvement with the evidence."
+  },
+  "19.4#1": {
+   "c": "Covered",
+   "why": "19.5.1 records the tokens per run, per model and per client, input included."
+  },
+  "19.4#2": {
+   "c": "Covered",
+   "why": "19.5.1 records the tokens, output included."
+  },
+  "19.4#3": {
+   "c": "Covered",
+   "why": "19.1.1 records the model on every run."
+  },
+  "19.4#4": {
+   "c": "Covered",
+   "why": "19.1.2 records every tool call."
+  },
+  "19.4#5": {
+   "c": "Covered",
+   "why": "19.6.1 attributes the cost to the run's instance, workflow and client."
+  },
+  "19.4#6": {
+   "c": "Covered",
+   "why": "19.6.1 attributes the cost per agent through the instance."
+  },
+  "19.4#7": {
+   "c": "Covered",
+   "why": "19.6.5 reports the cost by department."
+  },
+  "19.4#8": {
+   "c": "Covered",
+   "why": "19.6.1 attributes the cost to the client and 19.6.2 reports it per period."
+  },
+  "19.4#9": {
+   "c": "Covered",
+   "why": "19.6.1 extends the attribution to the workflow."
+  },
+  "19.4#10": {
+   "c": "Covered",
+   "why": "19.6.5 reports the fully loaded cost of each service line."
+  },
+  "19.4#11": {
+   "c": "Covered",
+   "why": "19.6.6 reports the cost per transaction."
+  },
+  "19.4#12": {
+   "c": "Covered",
+   "why": "19.6.2 produces the cost report per client per period."
+  },
+  "19.4#13": {
+   "c": "Covered",
+   "why": "19.6.3 compares the cost against the package price and records the margin."
+  },
+  "19.5#1": {
+   "c": "Covered",
+   "why": "19.7.1 defines the SLA per workflow from the blueprint."
+  },
+  "19.5#2": {
+   "c": "Covered",
+   "why": "19.1.1 records each run's time and 19.2.1 each transition's time."
+  },
+  "19.5#3": {
+   "c": "Covered",
+   "why": "19.4.1 measures the average duration."
+  },
+  "19.5#4": {
+   "c": "Covered",
+   "why": "19.7.5 measures the SLA in business hours and business days."
+  },
+  "19.5#5": {
+   "c": "Covered",
+   "why": "19.7.5 separates the time waiting on the client from the time spent working."
+  },
+  "19.5#6": {
+   "c": "Covered",
+   "why": "19.7.6 alerts before a deadline is missed."
+  },
+  "19.5#7": {
+   "c": "Covered",
+   "why": "19.7.3 escalates a breach."
+  },
+  "19.5#8": {
+   "c": "Covered",
+   "why": "19.7.2 measures the actual against the SLA per client."
+  },
+  "19.5#9": {
+   "c": "Covered",
+   "why": "19.7.6 issues an SLA report per client."
+  },
+  "19.5#10": {
+   "c": "Covered",
+   "why": "19.7.4 records the breach and its cause."
+  },
+  "19.6#1": {
+   "c": "Covered",
+   "why": "19.8.1 aggregates the Site's reachability, latency, version and last error."
+  },
+  "19.6#2": {
+   "c": "Covered",
+   "why": "19.8.1 aggregates the Site's health, which includes the database's reachability."
+  },
+  "19.6#3": {
+   "c": "Covered",
+   "why": "19.8.5 aggregates MariaDB's health per Site."
+  },
+  "19.6#4": {
+   "c": "Covered",
+   "why": "19.8.5 aggregates Redis's health."
+  },
+  "19.6#5": {
+   "c": "Covered",
+   "why": "19.8.5 aggregates the background workers' health."
+  },
+  "19.6#6": {
+   "c": "Covered",
+   "why": "19.8.5 aggregates the scheduler's health."
+  },
+  "19.6#7": {
+   "c": "Covered",
+   "why": "19.8.5 aggregates the disk space."
+  },
+  "19.6#8": {
+   "c": "Covered",
+   "why": "19.8.5 aggregates the resource consumption."
+  },
+  "19.6#9": {
+   "c": "Covered",
+   "why": "19.14.1 monitors the backups' success and age."
+  },
+  "19.6#10": {
+   "c": "Covered",
+   "why": "19.8.1 aggregates the Site's version."
+  },
+  "19.6#11": {
+   "c": "Covered",
+   "why": "19.8.2 alerts on an unreachable Site."
+  },
+  "19.6#12": {
+   "c": "Covered",
+   "why": "5.22.1 implements a health check per Site with its last successful call."
+  },
+  "19.7#1": {
+   "c": "Covered",
+   "why": "19.9.1 monitors every external integration, ERPNext among them."
+  },
+  "19.7#2": {
+   "c": "Covered",
+   "why": "19.9.2 records the failures, the retries and their outcomes."
+  },
+  "19.7#3": {
+   "c": "Covered",
+   "why": "19.1.2 records every tool call, the reads among them."
+  },
+  "19.7#4": {
+   "c": "Covered",
+   "why": "19.1.2 records the document-creating calls."
+  },
+  "19.7#5": {
+   "c": "Covered",
+   "why": "19.1.2 records the posting calls."
+  },
+  "19.7#6": {
+   "c": "Covered",
+   "why": "19.9.2 records the sync failures and retries."
+  },
+  "19.7#7": {
+   "c": "Covered",
+   "why": "19.9.2 records the failures by class, authentication among them."
+  },
+  "19.7#8": {
+   "c": "Covered",
+   "why": "19.9.2 records the failures by class, permission among them."
+  },
+  "19.7#9": {
+   "c": "Covered",
+   "why": "19.9.2 records the failures by class, timeouts among them."
+  },
+  "19.7#10": {
+   "c": "Covered",
+   "why": "19.9.2 records the failure and its outcome, and 9.19.3 resolves a divergence by reading the Site's status."
+  },
+  "19.7#11": {
+   "c": "Covered",
+   "why": "19.9.2 records the retries and 19.10.2 detects a retry storm."
+  },
+  "19.7#12": {
+   "c": "Covered",
+   "why": "19.9.3 alerts on a failure rate above a threshold."
+  },
+  "19.8#1": {
+   "c": "Covered",
+   "why": "19.11.1 adds the tenant-scoped, permission-gated audit read endpoint."
+  },
+  "19.8#2": {
+   "c": "Covered",
+   "why": "19.11.5 exposes the user actions for reading."
+  },
+  "19.8#3": {
+   "c": "Covered",
+   "why": "19.11.5 exposes the agent actions for reading."
+  },
+  "19.8#4": {
+   "c": "Covered",
+   "why": "19.11.5 exposes the document changes for reading."
+  },
+  "19.8#5": {
+   "c": "Covered",
+   "why": "19.11.5 exposes the journal reviews for reading."
+  },
+  "19.8#6": {
+   "c": "Covered",
+   "why": "19.11.5 exposes the approvals for reading."
+  },
+  "19.8#7": {
+   "c": "Covered",
+   "why": "19.11.5 exposes the postings for reading."
+  },
+  "19.8#8": {
+   "c": "Covered",
+   "why": "19.11.5 exposes the accounting-policy changes for reading."
+  },
+  "19.8#9": {
+   "c": "Covered",
+   "why": "19.11.1 exposes the events and 19.2.1 records the actor on each transition."
+  },
+  "19.8#10": {
+   "c": "Covered",
+   "why": "19.11.2 proves a client identity sees only its own events."
+  },
+  "19.8#11": {
+   "c": "Covered",
+   "why": "19.11.6 proves the audit log cannot be altered or deleted through any surface."
+  },
+  "19.9#1": {
+   "c": "Covered",
+   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+  },
+  "19.9#2": {
+   "c": "Covered",
+   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+  },
+  "19.9#3": {
+   "c": "Covered",
+   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+  },
+  "19.9#4": {
+   "c": "Covered",
+   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+  },
+  "19.9#5": {
+   "c": "Covered",
+   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+  },
+  "19.9#6": {
+   "c": "Covered",
+   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+  },
+  "19.9#7": {
+   "c": "Covered",
+   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+  },
+  "19.9#8": {
+   "c": "Covered",
+   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+  },
+  "19.9#9": {
+   "c": "Covered",
+   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+  },
+  "19.9#10": {
+   "c": "Covered",
+   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+  },
+  "19.9#11": {
+   "c": "Covered",
+   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+  },
+  "19.9#12": {
+   "c": "Covered",
+   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+  },
+  "19.10#1": {
+   "c": "Covered",
+   "why": "19.13.1 defines the alert catalogue with severity and owner, the agent-failure alert among them."
+  },
+  "19.10#2": {
+   "c": "Covered",
+   "why": "19.13.1's catalogue includes the workflow-stall alert."
+  },
+  "19.10#3": {
+   "c": "Covered",
+   "why": "19.8.2 alerts on a degraded or unreachable Site."
+  },
+  "19.10#4": {
+   "c": "Covered",
+   "why": "19.14.2 alerts on a missed or failed backup."
+  },
+  "19.10#5": {
+   "c": "Covered",
+   "why": "19.7.3 escalates an SLA breach."
+  },
+  "19.10#6": {
+   "c": "Covered",
+   "why": "19.13.1's catalogue carries the severity that routes a critical exception, and 18.11.4 proves an unacknowledged one escalates."
+  },
+  "19.10#7": {
+   "c": "Covered",
+   "why": "19.13.1's catalogue includes the budget-consumption alert."
+  },
+  "19.10#8": {
+   "c": "Covered",
+   "why": "19.13.1's catalogue includes the unauthorised-access alert."
+  },
+  "19.10#9": {
+   "c": "Covered",
+   "why": "19.13.1 assigns each alert an owner and 19.13.2 routes it to the founder's channel."
+  },
+  "19.10#10": {
+   "c": "Covered",
+   "why": "19.13.3 records an alert's acknowledgement and resolution."
+  },
+  "19.11#1": {
+   "c": "Covered",
+   "why": "19.14.1 monitors the platform backups for success and age."
+  },
+  "19.11#2": {
+   "c": "Covered",
+   "why": "19.14.1 monitors the platform's file backups."
+  },
+  "19.11#3": {
+   "c": "Covered",
+   "why": "6.12.1 schedules a database and files backup per Site."
+  },
+  "19.11#4": {
+   "c": "Covered",
+   "why": "6.12.1 covers the Site's files in the same schedule."
+  },
+  "19.11#5": {
+   "c": "Covered",
+   "why": "6.12.2 encrypts the backups and stores them off the Site host."
+  },
+  "19.11#6": {
+   "c": "Covered",
+   "why": "6.12.5 records the retention period per backup class."
+  },
+  "19.11#7": {
+   "c": "Covered",
+   "why": "19.15.4 sets the recovery point and time objectives per customer tier and measures a drill against them."
+  },
+  "19.11#8": {
+   "c": "Covered",
+   "why": "19.14.3 records the last verified restore per system."
+  },
+  "19.11#9": {
+   "c": "Covered",
+   "why": "6.13.1 documents and scripts a full restore of one Site onto a clean host."
+  },
+  "19.11#10": {
+   "c": "Covered",
+   "why": "19.15.1 defines the DR runbook per failure scenario."
+  },
+  "19.11#11": {
+   "c": "Covered",
+   "why": "19.15.2 runs a drill and records the time to recover."
+  },
+  "19.12#1": {
+   "c": "Covered",
+   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+  },
+  "19.12#2": {
+   "c": "Covered",
+   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+  },
+  "19.12#3": {
+   "c": "Covered",
+   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+  },
+  "19.12#4": {
+   "c": "Covered",
+   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+  },
+  "19.12#5": {
+   "c": "Covered",
+   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+  },
+  "19.12#6": {
+   "c": "Covered",
+   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+  },
+  "19.12#7": {
+   "c": "Covered",
+   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+  },
+  "19.12#8": {
+   "c": "Covered",
+   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+  },
+  "19.12#9": {
+   "c": "Covered",
+   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+  },
+  "19.12#10": {
+   "c": "Covered",
+   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
   }
  }
 }

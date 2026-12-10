@@ -30,17 +30,17 @@ way, and four of its figures did not reconcile. Each is resolved here:
 
 | Old figure | Why it was wrong | Now |
 | --- | --- | --- |
-| 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 824 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
-| 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 676, the numbered tasks no source requirement names. |
-| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 931 = 824 + 107. |
+| 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 825 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
+| 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 675, the numbered tasks no source requirement names. |
+| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 932 = 825 + 107. |
 | 855 by its own rows | The same two rows, counted once by one total and twice by the other. | There is one count, and it is asserted before the report is written. |
 
 ## Verdicts
 
 | Verdict | Requirements | Definition |
 | --- | --- | --- |
-| Preserved | 392 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
-| Merged | 1193 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
+| Preserved | 391 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
+| Merged | 1194 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
 | Missing, then added | 140 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
 | Deferred | 2 | Deliberately not carried, with the reason recorded below. |
 | **Total atomic requirements** | **1727** | From 1726 source entries; one composite entry was split into two. |
@@ -55,11 +55,11 @@ as carried.
 
 | Classification | Requirements | Definition |
 | --- | --- | --- |
-| Covered | 1372 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
+| Covered | 1508 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
 | Partially Covered | 0 | The task does part of the requirement; the uncovered part is recorded against it. |
 | Not Covered | 0 | No task does what the requirement asks. |
 | Deferred | 2 | Postponed by a recorded decision, with the basis and the condition for reopening it. |
-| Unreviewed | 353 | Not yet read against its task. The audit is not finished while this is above zero. |
+| Unreviewed | 217 | Not yet read against its task. The audit is not finished while this is above zero. |
 | **Total** | **1727** | |
 
 ## The eleven figures
@@ -70,14 +70,14 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- | --- |
 | 1 | Source-plan entries | 1726 | Bullets in the source plan, in order. |
 | 2 | Atomic requirements | 1727 | Source entries after documented splits; one entry (1.2#5) splits into two. |
-| 3 | Preserved | 392 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
-| 4 | Merged | 1193 | Atomic requirements sharing a baseline task, or carried by several tasks. |
+| 3 | Preserved | 391 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
+| 4 | Merged | 1194 | Atomic requirements sharing a baseline task, or carried by several tasks. |
 | 5 | Missing, then added | 140 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
 | 6 | Deferred | 2 | Atomic requirements not carried, with a recorded reason. |
-| 7 | Distinct checklist tasks referenced | 931 | Tasks named by any row, counted once. |
-| 8 | Of those, in the baseline | 824 | Referenced tasks that already existed. |
+| 7 | Distinct checklist tasks referenced | 932 | Tasks named by any row, counted once. |
+| 8 | Of those, in the baseline | 825 | Referenced tasks that already existed. |
 | 9 | Of those, added by this branch | 107 | Referenced tasks this branch adds; equal to the number of added tasks. |
-| 10 | Expansion tasks | 676 | Numbered tasks in the checklist that no source requirement names. |
+| 10 | Expansion tasks | 675 | Numbered tasks in the checklist that no source requirement names. |
 | 11 | Tasks carrying more than one requirement | 413 | Tasks named by two or more atomic requirements. |
 
 ## How the figures reconcile
@@ -86,15 +86,15 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- |
 | preserved + merged + missing + deferred = atomic requirements | 1727 | 1727 |
 | source entries + atomic splits = atomic requirements | 1727 | 1727 |
-| baseline targets + added targets = distinct targets | 931 | 931 |
+| baseline targets + added targets = distinct targets | 932 | 932 |
 | distinct targets + expansion = numbered tasks in the checklist | 1607 | 1607 |
 | numbered tasks in the baseline + tasks added = numbered tasks now | 1607 | 1607 |
 | covered + partially covered + not covered + deferred + unreviewed = atomic requirements | 1727 | 1727 |
 | numbered + unnumbered = implementation tasks | 1805 | 1805 |
 
 Two further figures, both derived: 1500 numbered tasks in the baseline, of which
-676 are expansion tasks that no source requirement names, and the same
-676 tasks are unreferenced now, because this branch removed no task.
+675 are expansion tasks that no source requirement names, and the same
+675 tasks are unreferenced now, because this branch removed no task.
 
 ## Per workstream
 
@@ -118,7 +118,7 @@ Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 | 16 | Build Financial Planning and Analysis | 71 | 71 | 15 | 56 | 0 | 0 | 61 |
 | 17 | Build Specialized Financial Services | 63 | 63 | 23 | 38 | 2 | 0 | 58 |
 | 18 | Activate Risk, Quality and Compliance | 104 | 104 | 12 | 74 | 18 | 0 | 67 |
-| 19 | Build Audit and Monitoring System | 136 | 136 | 12 | 95 | 29 | 0 | 73 |
+| 19 | Build Audit and Monitoring System | 136 | 136 | 11 | 96 | 29 | 0 | 73 |
 | 20 | Separate Company Admin and Client Portal | 89 | 89 | 18 | 68 | 3 | 0 | 60 |
 | 21 | Production Readiness and Scaling | 140 | 140 | 21 | 108 | 11 | 0 | 86 |
 
@@ -586,7 +586,7 @@ each requirement survives.
 | 18.14.1 | 18.10#6, 18.11#7, 18.11#10 | Write a test that a producer cannot review its own work, for each review type. |
 | 19.1.1 | 19.1#1, 19.1#2, 19.1#3, 19.1#4, 19.1#5, 19.1#7, 19.1#8, 19.4#3, 19.5#2 | Record per run: instance, role, version, client, engagement, model, tokens, tool calls, outcome. |
 | 19.1.2 | 19.1#10, 19.1#11, 19.4#4, 19.7#3, 19.7#4, 19.7#5 | Record per tool call: name, category, approval reference, result. |
-| 19.2.1 | 19.1#6, 19.1#12, 19.2#2, 19.2#9 | Record every task and workflow transition with its actor and time. |
+| 19.2.1 | 19.1#6, 19.1#7, 19.1#12, 19.2#2, 19.2#9, 19.8#9 | Record every task and workflow transition with its actor and time. |
 | 19.2.3 | 19.1#9, 19.2#10 | Record the failure point of a failed run explicitly. |
 | 19.4.1 | 19.3#1, 19.3#2, 19.3#5, 19.3#6, 19.3#9, 19.5#3 | Define the metrics: runs, success rate, average duration, tool calls per run, review rejection rate. |
 | 19.4.4 | 19.3#3, 19.3#4 | Measure first-pass accuracy and rework rate per agent and per client, not only the success rate. |
@@ -604,11 +604,11 @@ each requirement survives.
 | 19.8.2 | 19.6#11, 19.10#3 | Alert on a degraded or unreachable Site. |
 | 19.8.5 | 1.10#7, 19.6#3, 19.6#4, 19.6#5, 19.6#6, 19.6#7, 19.6#8 | Aggregate each Site's component health: MariaDB, Redis, the background workers, the scheduler, disk space and  |
 | 19.9.1 | 1.10#7, 19.7#1, 21.12#2 | Monitor every external integration: model provider, storage, scanner, mail, ERPNext. |
-| 19.9.2 | 1.5#6, 19.7#2, 19.7#6, 19.7#7, 19.7#8, 19.7#9, 19.7#10 | Record failures, retries and their outcomes. |
+| 19.9.2 | 1.5#6, 19.7#2, 19.7#6, 19.7#7, 19.7#8, 19.7#9, 19.7#10, 19.7#11 | Record failures, retries and their outcomes. |
 | 19.11.1 | 19.8#1, 19.8#3, 19.8#9, 21.2#10 | Add a tenant-scoped, permission-gated audit read endpoint with pagination and filters (closes F-07). |
 | 19.11.5 | 19.8#2, 19.8#4, 19.8#5, 19.8#6, 19.8#7, 19.8#8 | Expose each audit event class for reading: user actions, agent actions, document changes, journal reviews, app |
-| 19.12.1 | 19.2#1, 19.2#3, 19.2#4, 19.2#5, 19.2#6, 19.9#1, 19.9#2, 19.9#3, 19.9#4, 19.9#5, 19.9#6, 19.9#7, 19.9#8, 19.9#9, 19.9#10, 19.9#12 | Build the founder dashboard: clients, Sites, workflows, exceptions, costs, SLA, incidents. |
-| 19.13.1 | 19.9#11, 19.10#1, 19.10#2, 19.10#7, 19.10#8, 19.10#9 | Define the alert catalogue with severity and owner. |
+| 19.12.1 | 19.2#1, 19.2#3, 19.2#4, 19.2#5, 19.2#6, 19.2#7, 19.9#1, 19.9#2, 19.9#3, 19.9#4, 19.9#5, 19.9#6, 19.9#7, 19.9#8, 19.9#9, 19.9#10, 19.9#12 | Build the founder dashboard: clients, Sites, workflows, exceptions, costs, SLA, incidents. |
+| 19.13.1 | 19.9#11, 19.10#1, 19.10#2, 19.10#6, 19.10#7, 19.10#8, 19.10#9 | Define the alert catalogue with severity and owner. |
 | 19.14.1 | 19.6#9, 19.11#1, 19.11#2 | Monitor platform and Site backups for success and age. |
 | 19.16.1 | 6.9#6, 19.12#1, 19.12#2, 19.12#3, 19.12#4, 19.12#5, 19.12#6, 19.12#7, 19.12#8, 19.12#9, 19.12#10 | Write a runbook per recurring operation: provisioning, upgrade, restore, incident, offboarding. |
 | 20.1.1 | 20.1#2, 20.2#1, 20.8#1 | Move or copy the founder application to its own build entry with its own output. |
