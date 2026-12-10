@@ -1,9 +1,10 @@
 """Workflow engine behaviour (TIS-001 Part 12).
 
-Four behaviours are proved here: a multi-step workflow runs end to end in
+Five behaviours are proved here: a multi-step workflow runs end to end in
 dependency order, a failed step is retried under the stated policy, an
-interrupted run resumes where it stopped, and a duplicate delivery does not
-execute a step twice.
+interrupted run resumes where it stopped, a duplicate delivery does not
+execute a step twice, and a task type with no registered executor fails closed
+rather than reporting a success it did not earn (finding F-08, remediation R1).
 """
 from __future__ import annotations
 
@@ -19,7 +20,14 @@ from app.modules.tasks.models import Task, TaskEvent, TaskStatus
 from app.modules.workflows.models import RunStatus, StepStatus, WorkflowDefinition, WorkflowVersion
 from app.workflow_engine import engine
 from app.workflow_engine.outbox import OutboxEvent
-from app.workflow_engine.retry import InvalidInput, TransientError
+from app.workflow_engine.retry import (
+    FailureCategory,
+    InvalidInput,
+    MissingExecutor,
+    StepError,
+    TransientError,
+    decide,
+)
 
 
 def _commit(db) -> None:
@@ -211,6 +219,105 @@ def test_duplicate_delivery_does_not_execute_twice(db):
     _commit(db)
     assert calls == ["A"]
     assert run.status is RunStatus.COMPLETED
+
+
+def test_executor_lookup_fails_closed_and_the_failure_is_non_retryable():
+    """The typed error names the task type, and the policy refuses to retry it."""
+    task_type = f"nobody{uuid.uuid4().hex[:8]}"
+
+    with pytest.raises(MissingExecutor) as raised:
+        engine.executor_for(task_type)
+
+    error = raised.value
+    assert isinstance(error, StepError), "advance() handles failures through StepError"
+    assert error.task_type == task_type
+    assert task_type in error.message
+    assert error.category is FailureCategory.UNREGISTERED_EXECUTOR
+    assert decide(error.category, 1).retry is False, "a missing executor must never be retried"
+    assert decide(error.category, 1).delay_seconds == 0
+
+
+def test_a_task_type_with_no_executor_fails_the_step_and_the_run(db):
+    """R1: the guard leaves the step failed and the run failed, with no retry.
+
+    The step used to resolve to a placeholder answering ``{"status": "ok"}``, so
+    ``advance()`` completed the step and then the run for a workflow that did no
+    work. What has to be true now: the failure is on the step, on the task and on
+    the run, it names the task type, it reaches the event history and the outbox,
+    and nothing schedules another attempt.
+    """
+    task_type = f"unregistered{uuid.uuid4().hex[:8]}"
+    assert task_type not in engine.EXECUTORS
+
+    version = _version(db, _chain(task_type))
+    run = engine.start_run(db, version=version, client_id=None)
+    run = engine.advance(db, run.id)
+    _commit(db)
+
+    steps = list(
+        db.execute(
+            select(engine.WorkflowStep)
+            .where(engine.WorkflowStep.workflow_run_id == run.id)
+            .order_by(engine.WorkflowStep.sequence_number)
+        ).scalars()
+    )
+    first = steps[0]
+    assert first.status is StepStatus.FAILED
+    assert first.attempt_count == 1, "a missing executor must not be attempted again"
+    assert first.failure_category == FailureCategory.UNREGISTERED_EXECUTOR.value
+    assert task_type in (first.failure_reason or "")
+
+    assert run.status is RunStatus.FAILED, "an unregistered step must not leave the run running"
+    assert task_type in (run.failure_reason or "")
+    assert {step.status for step in steps} == {StepStatus.FAILED, StepStatus.PENDING}
+    assert run.id not in engine.due_retries(db), "the failure must not be requeued"
+
+    task = db.get(Task, first.task_id)
+    assert task.status is TaskStatus.FAILED
+    assert task_type in (task.failure_reason or "")
+
+    events = list(
+        db.execute(select(TaskEvent).where(TaskEvent.task_id == task.id)).scalars()
+    )
+    failed = [event for event in events if event.event_type == "failed"]
+    assert len(failed) == 1, "the failure must appear once in the task's history"
+    assert failed[0].event_data["task_type"] == task_type
+    assert failed[0].event_data["category"] == FailureCategory.UNREGISTERED_EXECUTOR.value
+    assert failed[0].new_status == TaskStatus.FAILED.value
+
+    emitted = [
+        row.event_type
+        for row in db.execute(
+            select(OutboxEvent).where(OutboxEvent.aggregate_id == run.id)
+        ).scalars()
+    ]
+    assert "workflow.run.failed" in emitted
+    assert "workflow.run.completed" not in emitted
+
+
+def test_the_same_workflow_completes_once_an_executor_is_registered(db):
+    """The guard keys on registration, not on the workflow definition."""
+    task_type = f"late{uuid.uuid4().hex[:8]}"
+    calls: list[str] = []
+
+    def executor(context):
+        calls.append(context.step.step_code)
+        return {"step": context.step.step_code}
+
+    version = _version(db, [{"code": "A", "title": "Post journal", "task_type": task_type}])
+    failed = engine.start_run(db, version=version, client_id=None)
+    failed = engine.advance(db, failed.id)
+    _commit(db)
+    assert failed.status is RunStatus.FAILED
+    assert calls == []
+
+    engine.register_executor(task_type, executor)
+    completed = engine.start_run(db, version=version, client_id=None)
+    completed = engine.advance(db, completed.id)
+    _commit(db)
+
+    assert calls == ["A"]
+    assert completed.status is RunStatus.COMPLETED
 
 
 def test_workflow_runs_can_be_listed_for_the_monitor(

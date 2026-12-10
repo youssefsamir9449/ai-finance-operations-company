@@ -37,7 +37,14 @@ from app.modules.workflows.models import (
     WorkflowVersion,
 )
 from app.workflow_engine import outbox
-from app.workflow_engine.retry import FailureCategory, RateLimited, StepError, TransientError, decide
+from app.workflow_engine.retry import (
+    FailureCategory,
+    MissingExecutor,
+    RateLimited,
+    StepError,
+    TransientError,
+    decide,
+)
 from app.security_engine import kill_switch
 
 DEFAULT_LEASE_SECONDS = 120
@@ -61,12 +68,18 @@ def register_executor(task_type: str, executor: Executor) -> None:
     EXECUTORS[task_type] = executor
 
 
-def _default_executor(context: StepContext) -> dict:
-    return {"status": "ok", "task_code": context.task.task_code}
-
-
 def executor_for(task_type: str) -> Executor:
-    return EXECUTORS.get(task_type, _default_executor)
+    """The executor registered for ``task_type``. There is no default (R1).
+
+    This used to fall back to a placeholder that answered ``{"status": "ok"}``,
+    so a run with no business logic behind it completed its steps and reported
+    success. An unregistered task type now raises a typed, non-retryable failure
+    that ``advance()`` records on the step, the task and the run.
+    """
+    try:
+        return EXECUTORS[task_type]
+    except KeyError:
+        raise MissingExecutor(task_type) from None
 
 
 def _task_event(
@@ -301,7 +314,11 @@ def _fail_step(
         task,
         TaskStatus.FAILED,
         "failed",
-        data={"category": error.category.value, "reason": decision.reason},
+        data={
+            "category": error.category.value,
+            "reason": decision.reason,
+            "task_type": task.task_type,
+        },
     )
     run.status = RunStatus.FAILED
     run.failure_reason = f"{step.step_code}: {error.message}"
