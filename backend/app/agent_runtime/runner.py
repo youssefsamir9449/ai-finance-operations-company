@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.agent_runtime import budget, gateway
@@ -55,23 +56,54 @@ class RunResult:
     tool_results: list[dict] = field(default_factory=list)
 
 
-def _instance_for(db: Session, configuration: AgentConfiguration) -> uuid.UUID:
-    """The running agent for this role, created on first use."""
-    instance = db.execute(
-        select(AgentInstance)
-        .where(AgentInstance.agent_role_id == configuration.role.id)
-        .order_by(AgentInstance.created_at.desc())
-    ).scalars().first()
-    if instance is not None:
-        return instance.id
-    instance = AgentInstance(
-        agent_role_id=configuration.role.id,
-        instance_name=f"{configuration.role.agent_code} runtime",
-        status=AgentStatus.ACTIVE,
+def _runtime_instance_name(configuration: AgentConfiguration, client_id: uuid.UUID | None) -> str:
+    """The runtime instance's name carries its tenant, so two tenants cannot share a row."""
+    return f"{configuration.role.agent_code} runtime ({client_id or 'corporate'})"
+
+
+def _instance_for(
+    db: Session, configuration: AgentConfiguration, client_id: uuid.UUID | None
+) -> uuid.UUID:
+    """The running agent for this role in this client's tenant, created on first use.
+
+    TIS-001 Part 4.3 B: a client's runs are hosted by an instance bound to that
+    client, so the instance is selected inside the tenant the task belongs to.
+    Selection used to ignore ``client_id`` and take the newest instance of the
+    role, so the first client to run a role owned the single instance every
+    later client's runs, cost records and traces were attributed to.
+
+    Two runs can start at the same instant. The unique index on
+    ``(agent_role_id, client_id, instance_name)`` decides which insert wins, and
+    the loser adopts the row the winner committed instead of creating a second.
+    """
+    role_id = configuration.role.id
+    name = _runtime_instance_name(configuration, client_id)
+    in_tenant = (
+        AgentInstance.agent_role_id == role_id,
+        AgentInstance.client_id == client_id,
+        AgentInstance.instance_name == name,
     )
-    db.add(instance)
-    db.flush()
-    return instance.id
+    existing = db.execute(select(AgentInstance.id).where(*in_tenant).limit(1)).scalar_one_or_none()
+    if existing is not None:
+        return existing
+    created = db.execute(
+        pg_insert(AgentInstance)
+        .values(
+            agent_role_id=role_id,
+            client_id=client_id,
+            instance_name=name,
+            status=AgentStatus.ACTIVE,
+        )
+        .on_conflict_do_nothing(index_elements=["agent_role_id", "client_id", "instance_name"])
+        .returning(AgentInstance.id)
+    ).scalar_one_or_none()
+    if created is not None:
+        return created
+    # A concurrent run created it first and has committed; that row is the instance.
+    adopted = db.execute(select(AgentInstance.id).where(*in_tenant).limit(1)).scalar_one_or_none()
+    if adopted is None:
+        raise DomainError("the agent instance for this client could not be resolved")
+    return adopted
 
 
 UNTRUSTED_CONTENT_RULE = (
@@ -131,7 +163,7 @@ def run_task(
     model_client = client or client_from_environment(configuration.model_name)
 
     run = AgentRun(
-        agent_instance_id=_instance_for(db, configuration),
+        agent_instance_id=_instance_for(db, configuration, task.client_id),
         agent_version_id=configuration.version.id,
         agent_role_id=configuration.role.id,
         task_id=task_id,

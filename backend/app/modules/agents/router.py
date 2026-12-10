@@ -10,10 +10,11 @@ import uuid
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.deps import ensure_tenant_access, get_principal, require
-from app.core.exceptions import Conflict, NotFound, RuleViolation
+from app.core.exceptions import Conflict, NotFound, RuleViolation, ValidationFailure
 from app.modules.identity.provider import Principal
 from app.core.database import get_db
 from app.modules.agents.models import (
@@ -448,7 +449,20 @@ def create_agent_instance(
         instance_name=payload.name,
     )
     db.add(instance)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        # One instance per role, tenant and name (DBI-001 16.4). A second one is
+        # the same instance asked for twice, not a new one.
+        db.rollback()
+        raise ValidationFailure(
+            "this agent already has an instance with that name in this tenant",
+            details={
+                "agent_role_id": str(role.id),
+                "tenant_id": str(payload.tenant_id),
+                "name": payload.name,
+            },
+        ) from None
     audit.record(
         db,
         event_type="agent_instance.created",

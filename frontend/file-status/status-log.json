@@ -21,6 +21,13 @@
       "fixed_by": "0037",
       "date": "2026-12-09",
       "short": "تغطية RLS"
+    },
+    {
+      "id": "DEF-04",
+      "ar": "الـrunner كان بيختار أحدث Agent Instance بالـagent_role_id بس وبيتجاهل client_id، فكل عميل جديد بيتسجّل على instance عميل تاني",
+      "fixed_by": "0038",
+      "date": "2026-12-10",
+      "short": "عزل الـinstance"
     }
   ],
   "blockers": [

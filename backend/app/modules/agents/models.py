@@ -5,7 +5,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -138,7 +138,20 @@ class AgentInstance(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """
 
     __tablename__ = "agent_instances"
-    __table_args__ = {"schema": "core"}
+    __table_args__ = (
+        # DBI-001 16.4: one name per role and tenant, so an instance cannot be
+        # duplicated. NULLS NOT DISTINCT covers the corporate instance (no
+        # client) under the same rule.
+        Index(
+            "uq_agent_instance_name",
+            "agent_role_id",
+            "client_id",
+            "instance_name",
+            unique=True,
+            postgresql_nulls_not_distinct=True,
+        ),
+        {"schema": "core"},
+    )
 
     agent_role_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("core.agent_roles.id", ondelete="CASCADE"), nullable=False, index=True
