@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-10T18:59:46+02:00",
-  "source_commit": "b8fa7efbd7199dd0cd05ea310971bd39b43eea68",
-  "inputs_hash": "sha256:88aa114b53053080a27b13a61dd3379c8635eac3a24803f39270991e01677a06",
+  "generated_at": "2026-12-10T19:33:19+02:00",
+  "source_commit": "e510899245edcb006f0d358cd76487b83f5a1693",
+  "inputs_hash": "sha256:9c5a9ac80e71567d85a0eed8409aef447b2a7d2ead20e6a6f3a9785c0b92c465",
   "suite": {
-    "passed": 547,
+    "passed": 564,
     "skipped": 1,
     "failed": 0,
-    "total": 548
+    "total": 565
   },
   "migrations": {
     "head": "0038_agent_instance_tenant",
@@ -16,8 +16,8 @@
     {
       "id": "suite",
       "ar": "حزمة الاختبارات",
-      "value": "547 / 1",
-      "sub": "547 عدّت، 1 متخطّي، 0 فشل"
+      "value": "564 / 1",
+      "sub": "564 عدّت، 1 متخطّي، 0 فشل"
     },
     {
       "id": "migrations",
