@@ -25,7 +25,7 @@
     "1.1.1",
     "1.1.3",
     "1.1.2",
-    "1.1.7",
+    "1.1.7, 1.1.9",
     "1.1.5",
     "1.1.8"
    ],
@@ -59,7 +59,7 @@
     "1.4.7",
     "1.4.7",
     "1.4.7",
-    "1.9.2"
+    "1.9.7"
    ],
    "reasons": {
     "5": "Agent runtime responsibility is nowhere stated as a responsibility; the engines appear only in 1.1.5 (as-is record) and 1.4.3 (import direction). Re-added as 1.4.7.",
@@ -75,7 +75,7 @@
     "1.8.2",
     "1.7.3",
     "1.6.4",
-    "6.16.2"
+    "6.16.2, 6.17.1"
    ],
    "reasons": {}
   },
@@ -83,10 +83,10 @@
    "targets": [
     "1.9.1",
     "1.9.1",
-    "1.10.1",
+    "1.10.1, 1.10.2",
     "1.10.2",
-    "1.9.4",
-    "1.8.4",
+    "1.9.4, 9.16.4",
+    "1.8.4, 19.9.2",
     "1.4.6"
    ],
    "reasons": {}
@@ -96,7 +96,7 @@
     "1.11.1",
     "1.11.1",
     "1.11.1",
-    "1.11.3",
+    "1.11.3, 2.7.3",
     [
      "1.11.1",
      "1.11.6"
@@ -112,12 +112,12 @@
   },
   "1.7": {
    "targets": [
-    "1.12.1",
-    "1.12.1",
+    "1.12.8",
+    "1.12.8",
     "1.12.4",
     "1.12.2",
     "1.12.3",
-    "1.15.1",
+    "1.15.1, 3.10.5",
     "1.12.1"
    ],
    "reasons": {}
@@ -128,7 +128,7 @@
     "1.13.1",
     "1.13.1",
     "1.13.2",
-    "1.12.6",
+    "1.12.9",
     "1.13.7",
     "D"
    ],
@@ -155,11 +155,11 @@
     "1.15.1",
     "1.15.3",
     "1.15.4",
-    "4.1.1",
-    "1.15.2",
-    "1.16.1",
-    "1.8.7",
-    "1.16.4"
+    "4.1.1, 4.2.1, 4.6.1",
+    "1.15.2, 4.4.4, 21.3.2",
+    "1.16.1, 1.16.3",
+    "1.8.7, 19.8.5, 19.9.1",
+    "1.16.2, 1.16.4, 1.16.5"
    ],
    "reasons": {}
   },
@@ -174,13 +174,13 @@
      "1.17.4",
      "1.17.5"
     ],
-    "1.18.1"
+    "1.18.6"
    ],
    "reasons": {}
   },
   "1.12": {
    "targets": [
-    "1.2.6",
+    "1.2.10",
     "1.18.1",
     "1.11.1",
     "1.6.6",
@@ -2865,6 +2865,364 @@
     "21.20.2"
    ],
    "reasons": {}
+  }
+ },
+ "coverage": {
+  "1.1#1": {
+   "c": "Covered",
+   "why": "1.1.1 records the main HEAD and the last merged commit, the same object the requirement names."
+  },
+  "1.1#2": {
+   "c": "Covered",
+   "why": "1.1.1 records the open pull requests and unmerged work as well as the HEAD."
+  },
+  "1.1#3": {
+   "c": "Covered",
+   "why": "1.1.3 inventories every frontend surface and its backend dependency in one table."
+  },
+  "1.1#4": {
+   "c": "Covered",
+   "why": "1.1.2 re-runs the capability inventory of backend modules, engines, routers, permissions and tools."
+  },
+  "1.1#5": {
+   "c": "Covered",
+   "why": "1.1.7 inventories the tables and schemas; 1.1.9 records the relations between them, which the requirement asks for."
+  },
+  "1.1#6": {
+   "c": "Covered",
+   "why": "1.1.5 records the agent runtime, workflow engine, approval engine and tool gateway as they behave."
+  },
+  "1.1#7": {
+   "c": "Covered",
+   "why": "1.1.8 inventories every integration and which parts are actually implemented."
+  },
+  "1.2#1": {
+   "c": "Covered",
+   "why": "1.2.1 maps every requirement in the master blueprint to a workstream, which is what reviewing it means here."
+  },
+  "1.2#2": {
+   "c": "Covered",
+   "why": "1.2.3 reconciles the seeded roles against the workforce specification field by field."
+  },
+  "1.2#3": {
+   "c": "Covered",
+   "why": "1.2.2 maps every workflow in the service delivery blueprint to the workstream that builds it."
+  },
+  "1.2#4": {
+   "c": "Covered",
+   "why": "1.2.8 reviews the MVP blueprint and records the commercial assumptions the architecture depends on."
+  },
+  "1.2#5TIS-001": {
+   "c": "Covered",
+   "why": "1.2.9 reviews the TIS-001 coverage document and records the unimplemented items, added for this component."
+  },
+  "1.2#5DBI-001": {
+   "c": "Covered",
+   "why": "1.2.4 reconciles DBI-001 against the models and records every divergence."
+  },
+  "1.2#6": {
+   "c": "Covered",
+   "why": "1.2.6 records the founder decisions taken since the gap analysis and marks the gap-analysis decisions they close."
+  },
+  "1.2#7": {
+   "c": "Covered",
+   "why": "1.2.5 confirms ADR-001 as the approved boundary decision."
+  },
+  "1.2#8": {
+   "c": "Covered",
+   "why": "1.1.4 audits every document that describes the tree and lists each statement that is no longer true."
+  },
+  "1.3#1": {
+   "c": "Covered",
+   "why": "1.3.1 defines the Company Admin application's responsibilities and its users."
+  },
+  "1.3#2": {
+   "c": "Covered",
+   "why": "1.3.2 defines the Client Portal's responsibilities and the data it may read."
+  },
+  "1.3#3": {
+   "c": "Covered",
+   "why": "1.3.3 defines the status board's role and confirms it holds no client data."
+  },
+  "1.3#4": {
+   "c": "Covered",
+   "why": "1.3.4 defines the API's position serving both applications."
+  },
+  "1.3#5": {
+   "c": "Covered",
+   "why": "1.4.7 defines the agent runtime's responsibility and its separation from callers."
+  },
+  "1.3#6": {
+   "c": "Covered",
+   "why": "1.4.7 defines the workflow engine's responsibility in the same statement."
+  },
+  "1.3#7": {
+   "c": "Covered",
+   "why": "1.4.7 defines the approval engine's responsibility in the same statement."
+  },
+  "1.3#8": {
+   "c": "Covered",
+   "why": "1.4.7 defines the integration layer's responsibility in the same statement."
+  },
+  "1.3#9": {
+   "c": "Covered",
+   "why": "1.9.7 records what ERPNext is responsible for per client and what the platform is, added for this requirement."
+  },
+  "1.4#1": {
+   "c": "Covered",
+   "why": "1.7.1 draws the entity model of clients, client entities, engagements, users and memberships."
+  },
+  "1.4#2": {
+   "c": "Covered",
+   "why": "1.7.2 defines the client to Site and client to legal entity cardinality."
+  },
+  "1.4#3": {
+   "c": "Covered",
+   "why": "1.8.2 defines the mapping from a legal entity to an ERPNext company inside the client's Site."
+  },
+  "1.4#4": {
+   "c": "Covered",
+   "why": "1.7.3 defines the engagement as the unit binding client, package, entities and workflows."
+  },
+  "1.4#5": {
+   "c": "Covered",
+   "why": "1.6.4 records how a role becomes instances and what is per-instance."
+  },
+  "1.4#6": {
+   "c": "Covered",
+   "why": "6.16.2 defines suspension and 6.17.1 defines offboarding at contract end."
+  },
+  "1.5#1": {
+   "c": "Covered",
+   "why": "1.9.1's ownership table names the platform as system of record for operational data."
+  },
+  "1.5#2": {
+   "c": "Covered",
+   "why": "1.9.1's ownership table names ERPNext as system of record for ledgers and transactions."
+  },
+  "1.5#3": {
+   "c": "Covered",
+   "why": "1.10.1 defines the storage abstraction for originals and 1.10.2 the version in the evidence model."
+  },
+  "1.5#4": {
+   "c": "Covered",
+   "why": "1.10.2's evidence model names extraction, validation and classification as stored objects."
+  },
+  "1.5#5": {
+   "c": "Covered",
+   "why": "1.9.4 records that approval decisions are platform-owned and 9.16.4 records the decision itself."
+  },
+  "1.5#6": {
+   "c": "Covered",
+   "why": "1.8.4 defines the reference kept for each external object and 19.9.2 records integration failures and retries."
+  },
+  "1.5#7": {
+   "c": "Covered",
+   "why": "1.4.6 states the rule that no second ledger or posting engine is created in the backend."
+  },
+  "1.6#1": {
+   "c": "Covered",
+   "why": "1.11.1 draws the flow from upload to posted journal, naming every store."
+  },
+  "1.6#2": {
+   "c": "Covered",
+   "why": "1.11.1 covers the path from upload into document processing."
+  },
+  "1.6#3": {
+   "c": "Covered",
+   "why": "1.11.1 covers the transition from extraction to the accounting step."
+  },
+  "1.6#4": {
+   "c": "Covered",
+   "why": "1.11.3 draws the agent run flow and 2.7.3 records the handoff contract between stages."
+  },
+  "1.6#5": {
+   "c": "Covered",
+   "why": "1.11.1 draws the platform to ERPNext path and 1.11.6 confirms no flow writes outside the adapter."
+  },
+  "1.6#6": {
+   "c": "Covered",
+   "why": "1.11.2 draws the approval flow from request to decision with the payload hash binding."
+  },
+  "1.6#7": {
+   "c": "Covered",
+   "why": "1.11.1 and 1.11.6 cover the posting path and the confirmation from ERPNext."
+  },
+  "1.6#8": {
+   "c": "Covered",
+   "why": "1.11.4 draws the report flow from trial balance retrieval to client delivery."
+  },
+  "1.7#1": {
+   "c": "Covered",
+   "why": "1.12.8 records which environment each agent scope runs in, added for this requirement."
+  },
+  "1.7#2": {
+   "c": "Covered",
+   "why": "1.12.8 records the environment for Client Finance Agents as well."
+  },
+  "1.7#3": {
+   "c": "Covered",
+   "why": "1.12.4 defines the database topology and the rule that no query crosses the platform and Site databases."
+  },
+  "1.7#4": {
+   "c": "Covered",
+   "why": "1.12.2 defines the ERPNext environment topology and its separation from the platform network."
+  },
+  "1.7#5": {
+   "c": "Covered",
+   "why": "1.12.3 defines how the platform reaches a Site and the rule for each tier."
+  },
+  "1.7#6": {
+   "c": "Covered",
+   "why": "1.15.1 defines the trust boundaries and 3.10.5 puts the isolation tests in the suite Gate A reads."
+  },
+  "1.7#7": {
+   "c": "Covered",
+   "why": "1.12.1 defines the environments and the separation of their data."
+  },
+  "1.8#1": {
+   "c": "Covered",
+   "why": "1.13.1 compares Bench on a dedicated host against the alternatives on isolation, cost and effort."
+  },
+  "1.8#2": {
+   "c": "Covered",
+   "why": "1.13.1 compares containerised ERPNext per customer in the same evaluation."
+  },
+  "1.8#3": {
+   "c": "Covered",
+   "why": "1.13.1 evaluates the shared Bench with separate Sites as one of the options compared."
+  },
+  "1.8#4": {
+   "c": "Covered",
+   "why": "1.13.2 recommends a default and an escalation path for customers that need more isolation."
+  },
+  "1.8#5": {
+   "c": "Covered",
+   "why": "1.12.9 records the CPU, RAM and storage a Site needs at each capacity threshold, added for this requirement."
+  },
+  "1.8#6": {
+   "c": "Covered",
+   "why": "1.13.7 records how MariaDB, Redis, the workers and the scheduler are operated per Site."
+  },
+  "1.8#7": {
+   "c": "Deferred",
+   "why": "Deferred by decision: self-hosting by the customer is not a requirement for the first customers and would change the isolation model; FAD-01 keeps one Site per client on the platform's infrastructure. Reopen if a customer requires hosting in its own environment."
+  },
+  "1.9#1": {
+   "c": "Covered",
+   "why": "1.14.1 records the chosen ERPNext major version with the upstream source and date."
+  },
+  "1.9#2": {
+   "c": "Covered",
+   "why": "1.14.1 records the Frappe Framework version that goes with it."
+  },
+  "1.9#3": {
+   "c": "Covered",
+   "why": "1.14.3 records compatibility with the platform's Python and PostgreSQL versions."
+  },
+  "1.9#4": {
+   "c": "Covered",
+   "why": "1.14.7 records which additional Frappe apps are installed, why and how they are pinned."
+  },
+  "1.9#5": {
+   "c": "Covered",
+   "why": "1.14.6 records the version the integration suite runs against and that a bump is a tested change."
+  },
+  "1.9#6": {
+   "c": "Covered",
+   "why": "1.13.3 records the upgrade policy, the pinning per Site and how rollback is proven."
+  },
+  "1.10#1": {
+   "c": "Covered",
+   "why": "1.15.1 defines the trust boundaries of the platform's network surfaces."
+  },
+  "1.10#2": {
+   "c": "Covered",
+   "why": "1.15.3 defines encryption in transit and at rest."
+  },
+  "1.10#3": {
+   "c": "Covered",
+   "why": "1.15.4 defines network egress so a Site is reachable only from the adapter's runtime."
+  },
+  "1.10#4": {
+   "c": "Covered",
+   "why": "4.1.1 defines the secret interface, 4.2.1 the development provider and 4.6.1 who may administer a secret."
+  },
+  "1.10#5": {
+   "c": "Covered",
+   "why": "1.15.2 defines authentication per boundary, 4.4.4 the least-privilege API role and 21.3.2 privileged accounts."
+  },
+  "1.10#6": {
+   "c": "Covered",
+   "why": "1.16.1 defines the backup unit per system and 1.16.3 where backups live and who reads them."
+  },
+  "1.10#7": {
+   "c": "Covered",
+   "why": "1.8.7 defines the health record per Site, 19.8.5 the component health and 19.9.1 external integration monitoring."
+  },
+  "1.10#8": {
+   "c": "Covered",
+   "why": "1.16.2 defines the recovery objectives, 1.16.4 the restore drill and 1.16.5 the single-customer and platform-wide cases."
+  },
+  "1.11#1": {
+   "c": "Covered",
+   "why": "1.17.2 records ADR-002 for the hosting and isolation model."
+  },
+  "1.11#2": {
+   "c": "Covered",
+   "why": "1.17.3 records an ADR for the agent scope model and instance binding."
+  },
+  "1.11#3": {
+   "c": "Covered",
+   "why": "1.17.1 requires one ADR per decision taken in workstream 1, which includes the isolation model."
+  },
+  "1.11#4": {
+   "c": "Covered",
+   "why": "1.7.2 defines the legal entity linkage and its cardinality."
+  },
+  "1.11#5": {
+   "c": "Covered",
+   "why": "1.9.1 writes the ownership table for every object."
+  },
+  "1.11#6": {
+   "c": "Covered",
+   "why": "1.17.4 records the secret store ADR and 1.17.5 the storage and retention ADR."
+  },
+  "1.11#7": {
+   "c": "Covered",
+   "why": "1.18.6 records the architecture's acceptance criteria, added for this requirement."
+  },
+  "1.12#1": {
+   "c": "Covered",
+   "why": "1.2.10 updates the gap analysis so each gap names the workstream that closes it, added for this requirement."
+  },
+  "1.12#2": {
+   "c": "Covered",
+   "why": "1.18.1 assembles the target architecture document with one diagram per layer."
+  },
+  "1.12#3": {
+   "c": "Covered",
+   "why": "1.11.1 draws the data flow for a document end to end."
+  },
+  "1.12#4": {
+   "c": "Covered",
+   "why": "1.6.6 publishes the scope model as a role to scope to instance table."
+  },
+  "1.12#5": {
+   "c": "Covered",
+   "why": "1.18.1 assembles the integration architecture as part of the target document."
+  },
+  "1.12#6": {
+   "c": "Covered",
+   "why": "1.18.1 assembles the infrastructure layer of the target document."
+  },
+  "1.12#7": {
+   "c": "Deferred",
+   "why": "Deferred by decision: the checklist carries no roadmap summary; sequencing lives in the dependency map in 6.1 to 6.3 and the phase structure. Reopen if a customer or investor requires a dated roadmap."
+  },
+  "1.12#8": {
+   "c": "Covered",
+   "why": "1.2.7 lists every place where the documents contradict the founder decisions and which workstream corrects it."
   }
  }
 }

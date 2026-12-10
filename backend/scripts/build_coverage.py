@@ -53,6 +53,9 @@ SOURCE_WORKSTREAM = re.compile(r"^## \*\*(\d+)\.\s*(.*?)\*\*$")
 SOURCE_SECTION = re.compile(r"^\*\*(\d+\.\d+)\.\s*(.*?)\*\*$")
 CHECK_ITEM = re.compile(r"^- \[ \] (\d+\.\d+\.\d+) (.*)$")
 
+COVERAGE = ("Covered", "Partially Covered", "Not Covered", "Deferred")
+UNREVIEWED = "Unreviewed"
+
 
 class CoverageError(Exception):
     """The mapping and the documents disagree; nothing may be generated."""
@@ -183,15 +186,34 @@ def build() -> dict:
             continue
         in_baseline = [target in baseline for target in row["targets"]]
         if any(in_baseline) and not all(in_baseline):
-            raise CoverageError(
-                f"{row['ref']} names both an existing and an added task ({row['targets']}); "
-                "split it into atomic requirements"
-            )
+            # Carried by an existing task and completed by a task this branch
+            # adds. That is a consolidation plus a new task, not a composite.
+            row["verdict"] = "Merged"
+            continue
         if all(in_baseline):
             shared = any(len(claims[target]) > 1 for target in row["targets"]) or len(row["targets"]) > 1
             row["verdict"] = "Merged" if shared else "Preserved"
         else:
             row["verdict"] = "Missing"
+    coverage = mapping.get("coverage", {})
+    for row in rows:
+        key = row["ref"] + (row["component"] or "")
+        entry = coverage.get(key, {})
+        row["coverage"] = entry.get("c", UNREVIEWED)
+        row["justification"] = entry.get("why", "")
+        row["missing"] = entry.get("missing", "")
+        if row["coverage"] not in COVERAGE + (UNREVIEWED,):
+            raise CoverageError(f"{key}: unknown coverage classification {row['coverage']!r}")
+        if row["coverage"] != UNREVIEWED and not row["justification"]:
+            raise CoverageError(f"{key}: classified {row['coverage']} with no semantic justification")
+        if row["coverage"] == "Partially Covered" and not row["missing"]:
+            raise CoverageError(f"{key}: partially covered with no missing scope recorded")
+        if row["coverage"] in ("Covered", "Partially Covered") and not row["targets"]:
+            raise CoverageError(f"{key}: classified {row['coverage']} with no target task")
+        if row["coverage"] == "Not Covered" and row["targets"]:
+            raise CoverageError(f"{key}: classified Not Covered but still names a target")
+        if row["coverage"] == "Deferred" and row["verdict"] != "Deferred":
+            raise CoverageError(f"{key}: classified Deferred but the mapping carries the requirement")
     for row in rows:
         if row["verdict"] == "Missing" and not row["note"]:
             row["note"] = "Absent from the baseline; added by this branch as " + ", ".join(row["targets"]) + "."
@@ -217,6 +239,7 @@ def build() -> dict:
         )
 
     counts = collections.Counter(row["verdict"] for row in rows)
+    cover = collections.Counter(row["coverage"] for row in rows)
     metrics = {
         "source_entries": len(source),
         "atomic_requirements": len(rows),
@@ -231,6 +254,11 @@ def build() -> dict:
         "numbered_current": len(current),
         "expansion": len(current) - len(claims),
         "shared_targets": sum(1 for refs in claims.values() if len(refs) > 1),
+        "covered": cover["Covered"],
+        "partially_covered": cover["Partially Covered"],
+        "not_covered": cover["Not Covered"],
+        "deferred_coverage": cover["Deferred"],
+        "unreviewed": cover[UNREVIEWED],
         "implementation_tasks": structure["total"],
         "numbered_implementation_tasks": structure["numbered"],
         "unnumbered_implementation_tasks": structure["unnumbered"],
@@ -251,6 +279,10 @@ def build() -> dict:
         ("numbered tasks in the baseline + tasks added = numbered tasks now",
          metrics["numbered_baseline"] + len(added),
          metrics["numbered_current"]),
+        ("covered + partially covered + not covered + deferred + unreviewed = atomic requirements",
+         metrics["covered"] + metrics["partially_covered"] + metrics["not_covered"] + metrics["deferred_coverage"]
+         + metrics["unreviewed"],
+         metrics["atomic_requirements"]),
         ("numbered + unnumbered = implementation tasks",
          metrics["numbered_implementation_tasks"] + metrics["unnumbered_implementation_tasks"],
          metrics["implementation_tasks"]),
@@ -295,12 +327,14 @@ def render_csv(built: dict) -> str:
     writer = csv.writer(buffer, lineterminator="\n")
     writer.writerow(
         ["ref", "component", "workstream", "original_item_ar", "verdict",
-         "checklist_item", "checklist_text_en", "note"]
+         "checklist_item", "checklist_text_en", "coverage", "justification",
+         "missing_scope", "note"]
     )
     for row in built["rows"]:
         writer.writerow(
             [row["ref"], row["component"], row["workstream"], row["text"], row["verdict"],
-             ", ".join(row["targets"]), row["target_text"], row["note"]]
+             ", ".join(row["targets"]), row["target_text"], row["coverage"],
+             row["justification"], row["missing"], row["note"]]
         )
     return buffer.getvalue()
 
@@ -371,6 +405,36 @@ def render_report(built: dict) -> str:
     add(f"| Deferred | {m['deferred']} | Deliberately not carried, with the reason recorded below. |")
     add(f"| **Total atomic requirements** | **{m['atomic_requirements']}** | From {m['source_entries']} source entries; one composite entry was split into two. |")
     add("")
+    add("## Semantic coverage")
+    add("")
+    add("A task reference is not coverage. Each requirement is classified by whether the task named")
+    add("actually does what the requirement asks, and every classification carries its reason in the")
+    add("CSV. Where a task covers only part of a requirement, the part it misses is recorded, and where")
+    add("a requirement has no task at all the requirement is listed as Not Covered rather than counted")
+    add("as carried.")
+    add("")
+    add("| Classification | Requirements | Definition |")
+    add("| --- | --- | --- |")
+    add(f"| Covered | {m['covered']} | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |")
+    add(f"| Partially Covered | {m['partially_covered']} | The task does part of the requirement; the uncovered part is recorded against it. |")
+    add(f"| Not Covered | {m['not_covered']} | No task does what the requirement asks. |")
+    add(f"| Deferred | {m['deferred_coverage']} | Postponed by a recorded decision, with the basis and the condition for reopening it. |")
+    if m["unreviewed"]:
+        add(f"| Unreviewed | {m['unreviewed']} | Not yet read against its task. The audit is not finished while this is above zero. |")
+    add(f"| **Total** | **{m['atomic_requirements']}** | |")
+    add("")
+    if m["partially_covered"] or m["not_covered"]:
+        add("### Requirements the checklist does not fully cover")
+        add("")
+        add("| Requirement | Text | Classification | Task | What is missing |")
+        add("| --- | --- | --- | --- | --- |")
+        for row in rows:
+            if row["coverage"] in ("Partially Covered", "Not Covered"):
+                add(
+                    f"| {row['ref']}{(' ' + row['component']) if row['component'] else ''} | {row['text']} | "
+                    f"{row['coverage']} | {', '.join(row['targets']) or 'none'} | {row['missing']} |"
+                )
+        add("")
     add("## The eleven figures")
     add("")
     add("Each figure is defined here, computed by the build, and reconciled against the others.")

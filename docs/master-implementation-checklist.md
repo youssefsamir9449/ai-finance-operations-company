@@ -338,6 +338,7 @@ Produce one approved target architecture that the rest of the programme builds a
 - [ ] 1.1.6 Record the tenant model as it is (one database, `clients.id` as tenant, forced RLS) and state plainly that it is not yet the per-customer Site model.
 - [ ] 1.1.7 Record the 67 mapped tables and 11 schemas, and mark which tables are reserved with no owning code (`knowledge.knowledge_versions` is the known case).
 - [ ] 1.1.8 Inventory every existing integration and record which parts of it are actually implemented, not only the accounting adapter.
+- [ ] 1.1.9 Record the relations between the 67 tables, including the foreign keys and the joins that carry client identity, in one table a reader can follow from client to document.
 
 #### 1.2 Review of source blueprints and architectural decisions
 
@@ -350,6 +351,7 @@ Produce one approved target architecture that the rest of the programme builds a
 - [ ] 1.2.7 List every place in the existing documents that contradicts FAD-01 to FAD-05 and state which workstream corrects it.
 - [ ] 1.2.8 Review `docs/mvp-business-blueprint.md` and record which of its commercial assumptions this architecture depends on.
 - [ ] 1.2.9 Review `docs/tis-001-coverage.md` and record which unimplemented items it lists that this architecture must account for.
+- [ ] 1.2.10 Update `docs/architecture/architecture-gap-analysis.md` so every gap it lists names the workstream that closes it and its current state, with the date of the update.
 
 #### 1.3 Application boundaries
 
@@ -414,6 +416,7 @@ Produce one approved target architecture that the rest of the programme builds a
 - [ ] 1.9.4 Record that an approval decision is platform-owned and cannot be reconstructed from ERPNext.
 - [ ] 1.9.5 Record the reconciliation rule when platform records and ERPNext disagree: ERPNext wins for balances, the platform wins for evidence, and the difference becomes an exception.
 - [ ] 1.9.6 Forbid a platform-computed figure from being presented as a client's balance without an ERPNext source and a retrieval timestamp.
+- [ ] 1.9.7 Record what ERPNext is responsible for per client (posting, document numbering, period control, master data) and what the platform is responsible for, and check the split against one real Site.
 
 #### 1.10 Document storage and evidence management
 
@@ -441,6 +444,8 @@ Produce one approved target architecture that the rest of the programme builds a
 - [ ] 1.12.5 Define the queue and worker topology and state what happens when a worker dies mid-run.
 - [ ] 1.12.6 Define the capacity model per customer (documents per month, transactions per month, users) and the threshold at which a customer needs its own infrastructure.
 - [ ] 1.12.7 Record the current reality: one shared PostgreSQL 16 locally, no Redis in the environment, no deployed environment at all.
+- [ ] 1.12.8 Record which environment each agent scope runs in (Company Agents, Client Finance Agents) and what client data each may reach there.
+- [ ] 1.12.9 Record the CPU, RAM and storage a Site needs at each capacity threshold in 1.12.6, with the measurement or vendor sizing basis for each figure.
 
 #### 1.13 Self-hosting strategy
 
@@ -498,6 +503,7 @@ Produce one approved target architecture that the rest of the programme builds a
 - [ ] 1.18.3 List every decision this workstream could not take, with the owner and the deadline it blocks.
 - [ ] 1.18.4 Obtain the founder's approval of the target architecture, recorded with a date and a commit.
 - [ ] 1.18.5 Publish the implementation specifications for the next three workstreams only, so the programme does not over-specify work that will change.
+- [ ] 1.18.6 Record the architecture's acceptance criteria: each condition the target must satisfy before Phase 2 starts, and how each condition is checked.
 
 ### Dependencies
 
@@ -4213,8 +4219,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1747 |
-| Numbered implementation tasks | 1549 |
+| Tasks written | 1753 |
+| Numbered implementation tasks | 1555 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4224,7 +4230,7 @@ The only progress this document recognises is a checked task whose evidence exis
 
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
-| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 662 | 0 | Not started |
+| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 668 | 0 | Not started |
 | Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 767 | 0 | Not started |
 | Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 318 | 0 | Not started |
 
@@ -4232,7 +4238,7 @@ The only progress this document recognises is a checked task whose evidence exis
 
 | # | Workstream | Tasks written | Verified complete | Baseline state (section 4.3) | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Finalize Target Architecture | 127 | 0 | Partially implemented | Not started |
+| 1 | Finalize Target Architecture | 133 | 0 | Partially implemented | Not started |
 | 2 | Separate Company Agents from Client Finance Agents | 83 | 0 | Not implemented as a mechanism | Not started |
 | 3 | Fix Agent Instance Isolation and Runtime | 66 | 0 | Implemented with a known defect | Not started |
 | 4 | Build Secret Management | 62 | 0 | Missing | Not started |

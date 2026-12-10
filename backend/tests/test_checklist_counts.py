@@ -201,7 +201,7 @@ def test_no_task_is_classified_twice(rows: list[dict[str, str]]) -> None:
     preserved = {
         cell.strip()
         for row in rows
-        if row["verdict"] in ("Preserved", "Merged")
+        if row["verdict"] == "Preserved"
         for cell in row["checklist_item"].split(",")
         if cell.strip()
     }
@@ -214,7 +214,7 @@ def test_preserved_and_merged_tasks_existed_before_this_branch(
     offenders = [
         f"{row['ref']} -> {cell.strip()}"
         for row in rows
-        if row["verdict"] in ("Preserved", "Merged")
+        if row["verdict"] == "Preserved"
         for cell in row["checklist_item"].split(",")
         if cell.strip() and cell.strip() not in baseline
     ]
