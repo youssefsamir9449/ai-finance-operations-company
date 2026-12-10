@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-10T14:38:37+02:00",
-  "source_commit": "5bbf5b6c006e6587f2869e349c67ce9444d6ae0f",
+  "generated_at": "2026-12-10T14:38:46+02:00",
+  "source_commit": "8382fec387c269bfc6644ce745e8fa6feaf92d7c",
   "inputs_hash": "sha256:34a4808025d1fbb6525653f78586ff924edb045f04461733573874d047456a4b",
   "suite": {
     "passed": 507,
