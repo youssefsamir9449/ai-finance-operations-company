@@ -10,6 +10,7 @@
 | Written by | Documentation task agent `agent-01M9FNBEHJ44XPZ1ECYRWZD0XE` |
 | Repository | `youssefsamir9449/ai-finance-operations-company`, branch `main` at `7797c01` |
 | Supersedes | Nothing. No earlier architecture decision record exists in this repository. |
+| Findings register | Section 2.6. Every defect, stale claim, uncovered file and unresolved assumption the inspection turned up, each with its path, the claim as written, what the code does, and the consequence of leaving it alone. |
 | Related | `docs/milestone-7-frontend.md`, `docs/milestone-9-client-portal.md`, `docs/deployment-config.md`, `frontend/file-status/README.md`, `README.md` |
 
 Every claim below carries one of three labels:
@@ -19,6 +20,8 @@ Every claim below carries one of three labels:
 - **[PROPOSED]** a future option, recorded so it is not re-litigated, and explicitly not built.
 
 Nothing in this document authorizes moving, renaming or restructuring a file. The `apps/` and `packages/` layout in section 3 is a target, not a description of the tree.
+
+Every problem found during the inspection is written down in the findings register in section 2.6, including the ones that did not change the decision, so that nothing found lives only in a conversation. No finding is fixed by this record: the documents that are wrong are described as wrong, not edited.
 
 ---
 
@@ -148,21 +151,117 @@ index.html
 | Document | Describes | State |
 | --- | --- | --- |
 | `README.md` (Arabic) | the nine-tab prototype, the live app, the difference between the published File and `/app` | current on the two-trees split (lines 63 to 68, 379 to 428) |
-| `docs/milestone-7-frontend.md` | the live founder dashboard: screens, the client, authentication, verification | accurate on the client and the auth gate; its screen table predates the tabs added since |
-| `docs/milestone-9-client-portal.md` | the portal, document submission, deliverables, support, the accounting seam | mostly current; says the portal has "five screens", the code has nine tabs |
+| `docs/milestone-7-frontend.md` | the live founder dashboard: screens, the client, authentication, verification | accurate on the client and the auth gate; its screen table lists 7 screens for an application with 16 tabs (finding D6) |
+| `docs/milestone-9-client-portal.md` | the portal, document submission, deliverables, support, the accounting seam | mostly current; says the portal has "five screens", the code has nine tabs (finding D5) |
 | `docs/deployment-config.md` | CORS, the File sandbox, identity providers, cost limits, backups | current, and the authoritative text on why a hosted File has no origin |
-| `frontend/file-status/README.md` | the File project, the sync mechanism, the generated figures, publishing | four statements no longer match the tree, listed in section 2.6 |
+| `frontend/file-status/README.md` | the File project, the sync mechanism, the generated figures, publishing | four statements no longer match the tree (findings D1 to D4) |
 
 `documentation/architecture/README.md` contains only `Placeholder (TIS-001 Part 3.1).`, and `docs/` had no `architecture/` directory before this file. A repository-wide search for `monorepo`, `apps/`, `packages/` and `ADR-` returned nothing, so this record does not contradict an earlier architecture document.
 
-### 2.6 Documentation drift found while verifying
+### 2.6 Findings register
 
-**[CURRENT]** These are recorded because the ADR's job is to state the tree as it is, and because each one is a place where a future agent would be misled:
+**[CURRENT]** Everything the inspection turned up, including what did not change the decision. Each finding gives the path, the claim as written, what the code actually does, and what happens if it is left alone. None of it is fixed here: the documents are described as wrong, not edited, and no source, CI or deployment file is touched.
 
-1. `frontend/file-status/README.md` says `src/api/client.ts` "is a stub that answers every call the screens make from `src/stub/seed.ts`", and that every screen reading it sits under a sticky banner. There is no `src/stub/` directory, no seed file, and no banner. The file is the real client with its base URL taken from `api/config.ts`, which is what the sync script writes.
-2. The same README lists the four renderer adaptations as `shell.tsx`, `ui.tsx`, `login.tsx` and `views.tsx`. The script's four are `shell.tsx`, `ui.tsx`, `login.tsx` and `api/client.ts`. `live/views.tsx` is byte-identical to `frontend/src/live/views.tsx`.
-3. The same README says `blueprint.ts` is "deliberately not pinned". It is in `COPIES`, and the check passes, so it is pinned.
-4. `frontend/file-status/src/App.tsx`'s header comment still says the app view runs "against the demo stub in `api/client.ts` because a File cannot reach the backend", while the next paragraph of the same comment says the app view talks to the backend in `api/config.ts`, and the tab label says the app is connected to the real API.
+The IDs are stable so a later change can cite them. **D** is a documentation claim that no longer matches the code, **U** an uncovered file, **P** a deployment fact that lives in code, **V** a provenance inconsistency that reads like a defect, **A** an assumption that could not be verified.
+
+#### D1. The File is described as a demo stub; it is the real application
+
+- Path: `frontend/file-status/README.md`, section "Two views behind one switch".
+- Claim as written: "`src/api/client.ts` here is a stub that answers every call the screens make from `src/stub/seed.ts`", and "every screen that reads it sits under a sticky banner that says so in Arabic, above the app, on every tab".
+- What the code does: `find frontend/file-status -type f` shows no `src/stub/` directory and no seed file. `frontend/file-status/src/api/client.ts` is the real client, written by `backend/scripts/sync_file_sources.py`, with `BASE = API_BASE_URL` from `src/api/config.ts`, and that constant names a live API host. `frontend/file-status/src/App.tsx` renders the real `Root` with no banner, and its tab is labelled as connected to the real API.
+- If left alone: a reader or an agent concludes the published page cannot reach a backend and carries only invented data. The founder's "no real client production data" constraint rests on that belief, and the belief is false. It also hides the deployment dependency in P2, which is the thing that makes the app tab work at all.
+- Carried as open decision 1.
+
+#### D2. The fourth renderer adaptation is named wrong
+
+- Path: `frontend/file-status/README.md`, paragraph beginning "The copies are build output".
+- Claim as written: the four adaptations are `shell.tsx`, `ui.tsx`, `login.tsx` and `views.tsx`, the last described as "the hint lines that claimed a direct read from `ops.tasks` and friends now say the data is demo".
+- What the code does: `PATCHES` in `backend/scripts/sync_file_sources.py` names `shell.tsx`, `ui.tsx`, `login.tsx` and `api/client.ts`. `diff frontend/src/live/views.tsx frontend/file-status/src/live/views.tsx` is empty: the two files are byte-identical.
+- If left alone: a maintainer "fixing" `views.tsx` in the File edits a copy that the next sync overwrites, and never learns that `api/client.ts` is the file carrying an adaptation, which is the one whose base URL actually differs.
+
+#### D3. `blueprint.ts` is described as not pinned; it is pinned
+
+- Path: `frontend/file-status/README.md`, final paragraph.
+- Claim as written: "`blueprint.ts` is deliberately *not* pinned: this copy is the published revision's data, and `frontend/src/blueprint.ts` carries a newer set of sample tasks."
+- What the code does: `blueprint.ts` is in `COPIES`, and `python3 backend/scripts/sync_file_sources.py --check` passes, so the two files are byte-identical.
+- If left alone: someone changing the application's sample data expects the published board to keep its own older set and it will not, so the board's blueprint content changes without anyone deciding that it should. The reverse misleads too: someone trying to preserve the published data will not know a sync overwrites it.
+
+#### D4. One comment contradicts itself about the backend
+
+- Path: `frontend/file-status/src/App.tsx`, header comment.
+- Claim as written: "the app view is the live app's own `Root` ... running against the demo stub in `api/client.ts` because a File cannot reach the backend", two paragraphs above "The app view talks to the backend named in `api/config.ts`."
+- What the code does: there is no stub (D1). The view talks to the host in `api/config.ts`, and the tab label says so.
+- If left alone: the first thing a maintainer reads about the File is wrong, and a contradiction inside a single comment makes both halves untrustworthy.
+
+#### D5. The portal is recorded as five screens; it has nine
+
+- Path: `docs/milestone-9-client-portal.md`, "Not built, and named as such", paragraph "Portal frontend".
+- Claim as written: "Five screens: overview, documents (with upload), reports, support, approvals", with reconciliations, contract and billing, communications and service-status detail named as "unbuilt portal functions".
+- What the code does: `frontend/src/live/portal.tsx` defines 9 tabs and wires all 9 in its render: overview, documents, reports, service, reconciliations, support, approvals, contract, messages.
+- If left alone: the record of what exists understates the portal by four screens, so a plan can commission work that is already built, and the ADR's statement in section 6.3 that the portal's functional surface already exists looks unsupported to anyone reading the milestone document instead.
+
+#### D6. The milestone-7 screen table no longer matches the shell
+
+- Path: `docs/milestone-7-frontend.md`, "What exists" table and "Still not done" list.
+- Claim as written: 7 screens (login, overview, approvals, tasks, agents, exceptions, security, blueprint), and "Client-facing screens (client approvals, document views) are not built".
+- What the code does: `frontend/src/live/shell.tsx` defines 16 tabs, and `frontend/src/live/portal.tsx` contains the client-facing screens with upload, reports, support and approvals.
+- If left alone: the document cannot be used to check the application's scope, and its "not done" list is wrong in the direction that hides work that exists.
+
+#### U1. The File's auth gate is a duplicate that no check covers
+
+- Path: `frontend/file-status/src/root.tsx`.
+- Claim: none, which is the problem. The file is byte-identical to `frontend/src/root.tsx` (`diff` is empty) and appears in neither `COPIES` nor `LIVE` in `backend/scripts/sync_file_sources.py`.
+- What the code does: `test_file_copies_match_their_source_of_truth` compares only what `wanted()` returns, and `test_the_file_carries_every_live_screen` walks only `frontend/src/live/`. Neither sees `root.tsx`, so no test and no CI step would notice the two diverging.
+- If left alone: the gate that chooses the founder shell or the portal in the published File can drift from the application's gate with nothing failing. The API would still refuse a portal identity's founder requests, so the visible failure is a broken-looking File rather than a leak, which is exactly why it would go unnoticed.
+
+#### P1. The File's API host is a temporary preview URL
+
+- Path: `frontend/file-status/src/api/config.ts`.
+- Claim as written: `export const API_BASE_URL = 'https://preview-chat-29dc44b7-7813-4a6d-af4d-ad1d5e294ac3.space-z.ai/api/v1'`.
+- What the code does: that constant is the entire configuration, and `test_the_api_base_url_lives_in_one_constant` keeps the host out of every other file. It cannot keep the host correct.
+- If left alone: the published page's behaviour depends on a host that is not part of the repository. When the host moves, the page still loads and its app tab stops working, with no failing check anywhere.
+
+#### P2. The File's app tab depends on a CORS allowance the repository refuses
+
+- Path: `docs/deployment-config.md`, "Cross-origin access"; `backend/app/core/config.py` (`cors_origins`, `cors_origin_regex`).
+- Claim as written: the document records that the File sends `Origin: null`, that the repository default refuses it, and that the founder enabled `null` in one deployment's `backend/.env`.
+- What the code does: the default is closed, and nothing in the repository records that the published File depends on the exception.
+- If left alone: a fresh clone or a new deployment reproduces the page but not the app tab, and the reason lives in one paragraph of one document.
+
+#### P3. The API types are hand-maintained
+
+- Path: `frontend/src/api/types.ts`; `shared-contracts/`.
+- Claim as written: the types mirror the API. `shared-contracts/{api,enums,schemas,events}` are placeholder READMEs and nothing imports them.
+- What the code does: no generator and no contract test. A field renamed in the API and not in the types reads as `undefined` at runtime instead of failing a build.
+- If left alone: the drift reaches a screen rather than CI. Carried as open decision 7.
+
+#### V1. The board's recorded commit is behind the branch, by design
+
+- Path: `frontend/file-status/src/status.generated.json`.
+- Claim as written: `source_commit 0701a59`, while `main` is at `7797c01`.
+- What the code does: the generator cannot name the commit that contains the file it writes, so it records the commit the run executed on. `frontend/file-status/README.md` says so.
+- If left alone: a reader compares the board to the branch, concludes the figures are three commits stale, and either distrusts them or "corrects" the recorded commit and breaks the generator's check.
+
+#### A1. The suite's state at this commit was not measured for this document
+
+- The `485 passed / 1 skipped / 0 failed` figure is quoted as the content of `status.generated.json`, from the run on `0701a59`. No pytest run was performed to write this file.
+- If wrong: the ADR would describe an older tree. The pull request that carries this document runs the suite and the two checks that guard the figures, so the state at the branch head is measured there.
+
+#### A2. Whether the File's API host answers today
+
+- Not checked. If it does not, the app tab is dead and no document says so.
+
+#### A3. Whether the Files platform can build from `apps/status-dashboard`
+
+- Unknown. If it cannot, stage 2 of the migration in section 10 is impossible and the dashboard stays at `frontend/file-status` permanently.
+
+#### A4. Whether the Auth0 path runs
+
+- `docs/deployment-config.md` records it as specified and unproven; no tenant exists. No screen or test exercises it.
+
+#### Not findings in the tree
+
+Two discrepancies belong to the instruction that produced this document rather than to the repository, and are recorded in section 15: the repository is named two ways, and section 8 of the instruction discourages the pull request that section 9 requires.
 
 ---
 
@@ -338,6 +437,8 @@ Each stage is reversible by reverting one change. No stage is a prerequisite for
 
 ## 12. Risks and mitigations
 
+Each risk comes from a finding in the register in section 2.6, and the register holds the path, the claim and the consequence in full. This table is the consequence view.
+
 | Risk | Evidence it is real | Mitigation |
 | --- | --- | --- |
 | A copy drifts from `frontend/src` and the File shows stale behaviour | the mechanism is 20 copies, four of them text-patched | `sync_file_sources.py --check` in CI, plus `test_file_copies_match_their_source_of_truth`; the script refuses to write when an adaptation anchor disappears |
@@ -348,23 +449,24 @@ Each stage is reversible by reverting one change. No stage is a prerequisite for
 | Documentation describes a tree that no longer exists | four stale statements in `frontend/file-status/README.md`, one in `docs/milestone-9-client-portal.md` | correct them in a documentation change; the sync script's `PATCHES` table is the source of truth for adaptations |
 | The proposed layout is mistaken for the tree | nothing under `apps/` or `packages/` exists | every mention carries **[PROPOSED]**; section 10 says no stage is executed |
 | A tenant isolation claim outruns the enforcement | the portal shares a bundle with the admin app | the only claim made is the one `test_rls_coverage.py` measures; section 8 separates routing from enforcement |
-| Hand-maintained API types drift from the backend | `src/api/types.ts` is not generated | deferred decision in section 13 |
+| Hand-maintained API types drift from the backend | `src/api/types.ts` is not generated | open decision 7 in section 13; finding P3 |
 
 ---
 
-## 13. Deferred decisions
+## 13. Open decisions, which are the founder's
 
-Recorded so they are decided deliberately rather than by the next agent in passing:
+This record decides none of them, and does not propose that it will. Each names the finding it comes from, and the first is the one that changes what the published page is.
 
-1. **Does the Status Dashboard keep a demo stub?** The decision says it must retain one; the tree has none, and its app view runs the real client against a real API host. Either a stub returns, or the constraint is withdrawn, or the app view leaves the File. This is the founder's call and it changes what the published page is.
-2. **Does the File keep the app view at all?** Related to 1, and to the `Origin: null` allowance that only exists in one deployment.
-3. **When does the client portal become its own application?** Stage 1 has preconditions in section 10 and is not scheduled.
-4. **Does the repository adopt `apps/` and `packages/`?** The target is approved as a direction; the change that creates the directories is not.
+1. **Does the Status Dashboard keep a demo stub?** (finding D1) The decision says it must retain one; the tree has none, and its app view runs the real client against a real API host. The three ways out are: a stub returns and the app view reads it; the constraint is withdrawn and the File's app view is documented as a live view against a named host; or the app view leaves the File and the page becomes the board alone. Each one changes what the published page is and what a visitor can do with it.
+2. **Does the File keep the app view at all?** (D1, P1, P2) It is the part of the File that depends on a host outside the repository and on a CORS allowance the repository refuses.
+3. **When does the client portal become its own application?** (D5) The screens exist inside `frontend/`; stage 1 in section 10 has preconditions and is not scheduled.
+4. **Does the repository adopt `apps/` and `packages/`?** The target is approved as a direction; the change that creates the directories is not, and nothing under either path exists.
 5. **Does a build orchestrator ever become necessary?** Not before a third application or a real cross-application build.
-6. **Which sharing mechanism replaces the copies, if any?** Section 7 lists three routes and chooses none.
-7. **Do API types become generated from the OpenAPI document?** That would make `packages/api-contracts` meaningful, and it needs a decision about where generation runs.
-8. **Is `frontend/file-status/` the long-term home of the status board?** Its path is bound to the Files project, which makes the location a platform question.
-9. **When is Auth0 wired?** Specified in `docs/deployment-config.md`, unproven, and outside this decision.
+6. **Which sharing mechanism replaces the copies, if any?** (D2, U1) Section 7 lists three routes and chooses none; the copies and the uncovered `root.tsx` are what the choice is about.
+7. **Do API types become generated from the OpenAPI document?** (P3) That would make `packages/api-contracts` meaningful, and it needs a decision about where generation runs.
+8. **Is `frontend/file-status/` the long-term home of the status board?** (A3) Its path is bound to the Files project, which makes the location a platform question.
+9. **Are the stale documents corrected, and in which change?** (D1 to D6, V1) This record describes them as wrong; correcting `frontend/file-status/README.md`, `docs/milestone-7-frontend.md` and `docs/milestone-9-client-portal.md` is a separate documentation change, and the `PATCHES` table in `sync_file_sources.py` is the source of truth for what the adaptations are.
+10. **When is Auth0 wired?** (A4) Specified in `docs/deployment-config.md`, unproven, and outside this decision.
 
 ---
 
@@ -441,3 +543,5 @@ The instruction that produced this file is the founder's message of 2026-12-10 1
 ## 16. Summary of the decision in one paragraph
 
 One repository, several frontend applications with responsibilities that do not overlap: Company Admin as the only application connected to the operational backend, the Status Dashboard as a separate Files project that reports engineering state and demonstrates screens without becoming a second source of truth, and a Client Portal that will become its own application when its own navigation and deployment justify it. Shared code moves into packages only when a second consumer exists and the Files renderer's inability to import across directories has an answer. Nothing moves, and nothing new is created, until a change says so.
+
+Everything the inspection found, including what did not change the decision, is in the findings register in section 2.6, and every decision still open is in section 13.
