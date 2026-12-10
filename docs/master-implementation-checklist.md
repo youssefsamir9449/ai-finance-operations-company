@@ -337,6 +337,8 @@ Produce one approved target architecture that the rest of the programme builds a
 - [ ] 1.1.5 Record the agent runtime, workflow engine, approval engine and tool gateway as they actually behave, naming the empty `EXECUTORS` registry and the unregistered accounting registry explicitly.
 - [ ] 1.1.6 Record the tenant model as it is (one database, `clients.id` as tenant, forced RLS) and state plainly that it is not yet the per-customer Site model.
 - [ ] 1.1.7 Record the 67 mapped tables and 11 schemas, and mark which tables are reserved with no owning code (`knowledge.knowledge_versions` is the known case).
+- [ ] 1.1.8 Inventory every existing integration and record which parts of it are actually implemented, not only the accounting adapter.
+- [ ] 1.1.9 Record the relations between the 67 tables, including the foreign keys and the joins that carry client identity, in one table a reader can follow from client to document.
 
 #### 1.2 Review of source blueprints and architectural decisions
 
@@ -347,6 +349,9 @@ Produce one approved target architecture that the rest of the programme builds a
 - [ ] 1.2.5 Confirm ADR-001 as the approved frontend boundary decision and record the decisions it leaves open as inputs to workstream 20.
 - [ ] 1.2.6 Record the founder decisions taken since the gap analysis (self-hosted ERPNext per customer, the two agent scopes) as decisions FAD-01 to FAD-05 and mark the gap-analysis decisions they close.
 - [ ] 1.2.7 List every place in the existing documents that contradicts FAD-01 to FAD-05 and state which workstream corrects it.
+- [ ] 1.2.8 Review `docs/mvp-business-blueprint.md` and record which of its commercial assumptions this architecture depends on.
+- [ ] 1.2.9 Review `docs/tis-001-coverage.md` and record which unimplemented items it lists that this architecture must account for.
+- [ ] 1.2.10 Update `docs/architecture/architecture-gap-analysis.md` so every gap it lists names the workstream that closes it and its current state, with the date of the update.
 
 #### 1.3 Application boundaries
 
@@ -365,6 +370,7 @@ Produce one approved target architecture that the rest of the programme builds a
 - [ ] 1.4.4 Name the oversized modules that must not grow further (`backend/app/modules/finance/router.py` 858 lines, `backend/app/shared/seed/bootstrap.py` 637, `backend/app/modules/documents/router.py` 545, `backend/app/modules/clients/router.py` 531, `backend/app/workflow_engine/engine.py` 517, `backend/app/agent_runtime/gateway.py` 451) and state the split each one needs before new work lands.
 - [ ] 1.4.5 Decide and record whether the empty `backend/app/tool_gateway/` package is removed or becomes the real gateway location, so there is one answer rather than two.
 - [ ] 1.4.6 State the rule that no second ledger, posting engine or balance computation is created inside the backend.
+- [ ] 1.4.7 Define the responsibility of the agent runtime, the workflow engine, the approval engine and the integration layer, and how each is separated from the modules that call it.
 
 #### 1.5 Company Admin and Client Portal responsibilities
 
@@ -410,6 +416,7 @@ Produce one approved target architecture that the rest of the programme builds a
 - [ ] 1.9.4 Record that an approval decision is platform-owned and cannot be reconstructed from ERPNext.
 - [ ] 1.9.5 Record the reconciliation rule when platform records and ERPNext disagree: ERPNext wins for balances, the platform wins for evidence, and the difference becomes an exception.
 - [ ] 1.9.6 Forbid a platform-computed figure from being presented as a client's balance without an ERPNext source and a retrieval timestamp.
+- [ ] 1.9.7 Record what ERPNext is responsible for per client (posting, document numbering, period control, master data) and what the platform is responsible for, and check the split against one real Site.
 
 #### 1.10 Document storage and evidence management
 
@@ -437,6 +444,8 @@ Produce one approved target architecture that the rest of the programme builds a
 - [ ] 1.12.5 Define the queue and worker topology and state what happens when a worker dies mid-run.
 - [ ] 1.12.6 Define the capacity model per customer (documents per month, transactions per month, users) and the threshold at which a customer needs its own infrastructure.
 - [ ] 1.12.7 Record the current reality: one shared PostgreSQL 16 locally, no Redis in the environment, no deployed environment at all.
+- [ ] 1.12.8 Record which environment each agent scope runs in (Company Agents, Client Finance Agents) and what client data each may reach there.
+- [ ] 1.12.9 Record the CPU, RAM and storage a Site needs at each capacity threshold in 1.12.6, with the measurement or vendor sizing basis for each figure.
 
 #### 1.13 Self-hosting strategy
 
@@ -446,6 +455,7 @@ Produce one approved target architecture that the rest of the programme builds a
 - [ ] 1.13.4 Record the licensing and support posture for self-hosting ERPNext and Frappe, from upstream sources, at the date of the decision.
 - [ ] 1.13.5 Record the staffing assumption: which human role operates the Sites, and what happens outside that role's hours.
 - [ ] 1.13.6 Record what the company does not rely on: no Frappe Cloud, no vendor-hosted site, no vendor-run upgrades.
+- [ ] 1.13.7 Record how MariaDB, Redis, the background workers and the scheduler are operated per Site: who restarts them, what monitors them, and what happens when one stops.
 
 #### 1.14 ERPNext and Frappe version compatibility
 
@@ -455,6 +465,7 @@ Produce one approved target architecture that the rest of the programme builds a
 - [ ] 1.14.4 Record how a Site's version is detected at connect time and what the adapter does when a Site is on an unsupported version.
 - [ ] 1.14.5 Record the API surface the adapter depends on and how a deprecation is detected before it breaks a posting.
 - [ ] 1.14.6 Record the test policy: which ERPNext version the integration suite runs against, and that a version bump is a tested change, not an in-place upgrade.
+- [ ] 1.14.7 Record which additional Frappe apps are installed on a Site beyond ERPNext, why each one is needed, and how it is version-pinned.
 
 #### 1.15 Security and network architecture
 
@@ -492,6 +503,7 @@ Produce one approved target architecture that the rest of the programme builds a
 - [ ] 1.18.3 List every decision this workstream could not take, with the owner and the deadline it blocks.
 - [ ] 1.18.4 Obtain the founder's approval of the target architecture, recorded with a date and a commit.
 - [ ] 1.18.5 Publish the implementation specifications for the next three workstreams only, so the programme does not over-specify work that will change.
+- [ ] 1.18.6 Record the architecture's acceptance criteria: each condition the target must satisfy before Phase 2 starts, and how each condition is checked.
 
 ### Dependencies
 
@@ -555,6 +567,7 @@ Turn the workforce specification's two populations into an enforced mechanism: a
 - [ ] 2.1.5 Mark the roles that are per-engagement rather than per-client, and say why.
 - [ ] 2.1.6 Record the classification as a reviewable data file, not as prose, so the registry can be seeded from it.
 - [ ] 2.1.7 Obtain the founder's sign-off on the classification table.
+- [ ] 2.1.8 Name the Technology and Platform roles and record which scope each falls in, so a platform role is not classified by guesswork.
 
 #### 2.2 Company Agent scope
 
@@ -572,6 +585,7 @@ Turn the workforce specification's two populations into an enforced mechanism: a
 - [ ] 2.3.4 Define the rule that a client-scoped agent cannot read another client's document, task, journal or report, and the error it receives (404, not 403).
 - [ ] 2.3.5 Define what a client-scoped agent may never do: approve its own work, post without approval, change supplier bank details, execute a payment.
 - [ ] 2.3.6 Define the cost attribution for a client-scoped run (client cost centre, engagement, workflow).
+- [ ] 2.3.7 Record which role owns client request intake and which role distributes accounting tasks, so neither is left to an implicit convention.
 
 #### 2.4 Risk & Quality independence
 
@@ -643,6 +657,7 @@ Turn the workforce specification's two populations into an enforced mechanism: a
 - [ ] 2.12.2 Define the audited grant if the founder permits it: who approves, for how long, for which client, for which document.
 - [ ] 2.12.3 Define what the supervisory view shows when the grant is absent (metadata and status, not content).
 - [ ] 2.12.4 Record the founder's decision on supervisory access in the decision register.
+- [ ] 2.12.5 Record the permission set of each supervisory role (FO-01, RC-01, EX-01): what it may read, what it may decide, what it may approve and what it may never do, in one table.
 
 #### 2.13 Agent Registry and Workforce Specification updates
 
@@ -718,6 +733,7 @@ Make an agent run bind to the correct instance for its role, client and engageme
 - [ ] 3.1.3 Record the other paths that create an `AgentInstance` (seed, API, console) and whether each sets a client.
 - [ ] 3.1.4 Record which downstream records consume `agent_instance_id` (runs, cost records, sessions) and what breaks when it is wrong.
 - [ ] 3.1.5 Record the failure modes: wrong attribution, missing instance, duplicate instance under concurrency, instance for a retired role.
+- [ ] 3.1.6 Record the current behaviour of the agent model, the agent loader, the context builder, task execution, session management and the tool gateway, with file and line, as the as-is baseline for this workstream.
 
 #### 3.2 Agent Role and Agent Version identification
 
@@ -774,6 +790,7 @@ Make an agent run bind to the correct instance for its role, client and engageme
 - [ ] 3.8.3 Confirm the context builder cannot read another client's task, document or journal.
 - [ ] 3.8.4 Add a test for a resumed session whose client changed.
 - [ ] 3.8.5 Record the retention interaction: a purged session must not leave retrievable content.
+- [ ] 3.8.6 Define and apply the deletion or masking rule for sensitive fields in a session record, and test that a masked field is not retrievable through any read path.
 
 #### 3.9 Agent execution tracing
 
@@ -798,6 +815,7 @@ Make an agent run bind to the correct instance for its role, client and engageme
 - [ ] 3.11.3 Add a test that a suspended instance cannot start a run.
 - [ ] 3.11.4 Add a load-shaped test: many runs across several clients, asserting correct attribution for all.
 - [ ] 3.11.5 Record the suite result and the commit it ran at.
+- [ ] 3.11.6 Define the instance states (active, suspended, retired) and the transition that sets each, with who may set it.
 
 ### Dependencies
 
@@ -903,6 +921,7 @@ Hold every credential the platform uses, especially one per customer ERPNext Sit
 - [ ] 4.7.2 Implement rotation that keeps the old credential valid until the new one is verified.
 - [ ] 4.7.3 Test rotation against a stub Site: old works, new works, old stops working after the cutover.
 - [ ] 4.7.4 Record the rotation in the audit trail and in the Site's health record.
+- [ ] 4.7.5 Record how the secret store itself is backed up and restored, and prove a restore into a staging provider returns the same references.
 
 #### 4.8 Revocation and deletion
 
@@ -925,6 +944,7 @@ Hold every credential the platform uses, especially one per customer ERPNext Sit
 - [ ] 4.10.3 Write a test that a failed adapter call's error message contains no credential.
 - [ ] 4.10.4 Keep the CI working-tree scan and add a history scan decision to the decision register.
 - [ ] 4.10.5 Record the result of each test in the workstream evidence.
+- [ ] 4.10.6 Add a test that one client's credential reference cannot resolve to another client's secret, even when both references are well formed.
 
 #### 4.11 Production startup security checks
 
@@ -991,6 +1011,7 @@ Turn "ERPNext is the system of record" into a working adapter: authenticate to a
 - [ ] 5.1.3 Decide whether the Odoo adapter stays, is retired, or is kept as a second provider, and record the reason (FAD-08 says it is not extended into a product).
 - [ ] 5.1.4 Record the stub-transport test approach so the ERPNext adapter is held to the same standard plus a real integration test.
 - [ ] 5.1.5 Record what the framework cannot express today (pagination, long-running jobs, webhooks) and add it deliberately.
+- [ ] 5.1.6 Record the transport seam's interface before the HTTP transport is built: what the adapter calls, what it returns, what it raises, and where the timeout lives.
 
 #### 5.2 ERPNext and Frappe API research
 
@@ -1000,6 +1021,7 @@ Turn "ERPNext is the system of record" into a working adapter: authenticate to a
 - [ ] 5.2.4 Record the error shapes the API returns, so the adapter can classify failures instead of guessing.
 - [ ] 5.2.5 Record idempotency options available on the Site side, if any.
 - [ ] 5.2.6 Record the version-specific differences that would break the adapter on an upgrade.
+- [ ] 5.2.7 Record which operations the standard REST API cannot do, and for each whether it needs an extra endpoint or a custom app, with the decision and its cost.
 
 #### 5.3 Authentication
 
@@ -1033,6 +1055,7 @@ Turn "ERPNext is the system of record" into a working adapter: authenticate to a
 - [ ] 5.6.3 Record which provider a client's Site uses and refuse a mismatch at connect time.
 - [ ] 5.6.4 Add a test that an unregistered provider still answers 503 with a clear message.
 - [ ] 5.6.5 Record the retirement path for a provider that is no longer supported.
+- [ ] 5.6.6 Record which client owns each ERPNext connection, and refuse a connection whose recorded owner is a different client at the point of use.
 
 #### 5.7 Connection verification
 
@@ -1075,6 +1098,7 @@ Turn "ERPNext is the system of record" into a working adapter: authenticate to a
 - [ ] 5.12.1 Retrieve cost centres and projects with their identifiers.
 - [ ] 5.12.2 Map them to the platform's dimensions and record unmapped ones as exceptions.
 - [ ] 5.12.3 Test a posting that names an unknown cost centre.
+- [ ] 5.12.4 Retrieve the Site's bank accounts and their ledger links, so a statement can be mapped to an account without a hand-maintained list.
 
 #### 5.13 Accounting transactions
 
@@ -1231,6 +1255,8 @@ Create, configure, secure, monitor, back up, upgrade and retire an independent E
 - [ ] 6.3.3 Make the template idempotent: running it twice produces one installation.
 - [ ] 6.3.4 Record the template's runtime and its preconditions.
 - [ ] 6.3.5 Test the template on a clean host and record the result.
+- [ ] 6.3.6 Record the default language, timezone and locale settings applied to a new Site, and where they come from.
+- [ ] 6.3.7 Install the additional Frappe apps a Site needs from the template, and prove a Site created from it has each one at the pinned version.
 
 #### 6.4 Version management
 
@@ -1247,6 +1273,7 @@ Create, configure, secure, monitor, back up, upgrade and retire an independent E
 - [ ] 6.5.3 Record the Site's identifiers (site name, host, database name) on the platform record.
 - [ ] 6.5.4 Test a failed creation and prove it leaves no half-registered Site.
 - [ ] 6.5.5 Record the creation time and its audit event.
+- [ ] 6.5.6 Validate the client's onboarding data before creating anything (name, currency, country, fiscal year, chart template) and refuse creation with a specific error when a field is missing.
 
 #### 6.6 Independent database creation
 
@@ -1286,6 +1313,8 @@ Create, configure, secure, monitor, back up, upgrade and retire an independent E
 - [ ] 6.10.3 Disable every ERPNext service the adapter does not need.
 - [ ] 6.10.4 Record the firewall rules and the review that proves they match the design in 1.15.
 - [ ] 6.10.5 Test that an unauthorised source cannot reach the Site.
+- [ ] 6.10.6 Monitor and record failed login attempts on each Site and alert on a burst.
+- [ ] 6.10.7 Set and record the filesystem permissions on the Site's files and its backup path, and prove a non-owner process cannot read them.
 
 #### 6.11 Resource monitoring
 
@@ -1346,6 +1375,12 @@ Create, configure, secure, monitor, back up, upgrade and retire an independent E
 - [ ] 6.18.3 Record the elapsed time for each stage, because it becomes the onboarding SLA.
 - [ ] 6.18.4 Record every manual step that remains, and decide whether each one is acceptable.
 
+#### 6.19 Provisioning service
+
+- [ ] 6.19.1 Expose the provisioning service as API operations: create an environment, read its state, retry a failed step, stop an environment, and verify readiness, each with its own permission.
+- [ ] 6.19.2 Bind every provisioning step to a task and a workflow run so its progress is visible where the rest of the work is tracked.
+- [ ] 6.19.3 Record every provisioning step and its outcome in the audit trail, including the steps that failed and were retried.
+
 ### Dependencies
 
 Workstream 4 (credentials), workstream 5 (adapter and verification). Blocks 7, 21.
@@ -1405,6 +1440,7 @@ Move a signed client from a contract to a configured, verified, approved account
 - [ ] 7.1.3 Make every stage resumable, with the entered data persisted.
 - [ ] 7.1.4 Record who may complete each stage (the client, the account manager, the founder).
 - [ ] 7.1.5 Record what the client sees in the portal while onboarding is incomplete.
+- [ ] 7.1.6 Record the information a client must supply before contracting, grouped as legal, accounting, tax, operational and banking, and which onboarding stage needs each group.
 
 #### 7.2 Legal and organisation information
 
@@ -1413,6 +1449,7 @@ Move a signed client from a contract to a configured, verified, approved account
 - [ ] 7.2.3 Constrain `accounting_system` to the provider vocabulary the registry accepts (fixes F-10).
 - [ ] 7.2.4 Capture the group structure where one client has several entities and record the consolidation expectation.
 - [ ] 7.2.5 Validate the captured identifiers against the documents the client provides.
+- [ ] 7.2.6 Capture the client's business activity and the operating jurisdictions, not only the incorporation jurisdiction, and record how they affect the accounting framework and the tax scope.
 
 #### 7.3 Legal entity registration
 
@@ -1451,6 +1488,7 @@ Move a signed client from a contract to a configured, verified, approved account
 - [ ] 7.7.3 Import it into the Site through a controlled, approved operation.
 - [ ] 7.7.4 Verify the imported balances against the source, line by line.
 - [ ] 7.7.5 Record the cut-over date, the source document and the approver.
+- [ ] 7.7.6 Capture the AP and AR aging schedules at the cut-over date per entity, and reconcile each total to the opening trial balance.
 
 #### 7.8 Historical financial statements
 
@@ -1486,6 +1524,7 @@ Move a signed client from a contract to a configured, verified, approved account
 - [ ] 7.12.2 Configure them on the Site as bank accounts, not as ledgers the platform owns.
 - [ ] 7.12.3 Record the statement source per account (file, feed, none).
 - [ ] 7.12.4 Record the rule that the platform never holds bank credentials for execution.
+- [ ] 7.12.5 Record, per bank account, the cut-off date of the last reconciliation and the statement period it covered.
 
 #### 7.13 Fixed asset register
 
@@ -1514,6 +1553,7 @@ Move a signed client from a contract to a configured, verified, approved account
 - [ ] 7.16.2 Run extraction through the document pipeline (workstream 8) rather than a separate path.
 - [ ] 7.16.3 Require human validation of every extracted opening figure.
 - [ ] 7.16.4 Record the extraction confidence and the validation decision as evidence.
+- [ ] 7.16.5 List every document a client must provide at onboarding, which of them are mandatory, and what each one is used to verify.
 
 #### 7.17 Account mapping
 
@@ -1528,6 +1568,7 @@ Move a signed client from a contract to a configured, verified, approved account
 - [ ] 7.18.2 Express each rule where an agent can apply it deterministically.
 - [ ] 7.18.3 Record which rules need professional judgement and therefore a human decision.
 - [ ] 7.18.4 Test each rule against a sample transaction.
+- [ ] 7.18.5 Record the journal templates and recurring journal rules the client uses, and who approves a change to either.
 
 #### 7.19 Approval matrix
 
@@ -1645,6 +1686,8 @@ Take any document a client sends, in Arabic or English, and produce a structured
 - [ ] 8.3.3 Capture optional metadata: supplier, amount, date, period, entity.
 - [ ] 8.3.4 Record which fields came from the client and which from extraction.
 - [ ] 8.3.5 Test a description that contradicts the document and prove the conflict becomes an exception.
+- [ ] 8.3.6 Allow a document to be linked to the supporting documents that belong with it, so a bundle is reviewed and posted as one unit.
+- [ ] 8.3.7 Record the file's original name, MIME type, size and upload time on the document record, and prove they survive a re-upload as a new version.
 
 #### 8.4 Secure object storage
 
@@ -1667,6 +1710,7 @@ Take any document a client sends, in Arabic or English, and produce a structured
 - [ ] 8.6.2 Verify the checksum on every read of stored content, not only on write.
 - [ ] 8.6.3 Detect a duplicate upload by checksum and offer the existing document instead of a second copy.
 - [ ] 8.6.4 Record the checksum in the evidence bundle for every posting.
+- [ ] 8.6.5 Record every document view, download and modification as an access event with its actor, so a sensitive document's readers can be listed.
 
 #### 8.7 Versioning
 
@@ -1682,6 +1726,7 @@ Take any document a client sends, in Arabic or English, and produce a structured
 - [ ] 8.8.3 Record the verdict, the scanner version and the time.
 - [ ] 8.8.4 Quarantine an infected file and notify the founder and the client.
 - [ ] 8.8.5 Test the infected-file path with a harmless test file.
+- [ ] 8.8.6 Allow a stored document to be re-scanned on demand, record the new verdict and keep the previous one with its scanner version and time.
 
 #### 8.9 Quarantine
 
@@ -1710,6 +1755,7 @@ Take any document a client sends, in Arabic or English, and produce a structured
 - [ ] 8.12.3 Record the model, the prompt version and the cost per extraction.
 - [ ] 8.12.4 Refuse to produce a field with no evidence.
 - [ ] 8.12.5 Test extraction on ten real documents and record precision per field.
+- [ ] 8.12.6 Record which model or extraction route each document type uses, and the rule for choosing it, so a new type is routed deliberately rather than by default.
 
 #### 8.13 Arabic and English support
 
@@ -1732,6 +1778,7 @@ Take any document a client sends, in Arabic or English, and produce a structured
 - [ ] 8.15.3 Extract payment and bank details where present.
 - [ ] 8.15.4 Record each field's source location as evidence.
 - [ ] 8.15.5 Test a document with a discount, a credit line and a partial tax.
+- [ ] 8.15.6 Extract the due date and the payment terms where the document states them, and record them on the structured output.
 
 #### 8.16 Extraction confidence
 
@@ -1753,6 +1800,8 @@ Take any document a client sends, in Arabic or English, and produce a structured
 - [ ] 8.18.2 Validate tax against the stated tax and the applied rate.
 - [ ] 8.18.3 Flag a rounding difference and define the tolerance.
 - [ ] 8.18.4 Test a document with an arithmetic error and prove it is refused, not corrected silently.
+- [ ] 8.18.5 Validate that the document's date falls inside the accounting period it is processed in, and route a mismatch to review.
+- [ ] 8.18.6 Validate the document's currency against the client's configured currencies and the rate applied, and route an unknown currency to review.
 
 #### 8.19 Duplicate detection
 
@@ -1857,6 +1906,7 @@ This is the mandatory acceptance gate before the accounting department scales. N
 - [ ] 9.1.3 Record the trigger, the inputs and the SLA per step.
 - [ ] 9.1.4 Record the exception paths and who resolves each.
 - [ ] 9.1.5 Record the workflow's definition version and activation state.
+- [ ] 9.1.6 Record WF-01's states, the transitions allowed between them, the condition that makes each step successful and the output each step produces.
 
 #### 9.2 Supported transaction types
 
@@ -1872,6 +1922,7 @@ This is the mandatory acceptance gate before the accounting department scales. N
 - [ ] 9.3.3 Record every transition as a task event and an outbox row in one transaction.
 - [ ] 9.3.4 Prove a worker crash mid-step resumes without a duplicate.
 - [ ] 9.3.5 Record the run's trace: steps, agent runs, tool calls, approvals, postings.
+- [ ] 9.3.6 Determine the accounting period a transaction belongs to from its document date and the client's open periods, and refuse a transaction that falls in no open period rather than picking one.
 
 #### 9.4 Document Intelligence Agent (FO-04)
 
@@ -1955,6 +2006,7 @@ This is the mandatory acceptance gate before the accounting department scales. N
 - [ ] 9.15.3 Record the review decision with its evidence and the reviewer's identity.
 - [ ] 9.15.4 Prove a failed review returns the work to preparation with a reason.
 - [ ] 9.15.5 Test that a review by the producer is refused.
+- [ ] 9.15.6 Extend RC-02's review checklist with the currency, the accounting period, an independent recomputation of the amounts and a duplicate check.
 
 #### 9.16 Approval workflow
 
@@ -2080,6 +2132,7 @@ Run the procure-to-pay side of a client's books: ingest invoices, match them, pr
 - [ ] 10.1.3 Map each step to its role and to the existing task types.
 - [ ] 10.1.4 Register the executors.
 - [ ] 10.1.5 Record the exception paths and the escalation.
+- [ ] 10.1.6 Record the output each WF-02 step produces and the condition that makes each step successful.
 
 #### 10.2 AP invoice data model
 
@@ -2095,6 +2148,7 @@ Run the procure-to-pay side of a client's books: ingest invoices, match them, pr
 - [ ] 10.3.2 Record the match and its confidence.
 - [ ] 10.3.3 Route an unmatched supplier to a human decision with a proposal, never an automatic creation.
 - [ ] 10.3.4 Test a supplier with a changed name and a supplier with a shared tax identifier.
+- [ ] 10.3.5 Refuse a supplier the Site records as disabled or blocked, and route it to review with the Site's status shown.
 
 #### 10.4 Invoice extraction and validation
 
@@ -2108,6 +2162,7 @@ Run the procure-to-pay side of a client's books: ingest invoices, match them, pr
 - [ ] 10.5.1 Detect duplicates by supplier plus reference, by checksum and by amount plus date.
 - [ ] 10.5.2 Refuse a duplicate posting and record the decision.
 - [ ] 10.5.3 Test the re-sent invoice and the credit note that looks like one.
+- [ ] 10.5.4 Compare the currency as part of the duplicate key, so the same amount in two currencies is not treated as a duplicate.
 
 #### 10.6 Purchase order matching
 
@@ -2129,6 +2184,7 @@ Run the procure-to-pay side of a client's books: ingest invoices, match them, pr
 - [ ] 10.8.2 Compute the variance and route it for approval when outside tolerance.
 - [ ] 10.8.3 Record the approver and the reason.
 - [ ] 10.8.4 Test inside and outside tolerance.
+- [ ] 10.8.5 Compare each period's aging and obligations against the previous period and record the movements by supplier.
 
 #### 10.9 AP accounting preparation
 
@@ -2246,6 +2302,7 @@ Run the order-to-cash side: prepare customer invoices, recognise revenue correct
 - [ ] 11.1.2 Define trigger, inputs, SLA and owners.
 - [ ] 11.1.3 Register the executors.
 - [ ] 11.1.4 Record the exception paths.
+- [ ] 11.1.5 Record the output each WF-03 step produces and the condition that makes each step successful.
 
 #### 11.2 Customer invoice preparation
 
@@ -2253,12 +2310,14 @@ Run the order-to-cash side: prepare customer invoices, recognise revenue correct
 - [ ] 11.2.2 Prepare the invoice from the client's contract, sales data or instruction.
 - [ ] 11.2.3 Validate the customer, currency, tax and payment terms.
 - [ ] 11.2.4 Record the preparation as a draft with its source.
+- [ ] 11.2.5 Require delivery evidence (goods receipt, timesheet or the client's acceptance) before an invoice that bills on delivery, and record it on the invoice.
 
 #### 11.3 Customer matching
 
 - [ ] 11.3.1 Match by tax identifier, then name, with review on ambiguity.
 - [ ] 11.3.2 Refuse to create a customer automatically without an approval.
 - [ ] 11.3.3 Test a customer with multiple billing entities.
+- [ ] 11.3.4 Refuse a customer the Site records as disabled or blocked, and route it to review with the Site's status shown.
 
 #### 11.4 Contract and sales data
 
@@ -2272,6 +2331,8 @@ Run the order-to-cash side: prepare customer invoices, recognise revenue correct
 - [ ] 11.5.1 Apply the client's revenue recognition policy per invoice line.
 - [ ] 11.5.2 Record the recognised and deferred amounts.
 - [ ] 11.5.3 Test a service delivered over time and a one-off delivery.
+- [ ] 11.5.4 Record accrued revenue for a service delivered but not yet invoiced, and reverse it when the invoice is raised.
+- [ ] 11.5.5 Route a non-standard recognition treatment to a specialist review and record the decision.
 
 #### 11.6 Deferred revenue
 
@@ -2317,6 +2378,7 @@ Run the order-to-cash side: prepare customer invoices, recognise revenue correct
 - [ ] 11.12.1 Compute aging from the Site's data with a recorded retrieval time.
 - [ ] 11.12.2 Produce the aging report for the client.
 - [ ] 11.12.3 Test the boundary cases.
+- [ ] 11.12.4 Compare each period's aging against the previous period and record the movements by customer.
 
 #### 11.13 Collection follow-up
 
@@ -2324,6 +2386,7 @@ Run the order-to-cash side: prepare customer invoices, recognise revenue correct
 - [ ] 11.13.2 Draft the communication for approval; never send without one.
 - [ ] 11.13.3 Record the follow-up and its outcome.
 - [ ] 11.13.4 Test the sequence on an overdue invoice.
+- [ ] 11.13.5 Define the client's credit policy (limits, terms, holds) and refuse an invoice that exceeds a limit without an approval.
 
 #### 11.14 Authorised customer communications
 
@@ -2484,6 +2547,8 @@ Bring bank activity into the books accurately, reconcile it, and run the routine
 - [ ] 12.12.3 Post the depreciation journal.
 - [ ] 12.12.4 Handle an addition, a disposal and a revaluation.
 - [ ] 12.12.5 Reconcile the net book value to the ledger.
+- [ ] 12.12.6 Produce the fixed asset report for the client: cost, accumulated depreciation, net book value and the period's movement.
+- [ ] 12.12.7 Test depreciation for a full period, an addition and a disposal, and prove the journal reconciles to the register.
 
 #### 12.13 Intercompany reconciliation
 
@@ -2498,6 +2563,8 @@ Bring bank activity into the books accurately, reconcile it, and run the routine
 - [ ] 12.14.2 Record the retrieval time and the period.
 - [ ] 12.14.3 Analyse it for unusual balances and zero-activity accounts.
 - [ ] 12.14.4 Refuse to present a platform-computed trial balance as the client's.
+- [ ] 12.14.5 Compare the period's trial balance against the previous period, flag material movements, produce a review schedule per flagged account and raise an exception for anything unexplained.
+- [ ] 12.14.6 Test the trial balance analysis on a period with a known unusual balance and a zero-activity account.
 
 #### 12.15 Adjusting journals
 
@@ -2594,6 +2661,7 @@ Close a period on a schedule, with every required step evidenced, reviewed, appr
 - [ ] 13.4.1 Define the completeness checks: documents received against expected volume, unposted items, unapplied cash.
 - [ ] 13.4.2 Run them and record the result.
 - [ ] 13.4.3 Route an incomplete close to the client with a specific list of what is missing.
+- [ ] 13.4.4 List every manual journal posted in the period with its author and evidence, and require a review before the close proceeds.
 
 #### 13.5 Bank and subledger reconciliations
 
@@ -2601,12 +2669,14 @@ Close a period on a schedule, with every required step evidenced, reviewed, appr
 - [ ] 13.5.2 Require AP and AR subledgers reconciled to the control accounts.
 - [ ] 13.5.3 Record each reconciliation's review.
 - [ ] 13.5.4 Refuse a close with an unreconciled account.
+- [ ] 13.5.5 Require every clearing and suspense account reconciled to zero or explained before close.
 
 #### 13.6 Accruals, prepayments and fixed assets
 
 - [ ] 13.6.1 Require the period's accruals, prepayment amortisation and depreciation to be posted.
 - [ ] 13.6.2 Record each posting with its evidence.
 - [ ] 13.6.3 Verify the balances against the policy.
+- [ ] 13.6.4 Review the client's inventory and work-in-progress balances at close against the client's valuation policy where the client holds stock, and record the review.
 
 #### 13.7 Intercompany balances
 
@@ -2619,6 +2689,7 @@ Close a period on a schedule, with every required step evidenced, reviewed, appr
 - [ ] 13.8.1 Retrieve the trial balance at close and record the retrieval time.
 - [ ] 13.8.2 Review unusual balances, new accounts and zero-activity accounts.
 - [ ] 13.8.3 Record the review's findings.
+- [ ] 13.8.4 Compare the period's trial balance against the previous period and flag material movements.
 
 #### 13.9 Adjusting journals
 
@@ -2909,6 +2980,8 @@ Tell a client where its cash is, where it will be, and where the gaps are, from 
 - [ ] 15.2.2 Record the as-of time and the source per account.
 - [ ] 15.2.3 Present the position with its staleness.
 - [ ] 15.2.4 Test a position where the statement is older than the ledger.
+- [ ] 15.2.5 Group the cash position by legal entity where the client has more than one, and record the entity on every account.
+- [ ] 15.2.6 Record restricted or blocked cash separately from available cash, per account.
 
 #### 15.3 Multi-currency balances
 
@@ -2947,12 +3020,14 @@ Tell a client where its cash is, where it will be, and where the gaps are, from 
 - [ ] 15.8.2 Detect and escalate a projected shortfall.
 - [ ] 15.8.3 Record the escalation and the client's response.
 - [ ] 15.8.4 Test a shortfall that appears only under a delayed receipt.
+- [ ] 15.8.5 Produce the recommended actions for a projected shortfall (timing, collections, facilities) and record the client's decision.
 
 #### 15.9 Scenario analysis
 
 - [ ] 15.9.1 Support scenarios: delayed receipts, early payments, currency movement.
 - [ ] 15.9.2 Record each scenario's assumptions and output.
 - [ ] 15.9.3 Present scenarios side by side with the base case.
+- [ ] 15.9.4 Support a scenario that changes the expense and revenue base, not only the timing of receipts and payments.
 
 #### 15.10 Treasury reporting
 
@@ -3027,6 +3102,7 @@ Give a client a budget, a forecast and a variance analysis that ties to its actu
 - [ ] 16.1.2 Define the budget versions (original, revised, approved).
 - [ ] 16.1.3 Record who may change a budget and with which approval.
 - [ ] 16.1.4 Test a revised budget that keeps the original retrievable.
+- [ ] 16.1.5 Add the product or service line as an optional budget dimension where the client budgets by line.
 
 #### 16.2 Budget templates
 
@@ -3059,6 +3135,7 @@ Give a client a budget, a forecast and a variance analysis that ties to its actu
 - [ ] 16.6.1 Build fixed and variable expense budgets.
 - [ ] 16.6.2 Map them to the expense accounts and cost centres.
 - [ ] 16.6.3 Test a budget with a step cost mid-year.
+- [ ] 16.6.4 Build the capital expenditure budget separately from the operating expense budget, with its own approval.
 
 #### 16.7 Cost centre and project budgets
 
@@ -3189,6 +3266,7 @@ Deliver payroll, cost accounting and tax support within the client's contracted 
 - [ ] 17.1.1 Record which specialised services each engagement includes.
 - [ ] 17.1.2 Refuse a specialised workflow for a client that has not contracted it.
 - [ ] 17.1.3 Record the activation and its approver.
+- [ ] 17.1.4 Record the system of record and the tools for each specialised service (payroll, cost accounting, tax).
 
 #### 17.2 Payroll: employee master data
 
@@ -3254,6 +3332,7 @@ Deliver payroll, cost accounting and tax support within the client's contracted 
 - [ ] 17.11.1 Compute unit cost where the client produces goods or services.
 - [ ] 17.11.2 Compute project cost and margin.
 - [ ] 17.11.3 Record the method and its inputs.
+- [ ] 17.11.4 Test a unit cost and a project margin against a hand-computed expectation.
 
 #### 17.12 Cost accounting: cost variance and reporting
 
@@ -3374,12 +3453,16 @@ Make the Risk & Quality department a working control layer: independent review o
 - [ ] 18.4.1 Audit a sample of reconciliations for completeness and correctness.
 - [ ] 18.4.2 Re-perform the reconciliation independently where the risk warrants it.
 - [ ] 18.4.3 Record the result and the difference found.
+- [ ] 18.4.4 Audit the supplier, customer and intercompany reconciliations explicitly, not only the bank reconciliation.
+- [ ] 18.4.5 Require evidence for every match and treat an unconfirmed automated match as unreconciled.
+- [ ] 18.4.6 Record each unresolved difference with its owner and require a decision before the reconciliation is accepted.
 
 #### 18.5 Financial reporting review
 
 - [ ] 18.5.1 Review statements against the trial balance and the disclosed policies.
 - [ ] 18.5.2 Check comparatives, rounding and presentation.
 - [ ] 18.5.3 Record the review and its conclusion.
+- [ ] 18.5.4 Review the material balances, the disclosures and the supporting schedules, not only the statement totals against the trial balance.
 
 #### 18.6 Internal controls testing
 
@@ -3394,6 +3477,7 @@ Make the Risk & Quality department a working control layer: independent review o
 - [ ] 18.7.3 Route a hit to a human investigation, never an automatic accusation.
 - [ ] 18.7.4 Record the investigation and its outcome.
 - [ ] 18.7.5 Test each rule with a seeded case.
+- [ ] 18.7.6 Add the missing anomaly rules: abnormal journal entries, unjustified changes to accounts or master data, unusual customer dealings, and possible transaction splitting.
 
 #### 18.8 Compliance research
 
@@ -3416,6 +3500,10 @@ Make the Risk & Quality department a working control layer: independent review o
 - [ ] 18.10.3 Define the subject access and deletion procedures.
 - [ ] 18.10.4 Record the cross-border data flows, including any external model or OCR provider.
 - [ ] 18.10.5 Test a deletion request end to end, including backups' retention rule.
+- [ ] 18.10.6 Protect payroll data and bank account data specifically: who may read them, how they are masked, and what an export may contain.
+- [ ] 18.10.7 Record access to every sensitive document class as an audit event and make it reviewable.
+- [ ] 18.10.8 Forbid entering client data into any tool or model that has not been approved for that data class.
+- [ ] 18.10.9 Record, per data class, which roles may read it, how it is masked and what an export may contain.
 
 #### 18.11 Exception severity and escalation
 
@@ -3423,6 +3511,7 @@ Make the Risk & Quality department a working control layer: independent review o
 - [ ] 18.11.2 Route each severity to its owner and its escalation path.
 - [ ] 18.11.3 Record the escalation and its resolution.
 - [ ] 18.11.4 Test an unacknowledged critical exception and prove it escalates.
+- [ ] 18.11.5 Measure exception recurrence and its causes, and report the classes that keep repeating.
 
 #### 18.12 Human review and professional approval
 
@@ -3509,6 +3598,8 @@ Make every action attributable, every cost visible, every failure detected, and 
 - [ ] 19.2.2 Make a run reconstructable from its trace.
 - [ ] 19.2.3 Record the failure point of a failed run explicitly.
 - [ ] 19.2.4 Test the reconstruction of one failed run.
+- [ ] 19.2.5 Detect a workflow that has stopped advancing, without waiting for a task to fail, and raise it.
+- [ ] 19.2.6 Define the safe restart policy for a stuck task, and prove it cannot re-execute a financial operation that already succeeded.
 
 #### 19.3 Client and engagement attribution
 
@@ -3521,6 +3612,9 @@ Make every action attributable, every cost visible, every failure detected, and 
 - [ ] 19.4.1 Define the metrics: runs, success rate, average duration, tool calls per run, review rejection rate.
 - [ ] 19.4.2 Compute them per agent and per client.
 - [ ] 19.4.3 Record the baseline before any optimisation claim.
+- [ ] 19.4.4 Measure first-pass accuracy and rework rate per agent and per client, not only the success rate.
+- [ ] 19.4.5 Measure task adherence and output quality, and record how each is scored.
+- [ ] 19.4.6 Compare an agent's performance across its versions, and name the agents that need improvement with the evidence.
 
 #### 19.5 Model usage and token consumption
 
@@ -3534,6 +3628,8 @@ Make every action attributable, every cost visible, every failure detected, and 
 - [ ] 19.6.2 Produce the cost report per client per period.
 - [ ] 19.6.3 Compare the cost against the package price and record the margin.
 - [ ] 19.6.4 Test the attribution on a multi-step workflow.
+- [ ] 19.6.5 Report cost by department and the fully loaded cost of each service line.
+- [ ] 19.6.6 Report cost per transaction, per client and per workflow, so a package price can be tested against it.
 
 #### 19.7 SLA monitoring
 
@@ -3541,6 +3637,8 @@ Make every action attributable, every cost visible, every failure detected, and 
 - [ ] 19.7.2 Measure actual against SLA per client.
 - [ ] 19.7.3 Escalate a breach.
 - [ ] 19.7.4 Record the breach and its cause.
+- [ ] 19.7.5 Measure the SLA in business hours and business days, and separate the time spent waiting on the client from the time spent working.
+- [ ] 19.7.6 Alert before a deadline is missed, and issue an SLA report per client.
 
 #### 19.8 ERPNext health monitoring
 
@@ -3548,6 +3646,7 @@ Make every action attributable, every cost visible, every failure detected, and 
 - [ ] 19.8.2 Alert on a degraded or unreachable Site.
 - [ ] 19.8.3 Record the alert and the recovery.
 - [ ] 19.8.4 Test a Site outage and prove the platform degrades without corrupting a posting.
+- [ ] 19.8.5 Aggregate each Site's component health: MariaDB, Redis, the background workers, the scheduler, disk space and resource consumption.
 
 #### 19.9 Integration monitoring
 
@@ -3567,12 +3666,15 @@ Make every action attributable, every cost visible, every failure detected, and 
 - [ ] 19.11.2 Prove a client identity sees only its own events.
 - [ ] 19.11.3 Prove the founder can read across clients with a corporate scope.
 - [ ] 19.11.4 Test the isolation both ways.
+- [ ] 19.11.5 Expose each audit event class for reading: user actions, agent actions, document changes, journal reviews, approvals, postings and accounting-policy changes.
+- [ ] 19.11.6 Prove the audit log cannot be altered or deleted through any read or write surface, including the read API.
 
 #### 19.12 Central operational dashboard
 
 - [ ] 19.12.1 Build the founder dashboard: clients, Sites, workflows, exceptions, costs, SLA, incidents.
 - [ ] 19.12.2 Make every figure sourced and timestamped.
 - [ ] 19.12.3 Record what the dashboard does not show.
+- [ ] 19.12.4 Aggregate daily operational performance per client and per contracted service line for a stated reporting period: tasks completed and still pending, processing duration, work overdue against its SLA, operational failures, and rework or rejected outputs, each derived from the run, task and SLA records, with the period, the data timestamp and the source records recorded, and any figure the operating model cannot yet supply recorded as a gap rather than shown as a substitute.
 
 #### 19.13 Alerting
 
@@ -3592,6 +3694,7 @@ Make every action attributable, every cost visible, every failure detected, and 
 - [ ] 19.15.1 Define the DR runbook per failure scenario.
 - [ ] 19.15.2 Run one drill and record the time to recover.
 - [ ] 19.15.3 Record what the drill did not cover.
+- [ ] 19.15.4 Set a recovery point and a recovery time objective per customer tier, with the founder's agreement, and measure a drill against them.
 
 #### 19.16 Operational runbooks
 
@@ -3664,6 +3767,7 @@ Deliver two independently built, independently deployed applications with separa
 - [ ] 20.1.3 Remove every client-portal route from its bundle.
 - [ ] 20.1.4 Record the build artefact and how it is verified.
 - [ ] 20.1.5 Test that a portal identity cannot load it.
+- [ ] 20.1.6 Define the rollback for each application's deployment and prove it restores the previous build.
 
 #### 20.2 Company Admin: founder dashboard
 
@@ -3676,6 +3780,7 @@ Deliver two independently built, independently deployed applications with separa
 - [ ] 20.2.7 Cost monitoring per client, agent and workflow.
 - [ ] 20.2.8 Client profitability view.
 - [ ] 20.2.9 Central monitoring view.
+- [ ] 20.2.10 Show SLA compliance per client in the founder dashboard.
 
 #### 20.3 Client Portal: independent build and deployment
 
@@ -3705,6 +3810,8 @@ Deliver two independently built, independently deployed applications with separa
 - [ ] 20.6.1 Show what arrived, what is processing, what needs the client.
 - [ ] 20.6.2 Show open exceptions the client must resolve.
 - [ ] 20.6.3 Record the client's resolution.
+- [ ] 20.6.4 Show the client's SLA position in the portal: what is on time, what is late, and what is waiting on the client.
+- [ ] 20.6.5 Show the client's legal entity data in the portal, including the entities on the engagement and their identifiers.
 
 #### 20.7 Client Portal: accounting tasks and exceptions
 
@@ -3847,6 +3954,7 @@ Run several isolated customers in production, with tested environments, proven i
 - [ ] 21.7.1 Run a full cycle per client: document, journal, approval, posting, close, report, delivery.
 - [ ] 21.7.2 Record every artefact and every human intervention.
 - [ ] 21.7.3 Run the cycle twice in a period and prove no duplication.
+- [ ] 21.7.4 Exercise each contracted service line in the end-to-end cycle: AP, AR, bank reconciliation and FP&A, not only the bookkeeping path.
 
 #### 21.8 Multiple independent customer environments
 
@@ -3914,6 +4022,7 @@ Run several isolated customers in production, with tested environments, proven i
 - [ ] 21.17.2 Compute hosting cost per client per month.
 - [ ] 21.17.3 Compute package profitability and record the margin.
 - [ ] 21.17.4 Record the pricing implication.
+- [ ] 21.17.5 Compute the per-client cost of OCR, document storage and backup, not only the model usage.
 
 #### 21.18 Pilot customer
 
@@ -3940,6 +4049,13 @@ Run several isolated customers in production, with tested environments, proven i
 - [ ] 21.21.2 Record the launch criteria for the second client.
 - [ ] 21.21.3 Add clients one at a time, with the isolation and recovery evidence re-run each time.
 - [ ] 21.21.4 Record the capacity threshold at which infrastructure must scale.
+
+#### 21.22 Improve the platform from operating evidence
+
+- [ ] 21.22.1 Take one documented operating result per month (an exception, a rework case, a failed extraction) and change the agent instruction or tool that caused it, recording the evidence, the change and the measured effect after the change.
+- [ ] 21.22.2 Version every workflow definition, and after a test or a pilot month changes one, publish the new version with the test that proves it and record which client runs which version.
+- [ ] 21.22.3 Add one contracted service line at a time to a client, with the gate evidence for that line recorded before the next line is added.
+
 
 ### Dependencies
 
@@ -4161,7 +4277,9 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1698 |
+| Tasks written | 1807 |
+| Numbered implementation tasks | 1609 |
+| Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
 | Overall status | Not started |
@@ -4170,35 +4288,35 @@ The only progress this document recognises is a checked task whose evidence exis
 
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
-| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 645 | 0 | Not started |
-| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 762 | 0 | Not started |
-| Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 291 | 0 | Not started |
+| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 683 | 0 | Not started |
+| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 800 | 0 | Not started |
+| Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 324 | 0 | Not started |
 
 ### Workstream level
 
 | # | Workstream | Tasks written | Verified complete | Baseline state (section 4.3) | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Finalize Target Architecture | 121 | 0 | Partially implemented | Not started |
-| 2 | Separate Company Agents from Client Finance Agents | 82 | 0 | Not implemented as a mechanism | Not started |
-| 3 | Fix Agent Instance Isolation and Runtime | 65 | 0 | Implemented with a known defect | Not started |
-| 4 | Build Secret Management | 61 | 0 | Missing | Not started |
-| 5 | Build the ERPNext Integration Adapter | 115 | 0 | Missing | Not started |
-| 6 | Build the ERPNext Provisioning System | 94 | 0 | Missing | Not started |
-| 7 | Build Client Accounting Onboarding | 107 | 0 | Scaffold only | Not started |
-| 8 | Build the Document Intelligence System | 112 | 0 | Partially implemented | Not started |
-| 9 | Implement the First Complete General Ledger Workflow (WF-01) | 110 | 0 | Partially implemented | Not started |
-| 10 | Build Accounts Payable | 75 | 0 | Missing | Not started |
-| 11 | Build Accounts Receivable | 68 | 0 | Missing | Not started |
-| 12 | Build Bank Reconciliation and GL Operations | 76 | 0 | Partially implemented | Not started |
-| 13 | Build Month-End and Year-End Closing | 63 | 0 | Missing | Not started |
+| 1 | Finalize Target Architecture | 133 | 0 | Partially implemented | Not started |
+| 2 | Separate Company Agents from Client Finance Agents | 85 | 0 | Not implemented as a mechanism | Not started |
+| 3 | Fix Agent Instance Isolation and Runtime | 68 | 0 | Implemented with a known defect | Not started |
+| 4 | Build Secret Management | 63 | 0 | Missing | Not started |
+| 5 | Build the ERPNext Integration Adapter | 119 | 0 | Missing | Not started |
+| 6 | Build the ERPNext Provisioning System | 102 | 0 | Missing | Not started |
+| 7 | Build Client Accounting Onboarding | 113 | 0 | Scaffold only | Not started |
+| 8 | Build the Document Intelligence System | 120 | 0 | Partially implemented | Not started |
+| 9 | Implement the First Complete General Ledger Workflow (WF-01) | 113 | 0 | Partially implemented | Not started |
+| 10 | Build Accounts Payable | 79 | 0 | Missing | Not started |
+| 11 | Build Accounts Receivable | 75 | 0 | Missing | Not started |
+| 12 | Build Bank Reconciliation and GL Operations | 80 | 0 | Partially implemented | Not started |
+| 13 | Build Month-End and Year-End Closing | 67 | 0 | Missing | Not started |
 | 14 | Build Financial and Management Reporting | 77 | 0 | Partially implemented | Not started |
-| 15 | Build Treasury and Cash Management | 49 | 0 | Missing | Not started |
-| 16 | Build Financial Planning and Analysis | 66 | 0 | Missing | Not started |
-| 17 | Build Specialized Financial Services | 66 | 0 | Missing | Not started |
-| 18 | Activate Risk, Quality and Compliance | 66 | 0 | Not implemented as an operating department | Not started |
-| 19 | Build Audit and Monitoring System | 70 | 0 | Partially implemented | Not started |
-| 20 | Separate Company Admin and Client Portal | 65 | 0 | Partially implemented | Not started |
-| 21 | Production Readiness and Scaling | 90 | 0 | Missing | Not started |
+| 15 | Build Treasury and Cash Management | 53 | 0 | Missing | Not started |
+| 16 | Build Financial Planning and Analysis | 68 | 0 | Missing | Not started |
+| 17 | Build Specialized Financial Services | 68 | 0 | Missing | Not started |
+| 18 | Activate Risk, Quality and Compliance | 76 | 0 | Not implemented as an operating department | Not started |
+| 19 | Build Audit and Monitoring System | 84 | 0 | Partially implemented | Not started |
+| 20 | Separate Company Admin and Client Portal | 69 | 0 | Partially implemented | Not started |
+| 21 | Production Readiness and Scaling | 95 | 0 | Missing | Not started |
 
 ### What a reader may conclude from this table
 
