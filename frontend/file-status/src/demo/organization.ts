@@ -162,6 +162,7 @@ export function demoAgentInstances(tenantIds: { waha: string; delta: string }): 
       tenant_id: tenantIds.waha,
       name: 'نسخة الواحة',
       status: 'active',
+      used_by_runtime: true,
     },
     {
       id: 'demo-inst-2',
@@ -170,6 +171,7 @@ export function demoAgentInstances(tenantIds: { waha: string; delta: string }): 
       tenant_id: tenantIds.delta,
       name: 'نسخة الدلتا',
       status: 'active',
+      used_by_runtime: true,
     },
     {
       id: 'demo-inst-3',
@@ -178,6 +180,7 @@ export function demoAgentInstances(tenantIds: { waha: string; delta: string }): 
       tenant_id: null,
       name: 'نسخة مشتركة',
       status: 'suspended',
+      used_by_runtime: false,
     },
   ];
 }

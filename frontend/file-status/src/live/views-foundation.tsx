@@ -333,13 +333,17 @@ export function WorkforceView() {
           ))}
         </Panel>
       )}
-      <Panel title="نسخ التشغيل" hint="نسخة التشغيل بتربط الدور بإصدار معتمد وبعميل.">
+      <Panel
+        title="نسخ التشغيل"
+        hint="نسخة التشغيل بتربط الدور بإصدار معتمد وبعميل. الـrunner بيشتغل على نسخة واحدة بس: اللي اسمها مشتق من كود الدور والعميل. أي نسخة مسجلة باسم تاني بتفضل سجل ومش بتستقبل تشغيل."
+      >
         <table className="lv-table">
           <thead>
             <tr>
               <th>الاسم</th>
               <th>الحالة</th>
               <th>عميل</th>
+              <th>بيشغّلها الـruntime</th>
             </tr>
           </thead>
           <tbody>
@@ -350,11 +354,12 @@ export function WorkforceView() {
                   <Pill value={instance.status} />
                 </td>
                 <td>{clientCode(instance.tenant_id)}</td>
+                <td>{instance.used_by_runtime ? 'أيوه' : 'لأ — مش هتستقبل تشغيل'}</td>
               </tr>
             ))}
             {instanceRows.length === 0 && (
               <tr>
-                <td colSpan={3}>مفيش نسخ تشغيل مسجلة.</td>
+                <td colSpan={4}>مفيش نسخ تشغيل مسجلة.</td>
               </tr>
             )}
           </tbody>

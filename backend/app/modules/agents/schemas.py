@@ -113,6 +113,9 @@ class AgentInstanceOut(TimestampedOut):
     tenant_id: uuid.UUID | None
     name: str
     status: AgentStatus
+    # The runner uses the instance whose name is derived from the role and the
+    # tenant, and no other. False means this record will never host a run.
+    used_by_runtime: bool
 
 
 class AgentPermissionItem(BaseModel):
