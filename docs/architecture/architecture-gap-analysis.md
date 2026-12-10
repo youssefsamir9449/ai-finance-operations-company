@@ -432,7 +432,20 @@ Predicates are hand-written in migrations. Two shapes exist: `corporate_scope OR
 
 ### 6.3 Behavioural tenant isolation
 
-TIS-001 Part 5.4 describes eight tenant-isolation requirements. `backend/tests/test_tenant_isolation.py` carries eight tests whose names map to them one to one. Every name now describes what runs: R3 renamed the one that did not (below), and the other seven were already accurate. Seven of the eight exercise a refusal through the HTTP API or the runtime engine: a cross-client read, a cross-client modify, a cross-client document visibility check through the runtime, a cross-client task read, a rejected cross-client relationship, a rejected unauthorized tenant change, and a pooling test that makes sequential requests as two tenants and asserts each sees only its own rows. `test_rls_coverage.py::test_a_dependency_row_is_invisible_to_another_tenant` adds a direct probe of the table that had no policy before migration 0037.
+TIS-001 Part 5.4 describes eight tenant-isolation requirements. `backend/tests/test_tenant_isolation.py` carries eight tests whose names map to them one to one. Every name now describes what runs: R3 renamed the one that did not (below), and the other seven were already accurate. All eight exercise tenant isolation through the HTTP API or the runtime engine, and they do not all prove the same thing: five assert an explicit refusal, two assert the absence of another tenant's rows, and one asserts that another tenant's identifier never takes effect. `test_rls_coverage.py::test_a_dependency_row_is_invisible_to_another_tenant` adds a direct probe of the table that had no policy before migration 0037.
+
+| Test | What it exercises | Evidence type |
+| --- | --- | --- |
+| `test_client_a_cannot_read_client_b_records` | `GET /api/v1/clients/{b}` as client A | explicit refusal: 404 with `NOT_FOUND` |
+| `test_client_a_cannot_modify_client_b_records` | `PATCH /api/v1/clients/{b}` as client A | explicit refusal: 403 or 404, `success: false` |
+| `test_client_a_cannot_access_client_b_documents` | `docs.documents` read as the runtime role under each tenant's scope | absence: client B's document is missing from client A's rows and present in client B's |
+| `test_client_a_agent_cannot_retrieve_client_b_document_through_the_tool` | `gateway.execute("read_document")` scoped to client A, asking for client B's document | explicit refusal: `tenant_violation` from the tool gateway |
+| `test_client_a_cannot_access_client_b_tasks` | `GET /api/v1/tasks/{b}` as client A | explicit refusal: 403 or 404, `success: false` |
+| `test_cross_client_relationships_are_rejected` | `POST /api/v1/clients/{a}/engagements` carrying client B's `client_id` | the foreign identifier never takes effect: created under client A, or refused with 404, 409 or 422 |
+| `test_unauthorized_tenant_changes_are_rejected` | `POST /api/v1/tasks` as a client user, naming client B | explicit refusal: 403 or 404, `success: false` |
+| `test_tenant_context_is_not_leaked_through_connection_pooling` | three `GET /api/v1/clients` calls, then two scoped reads on one reused connection | absence: each caller's list and each read hold only its own tenant's row |
+
+Four different claims sit in this section and they are not interchangeable. A refusal is the API or the tool gateway declining a request. An absence is a scoped read that returns no row belonging to the other tenant, which is the policy's own evidence observed through the runtime role rather than through an application check. Structural RLS coverage is section 6.1, which walks `pg_class` and `pg_policy` instead of running a query. Behavioural isolation of a specific application path is what a test proves only when it exercises that path, which is why `knowledge.knowledge_versions` has none (below).
 
 The eighth used to carry a name that overstated what it proves: it was named for knowledge retrieval but drove `gateway.execute("read_document")` against a document owned by another tenant and asserted a `tenant_violation`. R3 renamed it `test_client_a_agent_cannot_retrieve_client_b_document_through_the_tool`, with a docstring that says which path it exercises; the body and the assertions did not change. It is a cross-tenant **document tool** isolation test. It never queries `knowledge.knowledge_versions`, and no test in the suite does. So:
 
