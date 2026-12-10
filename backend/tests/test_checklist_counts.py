@@ -322,7 +322,10 @@ def test_the_report_states_the_computed_figures(built: dict) -> None:
         metrics["shared_targets"],
     ):
         assert str(figure) in report
-    assert "855" not in report and "857" not in report
+    # The old figures may appear only in the table that explains why they were wrong.
+    for line in report.splitlines():
+        if "855" in line or "857" in line:
+            assert "| 857" in line or "| 855" in line, line
 
 
 def test_every_added_task_in_the_report_is_in_the_traceability_data(built: dict) -> None:

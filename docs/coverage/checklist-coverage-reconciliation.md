@@ -23,6 +23,18 @@ tasks. The document's 1,698 was correct, workstream 21 held the 90 tasks the sum
 the seven were never implementation tasks. The script now counts only tasks inside the 21
 workstreams and refuses to report if the structure is not the expected one.
 
+## The figures this report replaces
+
+The first version of this report was written by hand from a mapping counted in a different
+way, and four of its figures did not reconcile. Each is resolved here:
+
+| Old figure | Why it was wrong | Now |
+| --- | --- | --- |
+| 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 807 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
+| 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 693, the numbered tasks no source requirement names. |
+| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 856 = 807 + 49. |
+| 855 by its own rows | The same two rows, counted once by one total and twice by the other. | There is one count, and it is asserted before the report is written. |
+
 ## Verdicts
 
 | Verdict | Requirements | Definition |

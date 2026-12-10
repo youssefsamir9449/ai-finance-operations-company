@@ -345,6 +345,22 @@ def render_report(built: dict) -> str:
     add("the seven were never implementation tasks. The script now counts only tasks inside the 21")
     add("workstreams and refuses to report if the structure is not the expected one.")
     add("")
+    add("## The figures this report replaces")
+    add("")
+    add("The first version of this report was written by hand from a mapping counted in a different")
+    add("way, and four of its figures did not reconcile. Each is resolved here:")
+    add("")
+    add("| Old figure | Why it was wrong | Now |")
+    add("| --- | --- | --- |")
+    add("| 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | "
+        f"{m['distinct_targets_baseline']} baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |")
+    add("| 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | "
+        f"{m['expansion']}, the numbered tasks no source requirement names. |")
+    add("| 857 targets in one section | A sum of two counts taken over different row sets. | "
+        f"The report no longer adds two sets: {m['distinct_targets']} = {m['distinct_targets_baseline']} + {m['distinct_targets_added']}. |")
+    add("| 855 by its own rows | The same two rows, counted once by one total and twice by the other. | "
+        "There is one count, and it is asserted before the report is written. |")
+    add("")
     add("## Verdicts")
     add("")
     add("| Verdict | Requirements | Definition |")
