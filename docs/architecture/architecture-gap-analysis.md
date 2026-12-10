@@ -70,13 +70,13 @@ That is the correct reading of the code. A screen exists for the general ledger,
 | No provisioning path from a client to an isolated Site or database | Multi-tenant target is one Site and database per customer. Today there is one shared database and no code that creates anything per customer. | no `provision` in `backend/`; `core.client_accounting_configurations` holds only free-text `accounting_system` and `external_entity_reference` |
 | No secret storage | A per-customer ERPNext key cannot be held today: configuration is environment variables only, and no secret manager exists. | `backend/app/core/config.py` (env only); `docs/operations/runbook.md` line 97: secrets management UNPROVEN |
 | No chart of accounts, no invoices, no report rendering or delivery | Journal promotion refuses without mapping rules; accounts payable has no invoice object; a released report is never rendered or sent. | `docs/milestone-8-reporting-documents.md` sections 4 and 6; `docs/milestone-9-client-portal.md` "Not built" |
-| The Status Dashboard's app view points at a host that is down | The published File's application tab signs in against `frontend/file-status/src/api/config.ts`. On 2026-12-10 at 12:25 EET that host answered HTTP 502. | live check in section 11.2 |
+| The Status Dashboard's app view depended on a host outside the repository | Until FIT-1 the published File's application tab signed in against an external API host. On 2026-12-10 at 12:25 EET that host answered HTTP 502. The demonstration now runs on synthetic fixtures with no host and no transport, so the dependency is gone; the 502 stays as a dated observation in F-06. | `frontend/file-status/src/api/client.ts`; section 8.2 |
 
 ### 1.5 Top risks
 
 1. **The target architecture and the code are describing different products.** The target is ERPNext per customer; the code is a self-contained ledger-lite with an Odoo adapter. Every finance milestone built before this is settled will be built twice.
 2. **Credentials without a secret store.** The moment a real per-customer ERPNext key exists, it must live somewhere that is not `backend/.env` and not a database column. No such place exists.
-3. **A published page that depends on a tunnel.** The File's app view is coupled to a preview host outside the repository, and the coupling is invisible to CI. That risk has now materialised (HTTP 502).
+3. **A published page that depended on a tunnel (resolved by FIT-1).** Until FIT-1 the File's app view was coupled to a preview host outside the repository, and the coupling was invisible to CI; it materialised as HTTP 502 on 2026-12-10 at 12:25 EET. FIT-1 removed the host and the network dependency: the demonstration now answers from synthetic fixtures in the page, CI fails if a host or a transport returns to the File's sources, and finding F-06 is closed. The 502 stays recorded as a dated observation.
 4. **Documentation that contradicts code in five places** (section 5, findings F-01 to F-05). Each one is the kind that makes an agent or a person do the wrong work confidently.
 5. **The client-facing surface is inside the founder bundle.** A client identity downloads founder code today. ADR-001 records the boundary; the code does not yet honour it.
 
@@ -104,7 +104,7 @@ flowchart TB
     F["frontend/file-status/<br/>Instinct Files project"]
     F --> F1["board.tsx<br/>generated status board"]
     F --> F2["root.tsx<br/>the real app, same gate"]
-    F2 -->|API_BASE_URL| X["external preview host<br/>api/config.ts"]
+    F2 --> F3["api/client.ts<br/>Demo Stub over synthetic<br/>fixtures, no network"]
     B2["backend/ FastAPI"] --> DB[("PostgreSQL 16<br/>9 schemas, 67 tables<br/>RLS forced")]
     S -->|/api/v1| B2
     P -->|/api/v1| B2
@@ -123,7 +123,7 @@ flowchart TB
 | --- | --- | --- | --- | --- |
 | Company Admin (`frontend/`) | `vite build`, output `frontend/dist` | `frontend/index.html` to `src/main.tsx` to `src/root.tsx` | the API mounts it at `/app` (`backend/app/main.py`) | Implemented, in use |
 | Client Portal | none of its own | `frontend/src/live/portal.tsx`, selected by `root.tsx` | inside the Company Admin bundle | Partially implemented: 9 wired tabs, not a separate application |
-| Status Dashboard (`frontend/file-status/`) | Files platform renderer | `src/App.tsx` | `https://files.instinct.com/9b29z7hceo6b` | Implemented and published, with the deviation ADR-001 section 6.2 records; FIT-1 is the approved remedy, not an open question |
+| Status Dashboard (`frontend/file-status/`) | Files platform renderer | `src/App.tsx` | `https://files.instinct.com/9b29z7hceo6b` | Implemented and published; the application demonstration runs on synthetic fixtures through a Demo Stub and reaches no host (FIT-1, ADR-001 section 6.2) |
 
 ### 2.2 Backend structure
 
@@ -299,7 +299,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | Company Admin | internal operating system: founder dashboard, client management, agent registry, tasks, workflows, approvals, commercial operations, audit | `frontend/`, 16 tabs, 15 wired to the API and the blueprint deck static | current, in the right place by responsibility |
 | Client Portal | separate application with its own build and deployment | `frontend/src/live/portal.tsx`, 9 tabs, inside the admin bundle | current but wrongly bundled |
-| Status Dashboard | engineering status from generated figures, plus a synthetic demonstration through a Demo Stub | published File, board generated, app view calls a live API host | current with a recorded deviation; FIT-1 is the approved, unimplemented remedy (R2) |
+| Status Dashboard | engineering status from generated figures, plus a synthetic demonstration through a Demo Stub | published File, board generated, demonstration on synthetic fixtures with no network call | current and compliant since FIT-1 (R2) |
 | Central backend | control plane: identity, tenant registry, agents, workflows, approvals, audit | exists, minus provisioning and credentials | partial |
 | Tenant registry | customer, legal entities, memberships, lifecycle | `core.clients`, `core.client_entities`, `identity.client_memberships` | partial: data model yes, lifecycle automation no |
 | Identity and permissions | OIDC in staging and production, RBAC, tenant context per request | local JWT plus OIDC seam, 40 permission codes, per-request scope | partial: mechanism built, no tenant exists |
@@ -323,7 +323,7 @@ Recording this so a later agent does not build it: the target does not require `
 | C-03 | Target: the platform manages onboarding, provisioning and operational monitoring per customer. Repository: lifecycle states and readiness checks exist; no provisioning, no offboarding, no retention procedure. | A customer can be recorded but not stood up or wound down. | P1, roadmap M11 and M12 |
 | C-04 | Target: one customer Site can contain several legal entities. Repository: legal entities are rows (`core.client_entities`), and the only external reference (`core.client_accounting_configurations.external_entity_reference`) sits on the client, not the entity. | With one Site holding several companies, the mapping has to be entity-level or two entities will resolve to one external company. | P1, roadmap M10 |
 | C-05 | Target: tenant isolation enforced by backend and data layer. Repository: it is. | No conflict. Recorded because it is the platform's strongest asset and the foundation the rest can be built on. | strength |
-| C-06 | Target: the Status Dashboard demonstrates through a synthetic Demo Stub. Repository: it calls a live API host, and that host answered 502 on 2026-12-10. | The published page's app tab cannot sign in, and nothing in CI notices. | P1, finding F-06 and FIT-1 |
+| C-06 | Target: the Status Dashboard demonstrates through a synthetic Demo Stub. Repository: it does, since FIT-1, with no host and no transport. | No conflict now. It was a P1 deviation until the stub landed; the dated 502 observation is kept in F-06 rather than deleted. | closed by R2/FIT-1; F-06 records the history |
 
 ---
 
@@ -362,7 +362,7 @@ Status vocabulary and confidence are as defined at the top. "Evidence" names the
 | Backup and recovery | dump, restore, digest comparison, RLS and grant checks proven | PITR, WAL, drills, off-site | no PITR, no script, no bucket | Partially implemented | P1 | `tests/test_dump_restore.py`, `docs/operations/runbook.md` section 2 | High |
 | Environments and deployment | local only; compose with postgres 16 and the API | staging and production on a chosen platform | never deployed; no service definition | Missing | P1 | `docker-compose.yml`, `docs/deployment-config.md` | High |
 | CI | five jobs: backend suite and two figure checks, frontend typecheck and build, migration chain from an empty database, credential scan, image build | same plus a deployment job | no registry push, no frontend image, no deploy job | Implemented | P3 | `.github/workflows/ci.yml`; green on `df3a74a` in run 48529239519 (run 75), all five jobs, backend job 486 passed, 1 skipped, 0 failed. That run is the latest completed validation of this branch before this documentation-only update, and the commit carrying this sentence is not claimed to have passed anything | High |
-| Status Dashboard | board generated and published, platform reporting access PRIVATE; app view calls an external host that was down when checked | generated board plus synthetic demonstration | deviation from ADR-001 section 6.2, and the host is unavailable | Inconsistent | P1 | `frontend/file-status/src/api/config.ts`, section 11.2 of this document | High |
+| Status Dashboard | board generated and published, platform reporting access PRIVATE; demonstration on synthetic fixtures through a Demo Stub, no host, no network call | generated board plus synthetic demonstration | compliant with ADR-001 section 6.2 since FIT-1; no external dependency to be inconsistent with | Implemented | - | `frontend/file-status/src/api/client.ts`, `src/demo/`, section 8.2 of this document | High |
 | Documentation accuracy | five statements contradict the tree | documents describe the tree | see F-01 to F-05 | Inconsistent | P2 | section 5 | High |
 
 ---
@@ -373,6 +373,8 @@ ADR-001 section 2.6 is the historical register. Its status is verified below fir
 
 ### 5.1 Reconciliation of the ADR register against `main` at `100001f`
 
+This table is a dated reconciliation and describes the tree at `100001f`, before FIT-1. Five of its rows no longer describe the code: **D1** and **D2** (the README now describes the Demo Stub, which exists), **P1** (there is no `api/config.ts` and no host), **P2** (the File no longer calls the API at all) and **A2** (the host is gone from the File; the 502 remains a dated observation). ADR-001 section 2.6 carries the same closure markers, and section 8.2 below records the implementation.
+
 | Finding | Expected status | Verified status on `main` | Evidence |
 | --- | --- | --- | --- |
 | D1 | Resolved by PR #2 | Resolved | `frontend/file-status/README.md` now says the view renders the real screens, that `api/client.ts` is the real client, that no `src/stub/` exists, and records the ADR deviation |
@@ -382,7 +384,7 @@ ADR-001 section 2.6 is the historical register. Its status is verified below fir
 | D5 | Resolved by PR #2 | Resolved | `docs/milestone-9-client-portal.md` lists nine wired tabs |
 | D6 | Resolved by PR #2 | Resolved | `docs/milestone-7-frontend.md` lists 16 tabs with the backend behind each |
 | U1 | Resolved by PR #2 | Resolved | `root.tsx` is in the sync list; `--check` prints "all 21 File copies match frontend/src"; `test_the_file_root_is_a_copy_of_the_app_root` exists |
-| FIT-1 | Deferred, Demo Stub not implemented | Approved requirement, implementation deferred, not implemented | ADR-001 sections 6.2 and 13 decide the demonstration; no `src/stub/` exists and `api/config.ts` still names an external host |
+| FIT-1 | Implemented: the demonstration runs on a Demo Stub over synthetic fixtures | Approved requirement, implemented in the change that carries this line | ADR-001 sections 6.2 and 13; `src/api/client.ts` is the stub, `src/demo/` holds the fixtures and personas, `api/config.ts` is gone, and `test_status_board.py` fails on any host or transport |
 | P1 | External configuration dependency | Open, and now failing | the host answers 502 (section 11.2) |
 | P2 | `Origin: null` deployment dependency | Open | `docs/deployment-config.md` "Cross-origin access"; repository default stays closed |
 | P3 | API types hand-maintained | Open | `frontend/src/api/types.ts`; `shared-contracts/` placeholders |
@@ -401,7 +403,7 @@ ADR-001 section 2.6 is the historical register. Its status is verified below fir
 | F-03 | `docs/api-contracts.md` contradicts itself on the reporting field name: the table says the API exposes `delivery_status`, a later section says `publication_status`. The code exposes `publication_status` (`ReportingRunOut`), and a test forbids the column names in responses. | Defect (documentation) | `docs/api-contracts.md` first table versus "Reporting runs: the two names"; `backend/app/modules/reporting/router.py` line 86 | A client built to the table sends or reads a field that does not exist | P2 | Correct the table to `publication_status` and keep the single translation note | none |
 | F-04 | `README.md` still says there is no client data isolation and no multi-tenancy (lines 611 and 625) and that 12 tables carry RLS (line 481). RLS is forced on every `client_id` table and the catalog walk enforces it; migration 0002 alone covered 12 tables and later migrations added more. | Defect (documentation) | `README.md` lines 481, 611, 625 against `backend/tests/test_rls_coverage.py` and migrations 0002 to 0037 | The founder-facing document understates the platform's strongest control and describes the tenant model backwards | P1 | Correct those three statements, or scope them explicitly to the frontend prototype section they belong to | none |
 | F-05 | ADR-001 section 1.3 lists 20 File copies and U1 records `root.tsx` as uncovered. PR #2 added it, so the count is 21. The ADR is a dated record and is right for its commit; nothing in it says the number is live. | Risk (documentation staleness) | `sync_file_sources.py --check` prints 21; ADR-001 section 1.3 and U1 | A reader treats 20 as current and misses that the gate file is now covered | P3 | No change to the ADR; this document records the current number. If the ADR is ever revised, update section 1.3 | none |
-| F-06 | The published Status Dashboard's application view depends on `https://preview-chat-...space-z.ai/api/v1`. Observed 2026-12-10 at 12:25 EET: HTTP 502 on both the health path and the root. That is a time-stamped observation, not a standing availability claim, and nothing in CI can detect either state. | Architectural risk | `frontend/file-status/src/api/config.ts`; live check in section 11.2 | While the host is unavailable the app tab cannot sign in, and a reader of the board would conclude the app is broken rather than that a tunnel moved | P1 | Implement FIT-1 (R2, section 8.2), which removes the dependency; until then the host is a deployment fact with no owner in the repository | R2, which needs no founder decision |
+| F-06 | **RESOLVED by FIT-1.** The published Status Dashboard's application view depended on an external preview API host. Observed 2026-12-10 at 12:25 EET: HTTP 502 on both the health path and the root. That observation is kept as history, not as a standing availability claim. The File no longer names any host: the demonstration runs on synthetic fixtures through a Demo Stub, so there is no dependency left to fail, and CI now fails if a host or a network transport returns to the File's sources. | Architectural risk, closed | `frontend/file-status/src/api/client.ts`, `src/demo/`; section 8.2 | None now. While it was open, the app tab could not sign in and a reader of the board would conclude the app was broken rather than that a tunnel moved | - | closed; nothing further | none |
 | F-07 | No audit read surface: `backend/app/modules/audit/` contains `models.py` and `service.py` only, no router. Audit events are written and cannot be read through the API by anyone, founder included. | Missing capability | `ls backend/app/modules/audit`; `backend/app/api.py` includes no audit router | "Audit and operational monitoring" cannot be evidenced to a client, an auditor or the founder from the product | P1 | Add a tenant-scoped, permission-gated read endpoint with pagination and filters, and a test that a client identity sees only its own events | none |
 | F-08 | Two things recorded as one, and only one of them is closed. **Resolved defect:** at the baseline, `executor_for()` fell back to `_default_executor`, which returned `{"status": "ok", "task_code": ...}`, so `advance()` marked a step and a run completed with no business logic behind them. **Still open:** `EXECUTORS` remains an empty registry, so no workflow step does any business work. | Defect (correctness), resolved by R1; missing capability, open | `backend/app/workflow_engine/engine.py` (`executor_for`, `_fail_step`), `backend/app/workflow_engine/retry.py` (`MissingExecutor`, `FailureCategory.UNREGISTERED_EXECUTOR`), `backend/tests/test_workflow_engine.py`, `backend/tests/test_workflow_worker.py` | The false success is gone: an unregistered task type fails the step, the task and the run, non-retryably, and the failure names the task type. The capability gap is unchanged: a run cannot yet bookkeep, reconcile, extract or post anything | P1 | R1 is implemented (PR #4, merge `1fea6c3`, implementation `26a908b`); the regression tests are `test_executor_lookup_fails_closed_and_the_failure_is_non_retryable`, `test_a_task_type_with_no_executor_fails_the_step_and_the_run` and `test_the_same_workflow_completes_once_an_executor_is_registered`. What remains is M12: register the first real business executor. R1 is not business capability and must not be read as it | M12 for the business executor; nothing outstanding for R1 |
 | F-09 | Client accounting binding is client-level, not entity-level: `core.client_accounting_configurations.external_entity_reference` sits on the client row while `core.client_entities` has no external reference. | Architectural risk | `backend/app/modules/engagements/models.py` lines 104 to 116; `backend/app/modules/clients/models.py` lines 131 to 146 | With one Site holding several legal entities, two entities cannot be told apart in the external system | P1 | Move or duplicate the external reference onto `core.client_entities`, with a uniqueness constraint per client | FD-4 |
@@ -471,7 +473,7 @@ The runtime role `acos_app` owns nothing, has no `BYPASSRLS` and no DDL; migrati
 
 ### 6.8 The Status Dashboard's external dependency
 
-`frontend/file-status/src/api/config.ts` names one host. `test_the_api_base_url_lives_in_one_constant` keeps the host out of every other file; it cannot keep the host correct or available. On 2026-12-10 at 12:25 EET the host answered HTTP 502 for both `/api/v1/health` and `/`, so the File's app view cannot sign in today.
+Until FIT-1 the File's application view signed in against one host, named in `frontend/file-status/src/api/config.ts`, and a test kept that host out of every other file but could not keep it correct or available; on 2026-12-10 at 12:25 EET it answered HTTP 502 for both `/api/v1/health` and `/`. Since FIT-1 the File names no host at all and the demonstration answers from synthetic fixtures in the page, so no external availability question reaches the published File. The 502 is kept as a dated observation in F-06 and A-2.
 
 This is not asserted to be a data exposure, and nothing here claims the host held production data. What is asserted is narrower and fully evidenced: the published page's demonstration depends on a host outside the repository, that host was not serving when checked on 2026-12-10 at 12:25 EET, and no check anywhere notices either state.
 
@@ -540,7 +542,7 @@ The work is organised in four tracks, because the items differ in kind and must 
 
 | Track | Items | When | Why it sits here |
 | --- | --- | --- | --- |
-| Immediate safety remediation | R1 missing-executor guard (landed, PR #4), R2 FIT-1, R3 knowledge isolation coverage, R4 documentation corrections | before or alongside M10 | each removes a way the system can mislead, and none depends on a founder decision or on the accounting work |
+| Immediate safety remediation | R1 missing-executor guard (landed, PR #4), R2 FIT-1 (landed in the pull request that carries this line), R3 knowledge isolation coverage, R4 documentation corrections | before or alongside M10 | each removes a way the system can mislead, and none depends on a founder decision or on the accounting work |
 | Critical-path accounting foundation | M10, M11, M12, M13 | in order | the product's core capability, and each step needs the one before it |
 | Parallel engineering | M14 audit read and monitoring | alongside M10 | independent, cheap, and it makes every later verification possible |
 | Deferred frontend restructuring | M15 client portal application | last | real work with a deployment cost that blocks nothing today |
@@ -583,21 +585,23 @@ Criteria 1 and 2 are proved by `test_a_task_type_with_no_executor_fails_the_step
 
 ### 8.2 R2: FIT-1, the Status Dashboard demonstration on synthetic data
 
-**Status: an approved architectural requirement whose implementation is deferred.** ADR-001 section 6.2 decides that the dashboard's demonstration uses synthetic data through an isolated Demo Stub, must not connect to real client production data, and must be identified as synthetic. Section 13 carries restoring it as FIT-1. This is not an open question and this document does not reopen it: the current live-API arrangement is a recorded deviation from a decision already taken.
+**Status: implemented in the change that carries this line.** ADR-001 section 6.2 decides that the dashboard's demonstration uses synthetic data through an isolated Demo Stub, must not connect to real client production data, and must be identified as synthetic. Section 13 of that record carried restoring it as FIT-1; it is now implemented and that section records it as done. What follows keeps the requirement, the prerequisites as they were analysed, and what the implementation did with each.
 
 **Objective.** The File's application view renders from a Demo Stub, makes no network call, and is labelled as synthetic data.
 
-**Technical prerequisites, verified in the tree.** These are the real dependencies, and none of them is a founder decision:
-1. `frontend/file-status/src/api/client.ts` is written by `backend/scripts/sync_file_sources.py` (`COPIES` plus a `PATCHES` entry). A stub therefore has to arrive through the sync mechanism, or the File's client has to stop being a generated copy. That is a design choice inside the implementation, not a decision for the founder.
-2. `frontend/file-status/src/api/config.ts` loses the host it exists for, and `test_the_api_base_url_lives_in_one_constant` has to be replaced by a check that the File carries no external host at all.
-3. `test_the_file_carries_every_live_screen` must keep passing: the screens stay, only their data source changes.
-4. The board and the demonstration stay separate, and the File must not become a second source of truth for application screens (ADR-001 section 6.4).
+**Technical prerequisites, as verified in the tree before the work.** None of them was a founder decision, and each is answered below:
+1. `frontend/file-status/src/api/client.ts` was written by `backend/scripts/sync_file_sources.py` (`COPIES` plus a `PATCHES` entry), so a stub had to arrive through the sync or the File's client had to stop being a generated copy. **Done:** the client stopped being a copy. It is hand-maintained in the File, removed from `COPIES` and from `PATCHES`, and `test_the_demo_stub_is_not_overwritten_by_the_sync` fails if it returns.
+2. `frontend/file-status/src/api/config.ts` lost the host it existed for, and `test_the_api_base_url_lives_in_one_constant` had to be replaced. **Done:** `config.ts` is deleted, and three checks replace the old one: no external host, no network transport, and no real authentication flow.
+3. `test_the_file_carries_every_live_screen` must keep passing. **Done:** it passes; the screens stay, only their data source changed.
+4. The board and the demonstration stay separate. **Done:** `test_the_board_does_not_depend_on_the_demonstration` fails if the board reaches into the demonstration's data layer.
 
-**Acceptance criteria.** The published page makes no network call; the demonstration renders from synthetic data; a label identifying synthetic data appears on every screen of the demonstration; a test fails if any external host returns to the File's sources; the File is republished with a new generation.
+**What the implementation is.** `src/api/client.ts` answers every call from `src/demo/fixtures.ts` in memory, with the operational client's exports and method signatures, and returns the API's own 404 for a client asking for another client's records. `src/demo/session.ts` holds two synthetic personas (founder, one client) with reserved `.invalid` addresses, and `src/App.tsx` switches between them. A permanent Arabic banner sits in the page chrome outside the scrolling application window. Every action is a simulation on the in-memory copy and a reload discards it. Nothing was added to the backend, and `Origin: null` was not enabled.
+
+**Acceptance criteria, and where each was measured.** The page makes no network call (a browser measurement of the built File: 16 resource entries, every one same-origin on the Files host, zero external origins); the demonstration renders from synthetic data (both personas, all 16 founder tabs and all 9 client tabs, no error text); a label appears on every screen of the demonstration (the banner is outside the scrolling window and carries the text the tests pin); a test fails if any external host returns (three tests, listed above); the File is republished with a new generation (recorded in the pull request and in ADR-001 section 14.4).
 
 **Out of scope.** Any change to the operational frontend, and any change to the Demo Stub's data beyond what the demonstration needs.
 
-**Why it is sequenced here rather than last.** It removes finding F-06 (a published page whose app tab depends on a host outside the repository, currently answering 502), and it is small compared with any milestone. The external environment behind that host (A-1) stops mattering the moment the stub lands, which is the point.
+**Why it was sequenced here rather than last.** It removed finding F-06 (a published page whose app tab depended on a host outside the repository, answering 502 when checked), and it is small compared with any milestone. The external environment behind that host (A-1) stopped mattering when the stub landed, which was the point.
 
 ### 8.3 R3: knowledge isolation coverage
 
@@ -748,7 +752,7 @@ Counts are exact: findings and conflicts first, then the domain rows of section 
 
 **Not counted above.** C-02 and C-04 carry no priority in this table: C-02 is a founder decision (FD-1) rather than a finding, and C-04 is scoped inside M10. C-05 is recorded as a strength. Every other row of section 4 and every finding of section 5 appears in exactly one row of the table above, so the totals reconcile: 47 rows, 0 at P0.
 
-**Why there is no P0, and what that rests on.** The controls that would normally carry a P0 are present and tested: forced row level security with a catalog walk in CI, application authorisation checked by three static or live tests, a real-data guard that refuses any client record not marked synthetic, and no confirmed evidence that any deployment holds real client data. That last clause is deliberately narrow. The external preview API's backing environment is unknown (A-1), so this document draws no conclusion about what that environment holds, in either direction: it is not claimed to hold real client data, and it is not claimed to hold only synthetic data. If A-1 resolves to an environment holding real client data with the current controls, this distribution changes before anything else in it does.
+**Why there is no P0, and what that rests on.** The controls that would normally carry a P0 are present and tested: forced row level security with a catalog walk in CI, application authorisation checked by three static or live tests, a real-data guard that refuses any client record not marked synthetic, and no confirmed evidence that any deployment holds real client data. That last clause is deliberately narrow. The external preview API's backing environment was never established (A-1), so this document draws no conclusion about what that environment held, in either direction: it is not claimed to have held real client data, and it is not claimed to have held only synthetic data. Since FIT-1 the published File makes no request to it, so that environment no longer bears on what the File shows. If A-1 resolves to an environment holding real client data with the current controls, this distribution changes before anything else in it does.
 
 ### 9.2 Dependency table
 
@@ -880,7 +884,6 @@ Only decisions that need the founder are listed. Each one is a choice between de
 
 | Item | What it is | Why deferred | Where it is recorded |
 | --- | --- | --- | --- |
-| FIT-1 | Restore the Status Dashboard's isolated demonstration on synthetic data through a Demo Stub | Approved by ADR-001 section 6.2; the implementation is a separate change, sequenced as R2 here | ADR-001 sections 6.2 and 13, and R2 in section 8.2 |
 | `apps/` and `packages/` | The target directory layout and the four candidate packages | No second consumer exists; the Files renderer cannot resolve an import outside its project directory, and none of the three routes in ADR-001 section 7 is chosen | ADR-001 sections 5 and 7 |
 | Build orchestrator | Turborepo, Nx or similar | Two applications with two build systems do not demonstrate the need | ADR-001 section 5.5 |
 | API type generation | Generating `frontend/src/api/types.ts` from the OpenAPI document | Needs a decision on where generation runs; today the types are hand-maintained (P3) | ADR-001 open decision 5 |
@@ -889,15 +892,17 @@ Only decisions that need the founder are listed. Each one is a choice between de
 | Object storage migration | Moving document content off the filesystem | Needs the hosting decision (FD-3) and a provider account | `docs/deployment-config.md` |
 | PITR and WAL archiving | Continuous backup | Same hosting decision; the nightly dump path is the only proven one | `docs/deployment-config.md` "Backups and recovery" |
 
+FIT-1 was in this table until the change that carries this line. It is implemented; section 8.2 records what was done and how it was measured.
+
 ### 11.2 Unverified external assumptions
 
 The seven assumptions the task named, each with what this analysis could establish and the exact check that would settle the rest. Nothing below is inferred to be fine.
 
-**A-1. What environment backs the external preview API host in `frontend/file-status/src/api/config.ts`?**
-**UNVERIFIED.** The repository records the host and nothing else: no owner, no deployment description, no infrastructure file. It is not claimed to be production and not claimed to be synthetic, and no conclusion about the data classification of that environment can be drawn until this is resolved. **How to check:** ask the founder which environment the tunnel exposes, or read the platform project that serves that subdomain; the repository cannot answer it.
+**A-1. What environment backed the external preview API host the File used to name?**
+**UNVERIFIED, and no longer load-bearing.** The repository recorded the host and nothing else: no owner, no deployment description, no infrastructure file. It is not claimed to have been production and not claimed to have been synthetic, and no conclusion about the data classification of that environment is drawn. Since FIT-1 the File names no host and makes no request, so nothing in the published page depends on the answer. **How to check, if it ever matters again:** ask the founder which environment the tunnel exposed, or read the platform project that served that subdomain; the repository cannot answer it.
 
-**A-2. Does the preview host currently answer?**
-**VERIFIED: no.** Two requests on 2026-12-10 at 12:25 EET, `GET /api/v1/health` and `GET /`, both answered HTTP 502 with the hosting platform's error page (6.6 s and 7.3 s). The domain resolves and the platform answers; the upstream behind it is not serving. This is recorded as finding F-06.
+**A-2. Did the preview host answer?**
+**VERIFIED: no, at the time measured.** Two requests on 2026-12-10 at 12:25 EET, `GET /api/v1/health` and `GET /`, both answered HTTP 502 with the hosting platform's error page (6.6 s and 7.3 s). The domain resolved and the platform answered; the upstream behind it was not serving. That is a dated observation and not a claim about the host now, which no longer matters to the File: FIT-1 removed the dependency. Recorded as finding F-06.
 
 **A-3. What access controls protect the external Files publication?**
 **PARTLY VERIFIED, and only to the extent of one reported setting.** For `https://files.instinct.com/9b29z7hceo6b` the hosting platform returned `access: PRIVATE` at generation 28, published revision `filerevision-01M9E914K3AM6G1GNC9VV1SFKT`. That value is recorded exactly as the platform returned it. It is not an independently verified owner-only guarantee: how the platform enforces it, what a shared link permits, whether reads are logged, and whether any other access path exists are all **unverified**. **How to check:** the platform's access log and its documentation for the `PRIVATE` setting, neither of which the repository can reach.
@@ -1034,3 +1039,22 @@ R1 (section 8.1) is implemented on `main`. PR #4 merged as `1fea6c3227c17c63e85a
 What this document claims about R1 stops there: an unregistered task type no longer produces a completed step or a successful run. It does not claim a business executor exists. `EXECUTORS` is still empty, no `_default_executor` remains anywhere under `backend/`, and the first real ledger executor stays M12's deliverable.
 
 One piece of the evidence behind that needed correcting, and it is recorded here rather than quietly fixed: the worker test that proves a transient failure is retried raised `TransientError` without importing it, so what the engine classified was a `NameError` and the test passed for the wrong reason. The same change that carries this paragraph imports the symbol and asserts the recorded category and reason, so the test now fails if the import goes away.
+
+### 13.7 FIT-1 after implementation
+
+R2/FIT-1 (section 8.2) is implemented in the pull request that carries this section, on branch `feat/status-dashboard-synthetic-demo`. The code, the sync script, the File's tests, the File's own client and two architecture documents changed; nothing in the backend application changed, and no migration was added.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| the suite | `python3 -m pytest -q --junitxml=...` in `backend/` | `499 passed, 1 skipped, 0 failed` |
+| the board's figures | `python3 scripts/build_status.py --junit ... --check` | `status figures match this run and this tree` |
+| the File's copies | `python3 scripts/sync_file_sources.py --check` | `all 20 File copies match frontend/src` |
+| the File's tests | `python3 -m pytest -q tests/test_status_board.py` | 19 passed |
+| the File's TypeScript | `npx tsc -p file-status --noEmit` in `frontend/` | exit 0, no output |
+| the published page | a Files build of this tree opened in a browser; every tab walked, `performance.getEntriesByType('resource')` read | 16 resource entries, all same-origin on the Files host, zero external; 16 founder tabs and 9 client tabs render with data and no error text; the banner is visible in both; console clean; a simulated approval moved the pending count from 3 to 2; the portal's access-boundary panel answered `مرفوض (404)` for another client's records |
+| the demonstration's organization | `frontend/file-status/src/demo/organization.ts` read, and eight drift tests over the blueprint data in `test_status_board.py` | 7 divisions, 83 roles, 20 active, 63 inactive, 6 agents, all derived from `DIVISIONS`, `ROLES` and `AGENTS`; division totals reconcile; every role, chief and agent-role assignment names a defined record |
+| publication | `tools file build`, then `tools file publish` | generation **31**, revision `filerevision-01M9G0E9NPZ0DSMGAM6M4RE44B`, access `PRIVATE`, https://files.instinct.com/9b29z7hceo6b; the plain URL was reopened afterwards and served that revision with the banner, the blueprint summary, 7 departments summing to 83 positions, 6 agents, and zero external origins |
+| earlier publications, kept as history | the same two commands, earlier in the same pull request | generation **30**, revision `filerevision-01M9FZDJHC357BYPR870TKV3MA` (the blueprint alignment), and generation **29**, revision `filerevision-01M9FY6B3994QM4SVHM3Y39AEH` (the first FIT-1 publication) |
+| CI on the head | GitHub Actions run `48547771139` on `d559114`, pull request #6 | `success`; all five jobs green; backend `507 passed, 1 skipped, 0 failed`, and both gates inside it passed |
+
+What this section does not claim: that the platform renders the File identically to the build that was measured, that any fixture record corresponds to a real one (none does, by design), or that the operational frontend behaves differently. It did not change.

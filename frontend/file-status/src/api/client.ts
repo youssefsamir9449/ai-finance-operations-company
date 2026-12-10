@@ -1,58 +1,76 @@
-import { API_BASE_URL } from './config';
 /**
- * The API client every live screen goes through.
+ * The File's client: an API-shaped Demo Stub over synthetic data.
  *
- * It carries the three things the backend contract requires (TIS-001 Part 6.2,
- * Part 7.4): the standard response envelope is unwrapped here, so a screen only
- * ever sees `data` or a thrown `ApiError`; every mutating call gets an
- * `Idempotency-Key` unless the caller supplies one; and the bearer token comes
- * from one place, so no screen can fetch without it.
+ * The published File is a demonstration. The operational client lives at
+ * `frontend/src/api/client.ts` and is not copied here any more: it talks to a
+ * real backend, and ADR-001 section 6.2 requires this page to run on synthetic
+ * local data with no backend or external API behind it.
+ *
+ * So this module keeps the same shape the screens were written against — the
+ * same exports, the same method names and the same promise types from
+ * `./types` — and answers every call from `../demo/fixtures` in memory. There is
+ * no `fetch`, no `XMLHttpRequest`, no socket and no base URL here; a screen
+ * cannot reach a network through this module even by mistake. `backend/
+ * scripts/sync_file_sources.py` no longer writes this file, and
+ * `backend/tests/test_status_board.py` fails if it goes back to being a copy.
+ *
+ * What is simulated, and what a visitor sees about it:
+ *
+ * - Identity: a synthetic principal per persona (`../demo/session`). No login
+ *   call, no token, no session storage of anything real.
+ * - Reads: synthetic records, clearly invented, in the payload shapes the
+ *   operational API uses.
+ * - Actions: applied to the in-memory copy and gone on reload. The screens say
+ *   so, and the page carries a permanent banner that says the same.
+ *
+ * `ApiError` is kept because the screens catch it and show its message; nothing
+ * here throws it for a network reason, because there is no network.
  */
 import type {
   AccessTicket,
   AccountCodeMappingRow,
   AgentPerformance,
+  AgentRow,
+  AgentVersionRow,
+  AgentInstanceRow,
+  ApprovalQueue,
+  ApprovalRequest,
   BudgetRow,
   ClientRow,
+  CompanyOverview,
+  ContractRow,
+  CostSummary,
+  DepartmentRow,
   DocumentRow,
   DocumentVersionRow,
+  ExceptionRow,
+  ExceptionSummary,
   ExtractionRow,
   JournalDraftRow,
   JournalEvidenceRow,
-  PromotionResult,
-  ReportingRunRow,
-  TransactionDraftRow,
-  UploadInitResult,
-  AgentRow,
-  ApprovalQueue,
-  ApprovalRequest,
-  CompanyOverview,
-  CostSummary,
-  ExceptionRow,
-  ExceptionSummary,
   LoginResult,
-  Principal,
-  AgentInstanceRow,
-  AgentVersionRow,
-  ContractRow,
-  DepartmentRow,
   PositionRow,
+  Principal,
+  PromotionResult,
   ReconciliationRow,
   ReportingRelationshipRow,
-  WorkflowRow,
-  WorkflowRunRow,
+  ReportingRunRow,
   SecurityControl,
   SupportRequestRow,
   SystemHealth,
   TaskRow,
+  TransactionDraftRow,
+  UploadInitResult,
+  WorkflowRow,
+  WorkflowRunRow,
 } from './types';
-
-export interface Envelope<T> {
-  success: boolean;
-  data: T;
-  meta: { request_id: string; timestamp?: string };
-  error: { code: string; message: string; details?: unknown } | null;
-}
+import { createDemoData, type DemoData } from '../demo/fixtures';
+import {
+  demoPrincipal,
+  demoSessionActive,
+  endDemoSession,
+  startDemoSession,
+} from '../demo/session';
 
 export class ApiError extends Error {
   readonly code: string;
@@ -68,298 +86,643 @@ export class ApiError extends Error {
   }
 }
 
-const BASE: string = API_BASE_URL;
-const TOKEN_KEY = 'acos.access_token';
+/** The demonstration's whole mutable state. Reloading the page replaces it. */
+let data: DemoData = createDemoData();
 
-/** Session storage, not local: closing the tab ends the session. */
+/** Start over from the fixtures, for a persona switch or a manual reset. */
+export function resetDemoData(): void {
+  data = createDemoData();
+}
+
+const DEMO_TOKEN = 'demo-session';
+let memoryToken: string | null = DEMO_TOKEN;
+
+/**
+ * The screens only ask whether a session exists. Nothing is read from or written
+ * to browser storage: there is no real token to keep, and the Files renderer's
+ * sandboxed frame refuses storage anyway.
+ */
 export function getToken(): string | null {
-  try {
-    return window.sessionStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
+  // The demonstration is signed in unless the visitor pressed خروج; choosing a
+  // persona starts it again, so a switch never lands on the login screen.
+  return demoSessionActive() ? DEMO_TOKEN : memoryToken;
 }
 
 export function setToken(token: string): void {
-  try {
-    window.sessionStorage.setItem(TOKEN_KEY, token);
-  } catch {
-    /* private mode: the token stays in memory for this page only */
-  }
+  memoryToken = token;
 }
 
 export function clearToken(): void {
-  try {
-    window.sessionStorage.removeItem(TOKEN_KEY);
-  } catch {
-    /* nothing to clear */
-  }
-}
-
-let memoryToken: string | null = null;
-
-function currentToken(): string | null {
-  return memoryToken ?? getToken();
+  memoryToken = null;
 }
 
 export function rememberToken(token: string | null): void {
   memoryToken = token;
-  if (token) setToken(token);
-  else clearToken();
-}
-
-function idempotencyKey(): string {
-  const cryptoObj = window.crypto as Crypto | undefined;
-  if (cryptoObj && typeof cryptoObj.randomUUID === 'function') return cryptoObj.randomUUID();
-  return `idem-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-
-export interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
-  body?: unknown;
-  idempotencyKey?: string;
-  auth?: boolean;
-  signal?: AbortSignal;
-}
-
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const method = options.method ?? 'GET';
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
-  if (options.auth !== false) {
-    const token = currentToken();
-    if (token) headers.Authorization = `Bearer ${token}`;
-  }
-  if (MUTATING.has(method)) headers['Idempotency-Key'] = options.idempotencyKey ?? idempotencyKey();
-
-  let response: Response;
-  try {
-    response = await fetch(`${BASE}${path}`, {
-      method,
-      headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      signal: options.signal,
-    });
-  } catch (error) {
-    throw new ApiError(0, 'NETWORK_ERROR', 'The API could not be reached.', String(error));
-  }
-
-  const text = await response.text();
-  let payload: unknown = null;
-  if (text) {
-    try {
-      payload = JSON.parse(text);
-    } catch {
-      payload = null;
-    }
-  }
-
-  const envelope = payload as Envelope<T> | null;
-  if (envelope && typeof envelope === 'object' && 'success' in envelope) {
-    if (envelope.success) return envelope.data;
-    const code = envelope.error?.code ?? 'HTTP_ERROR';
-    if (response.status === 401) rememberToken(null);
-    throw new ApiError(
-      response.status,
-      code,
-      envelope.error?.message ?? 'The request could not be completed.',
-      envelope.error?.details,
-    );
-  }
-
-  if (!response.ok) {
-    if (response.status === 401) rememberToken(null);
-    throw new ApiError(response.status, 'HTTP_ERROR', `Request failed (${response.status}).`);
-  }
-  return payload as T;
 }
 
 /* ------------------------------------------------------------------ */
-/* Auth                                                                */
+/* Auth: a synthetic principal, never a credential                     */
 /* ------------------------------------------------------------------ */
 
-export async function login(email: string, password: string): Promise<LoginResult> {
-  const result = await request<LoginResult>('/auth/login', {
-    method: 'POST',
-    body: { email, password },
-    auth: false,
-  });
-  rememberToken(result.access_token);
-  return result;
+/**
+ * Signing in is a formality here: the demonstration starts signed in, and any
+ * submitted value returns the persona the visitor is looking at. No credential is
+ * stored, checked or transmitted, because there is nothing to authenticate
+ * against.
+ */
+export async function login(_email: string, _password: string): Promise<LoginResult> {
+  startDemoSession();
+  memoryToken = DEMO_TOKEN;
+  return {
+    access_token: DEMO_TOKEN,
+    token_type: 'demo',
+    expires_in: 0,
+    principal: demoPrincipal(),
+  };
 }
 
 export async function me(): Promise<Principal> {
-  return request<Principal>('/auth/me');
+  if (!demoSessionActive()) {
+    throw new ApiError(401, 'DEMO_SIGNED_OUT', 'الجلسة التجريبية اتقفلت. اختار الشخصية تاني من فوق.');
+  }
+  return demoPrincipal();
 }
 
 export function logout(): void {
-  rememberToken(null);
+  memoryToken = null;
+  endDemoSession();
+}
+
+/**
+ * The upload the real client performs against a short-lived ticket. Here the file
+ * is recorded against the synthetic client and nothing is transmitted: the bytes
+ * never leave the page.
+ */
+export async function uploadToTicket(url: string, file: File): Promise<void> {
+  const clientId = demoClientIdFromTicket(url);
+  const list = data.documents[clientId] ?? (data.documents[clientId] = []);
+  const pending = list.find((row) => row.processing_status === 'awaiting_upload');
+  const uploaded: DocumentRow = pending
+    ? { ...pending, file_name: file.name, file_size: file.size, processing_status: 'pending_scan', received_at: new Date().toISOString() }
+    : {
+        id: `demo-doc-${list.length + 1}-${clientId}`,
+        client_id: clientId,
+        document_code: `DOC-DEMO-${list.length + 1}`,
+        document_type: 'uploaded',
+        file_name: file.name,
+        mime_type: file.type || 'application/octet-stream',
+        file_size: file.size,
+        storage_key: `demo/${clientId}/${file.name}`,
+        checksum_sha256: 'demo-checksum-local',
+        classification: 'synthetic',
+        processing_status: 'pending_scan',
+        received_at: new Date().toISOString(),
+      };
+  if (pending) {
+    data.documents[clientId] = list.map((row) => (row.id === pending.id ? uploaded : row));
+  } else {
+    list.unshift(uploaded);
+  }
+  data.documentVersions[uploaded.id] = [
+    {
+      id: `demo-ver-${uploaded.id}-1`,
+      document_id: uploaded.id,
+      version_number: 1,
+      storage_key: uploaded.storage_key,
+      checksum_sha256: uploaded.checksum_sha256,
+      created_at: new Date().toISOString(),
+    },
+  ];
+  data.extractions[uploaded.id] = data.extractions[uploaded.id] ?? [];
+}
+
+function demoClientIdFromTicket(url: string): string {
+  // `demo://upload/<client>/<name>`: the client travels in the ticket so the
+  // simulated upload lands on the right synthetic account.
+  const parts = url.split('/');
+  return parts[3] ?? data.clients[0].id;
+}
+
+/* ------------------------------------------------------------------ */
+/* Derived summaries                                                   */
+/* ------------------------------------------------------------------ */
+
+function countBy<T>(rows: T[], key: (row: T) => string | null | undefined): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const row of rows) {
+    const value = key(row) ?? 'unknown';
+    out[value] = (out[value] ?? 0) + 1;
+  }
+  return out;
+}
+
+function approvalSummary(): CompanyOverview['approvals'] {
+  const pending = data.approvals.filter((row) => row.status === 'pending');
+  const oldest = pending
+    .map((row) => row.created_at)
+    .sort()[0] ?? null;
+  return {
+    pending: pending.length,
+    by_type: countBy(pending, (row) => row.approval_type),
+    oldest_pending_at: oldest,
+    decided: data.approvals.filter((row) => row.status !== 'pending').length,
+  };
+}
+
+function exceptionSummary(): ExceptionSummary {
+  return {
+    total: data.exceptions.length,
+    unresolved: data.exceptions.filter((row) => row.status !== 'resolved').length,
+    by_severity: countBy(data.exceptions, (row) => row.severity),
+    by_status: countBy(data.exceptions, (row) => row.status),
+  };
+}
+
+function taskSummary(): CompanyOverview['tasks'] {
+  const open = data.tasks.filter((row) => row.status !== 'completed');
+  const overdue = open.filter((row) => row.due_at !== null && row.due_at < new Date().toISOString());
+  return {
+    total: data.tasks.length,
+    by_status: countBy(data.tasks, (row) => row.status),
+    open: open.length,
+    overdue: overdue.length,
+  };
+}
+
+function health(): SystemHealth {
+  const engaged = data.controls.filter((row) => row.engaged).map((row) => row.code);
+  return { database: 'demo (بيانات في الذاكرة)', kill_switches_engaged: engaged, kill_switch_count: engaged.length };
+}
+
+/* ------------------------------------------------------------------ */
+/* Helpers over the synthetic state                                    */
+/* ------------------------------------------------------------------ */
+
+function requireApproval(id: string): ApprovalRequest {
+  const found = data.approvals.find((row) => row.id === id);
+  if (!found) throw new ApiError(404, 'NOT_FOUND', 'طلب الموافقة التجريبي مش موجود.');
+  return found;
+}
+
+/**
+ * Client-scoped reads answer only for the persona's own client.
+ *
+ * This is not a security control: every fixture is already in the page, and
+ * nothing here can leak anything that is not synthetic. It exists so the
+ * demonstration's own access-boundary panel tells the truth — a portal identity
+ * asking for another client's records must get the 404 the real API would give
+ * it, not a cheerful empty list that reads like an open door.
+ */
+function assertClientScope(clientId: string): void {
+  const principal = demoPrincipal();
+  if (principal.corporate_scope) return;
+  if (clientId !== principal.tenant_id) {
+    throw new ApiError(404, 'NOT_FOUND', 'العميل مش موجود في نطاق حسابك.');
+  }
+}
+
+function requireClient(id: string): ClientRow {
+  const found = data.clients.find((row) => row.id === id);
+  if (!found) throw new ApiError(404, 'NOT_FOUND', 'العميل التجريبي مش موجود.');
+  return found;
+}
+
+function requireRun(runId: string): ReportingRunRow {
+  for (const rows of Object.values(data.reportingRuns)) {
+    const found = rows.find((row) => row.id === runId);
+    if (found) return found;
+  }
+  throw new ApiError(404, 'NOT_FOUND', 'التقرير التجريبي مش موجود.');
+}
+
+function replaceRun(updated: ReportingRunRow): ReportingRunRow {
+  const key = updated.client_id ?? '';
+  const rows = data.reportingRuns[key] ?? [];
+  data.reportingRuns[key] = rows.map((row) => (row.id === updated.id ? updated : row));
+  return updated;
+}
+
+function requireDocument(documentId: string): DocumentRow {
+  for (const rows of Object.values(data.documents)) {
+    const found = rows.find((row) => row.id === documentId);
+    if (found) return found;
+  }
+  throw new ApiError(404, 'NOT_FOUND', 'المستند التجريبي مش موجود.');
+}
+
+function patchDocument(documentId: string, patch: Partial<DocumentRow>): DocumentRow {
+  for (const [clientId, rows] of Object.entries(data.documents)) {
+    const index = rows.findIndex((row) => row.id === documentId);
+    if (index >= 0) {
+      const updated = { ...rows[index], ...patch };
+      data.documents[clientId] = rows.map((row) => (row.id === documentId ? updated : row));
+      return updated;
+    }
+  }
+  throw new ApiError(404, 'NOT_FOUND', 'المستند التجريبي مش موجود.');
+}
+
+function requireWorkflowRun(runId: string): WorkflowRunRow {
+  const found = data.workflowRuns.find((row) => row.id === runId);
+  if (!found) throw new ApiError(404, 'NOT_FOUND', 'تشغيل سير العمل التجريبي مش موجود.');
+  return found;
+}
+
+function patchWorkflowRun(runId: string, patch: Partial<WorkflowRunRow>): WorkflowRunRow {
+  const current = requireWorkflowRun(runId);
+  const updated = { ...current, ...patch };
+  data.workflowRuns = data.workflowRuns.map((row) => (row.id === runId ? updated : row));
+  return updated;
+}
+
+function requireSupport(id: string): SupportRequestRow {
+  for (const rows of Object.values(data.support)) {
+    const found = rows.find((row) => row.id === id);
+    if (found) return found;
+  }
+  throw new ApiError(404, 'NOT_FOUND', 'التذكرة التجريبية مش موجودة.');
+}
+
+function requireControl(code: string): SecurityControl {
+  const found = data.controls.find((row) => row.code === code);
+  if (!found) throw new ApiError(404, 'NOT_FOUND', 'المفتاح التجريبي مش موجود.');
+  return found;
+}
+
+function patchControl(code: string, patch: Partial<SecurityControl>): SecurityControl {
+  const updated = { ...requireControl(code), ...patch };
+  data.controls = data.controls.map((row) => (row.code === code ? updated : row));
+  return updated;
+}
+
+function requireAgent(agentId: string): AgentRow {
+  const found = data.agents.find((row) => row.id === agentId);
+  if (!found) throw new ApiError(404, 'NOT_FOUND', 'الوكيل التجريبي مش موجود.');
+  return found;
+}
+
+function patchAgent(agentId: string, patch: Partial<AgentRow>): AgentRow {
+  const updated = { ...requireAgent(agentId), ...patch };
+  data.agents = data.agents.map((row) => (row.id === agentId ? updated : row));
+  return updated;
 }
 
 /* ------------------------------------------------------------------ */
 /* Screens                                                             */
 /* ------------------------------------------------------------------ */
 
-/**
- * Send a file to the short-lived ticket the API minted (TIS-001 Part 6.10).
- * The ticket URL is same-origin and already carries its own authorization, so
- * this path deliberately does not go through `request`: no bearer token, no
- * envelope, raw bytes.
- */
-export async function uploadToTicket(url: string, file: File): Promise<void> {
-  const response = await fetch(url, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/octet-stream' },
-    body: file,
-  });
-  if (response.ok) return;
-  let message = `الرفع فشل (${response.status})`;
-  try {
-    const body = (await response.json()) as Envelope<unknown>;
-    message = body?.error?.message ?? message;
-  } catch {
-    /* keep the status message */
-  }
-  throw new ApiError(response.status, 'UPLOAD_FAILED', message);
-}
-
 export const api = {
-  companyOverview: (signal?: AbortSignal) =>
-    request<CompanyOverview>('/dashboard/company', { signal }),
-  costs: (signal?: AbortSignal) => request<CostSummary>('/dashboard/costs', { signal }),
-  agentsPerformance: (signal?: AbortSignal) =>
-    request<AgentPerformance>('/dashboard/agents', { signal }),
-  systemHealth: (signal?: AbortSignal) => request<SystemHealth>('/dashboard/system-health', { signal }),
+  companyOverview: async (_signal?: AbortSignal): Promise<CompanyOverview> => ({
+    generated_at: new Date().toISOString(),
+    organization_name: data.clients[0]?.organization_name ?? null,
+    departments: data.departments.length,
+    agents: {
+      total: data.agents.length,
+      by_status: countBy(data.agents, (row) => row.status),
+    },
+    agent_instances: data.agentInstances.length,
+    clients: {
+      total: data.clients.length,
+      by_status: countBy(data.clients, (row) => row.status),
+    },
+    tasks: taskSummary(),
+    approvals: approvalSummary(),
+    exceptions: exceptionSummary(),
+    costs: data.costs,
+    system_health: health(),
+  }),
+  costs: async (_signal?: AbortSignal): Promise<CostSummary> => data.costs,
+  agentsPerformance: async (_signal?: AbortSignal): Promise<AgentPerformance> => data.performance,
+  systemHealth: async (_signal?: AbortSignal): Promise<SystemHealth> => health(),
 
-  approvalQueues: (signal?: AbortSignal) => request<ApprovalQueue[]>('/approvals/queues', { signal }),
-  decideApproval: (id: string, decision: 'approved' | 'rejected', reason?: string) =>
-    request<ApprovalRequest>(`/approvals/${id}/${decision === 'approved' ? 'approve' : 'reject'}`, {
-      method: 'POST',
-      body: reason ? { decision_reason: reason } : {},
-    }),
+  approvalQueues: async (_signal?: AbortSignal): Promise<ApprovalQueue[]> => {
+    const pending = data.approvals.filter((row) => row.status === 'pending');
+    const queues = new Map<string, ApprovalRequest[]>();
+    for (const row of pending) {
+      queues.set(row.approval_type, [...(queues.get(row.approval_type) ?? []), row]);
+    }
+    return [...queues.entries()].map(([queue, requests]) => ({ queue, count: requests.length, requests }));
+  },
+  decideApproval: async (
+    id: string,
+    decision: 'approved' | 'rejected',
+    reason?: string,
+  ): Promise<ApprovalRequest> => {
+    const current = requireApproval(id);
+    const updated: ApprovalRequest = {
+      ...current,
+      status: decision,
+      execution_status: decision === 'approved' ? 'executed' : 'not_executed',
+      resolved_at: new Date().toISOString(),
+      evidence: { ...(current.evidence ?? {}), decision_reason: reason ?? null, simulated: true },
+    };
+    data.approvals = data.approvals.map((row) => (row.id === id ? updated : row));
+    return updated;
+  },
 
-  tasks: (signal?: AbortSignal) => request<TaskRow[]>('/tasks', { signal }),
-  agents: (signal?: AbortSignal) => request<AgentRow[]>('/agents', { signal }),
+  tasks: async (_signal?: AbortSignal): Promise<TaskRow[]> => data.tasks,
+  agents: async (_signal?: AbortSignal): Promise<AgentRow[]> => data.agents,
 
-  exceptions: (signal?: AbortSignal) => request<ExceptionRow[]>('/exceptions', { signal }),
-  exceptionsSummary: (signal?: AbortSignal) =>
-    request<ExceptionSummary>('/dashboard/exceptions', { signal }),
-  escalateException: (id: string, severity: string) =>
-    request<ExceptionRow>(`/exceptions/${id}/escalate`, { method: 'POST', body: { severity } }),
-  resolveException: (id: string, resolution: string, status: string) =>
-    request<ExceptionRow>(`/exceptions/${id}/resolve`, {
-      method: 'POST',
-      body: { resolution, status },
-    }),
+  exceptions: async (_signal?: AbortSignal): Promise<ExceptionRow[]> => data.exceptions,
+  exceptionsSummary: async (_signal?: AbortSignal): Promise<ExceptionSummary> => exceptionSummary(),
+  escalateException: async (id: string, severity: string): Promise<ExceptionRow> => {
+    const current = data.exceptions.find((row) => row.id === id);
+    if (!current) throw new ApiError(404, 'NOT_FOUND', 'الاستثناء التجريبي مش موجود.');
+    const updated: ExceptionRow = { ...current, severity, status: 'investigating' };
+    data.exceptions = data.exceptions.map((row) => (row.id === id ? updated : row));
+    return updated;
+  },
+  resolveException: async (id: string, resolution: string, status: string): Promise<ExceptionRow> => {
+    const current = data.exceptions.find((row) => row.id === id);
+    if (!current) throw new ApiError(404, 'NOT_FOUND', 'الاستثناء التجريبي مش موجود.');
+    const updated: ExceptionRow = {
+      ...current,
+      resolution,
+      status,
+      resolved_at: status === 'resolved' ? new Date().toISOString() : current.resolved_at,
+    };
+    data.exceptions = data.exceptions.map((row) => (row.id === id ? updated : row));
+    return updated;
+  },
 
-  budgets: (signal?: AbortSignal) => request<BudgetRow[]>('/budgets', { signal }),
+  budgets: async (_signal?: AbortSignal): Promise<BudgetRow[]> => data.budgets,
 
-  clients: (signal?: AbortSignal) => request<ClientRow[]>('/clients', { signal }),
-  createClient: (body: {
+  clients: async (_signal?: AbortSignal): Promise<ClientRow[]> => data.clients,
+  createClient: async (body: {
     client_code: string;
     legal_name: string;
     data_classification: string;
     country_code?: string | null;
     reporting_currency?: string | null;
-  }) => request<ClientRow>('/clients', { method: 'POST', body }),
-  updateClient: (
+  }): Promise<ClientRow> => {
+    const created: ClientRow = {
+      id: `demo-client-${data.clients.length + 1}`,
+      client_code: body.client_code,
+      legal_name: body.legal_name,
+      organization_name: data.clients[0]?.organization_name ?? null,
+      status: 'onboarding',
+      data_classification: body.data_classification,
+      reporting_currency: body.reporting_currency ?? 'EGP',
+      country_code: body.country_code ?? null,
+      preferred_language: 'ar',
+      timezone: 'Africa/Cairo',
+      activated_at: null,
+      source_reference: 'demo-simulated',
+    };
+    data.clients = [...data.clients, created];
+    data.documents[created.id] = [];
+    data.reportingRuns[created.id] = [];
+    data.support[created.id] = [];
+    data.contracts[created.id] = [];
+    data.reconciliations[created.id] = [];
+    data.transactionDrafts[created.id] = [];
+    data.journalDrafts[created.id] = [];
+    return created;
+  },
+  updateClient: async (
     clientId: string,
-    body: {
-      legal_name?: string;
-      country_code?: string | null;
-      reporting_currency?: string | null;
-    },
-  ) => request<ClientRow>(`/clients/${clientId}`, { method: 'PATCH', body }),
+    body: { legal_name?: string; country_code?: string | null; reporting_currency?: string | null },
+  ): Promise<ClientRow> => {
+    const current = requireClient(clientId);
+    const updated: ClientRow = {
+      ...current,
+      legal_name: body.legal_name ?? current.legal_name,
+      country_code: body.country_code ?? current.country_code,
+      reporting_currency: body.reporting_currency ?? current.reporting_currency,
+    };
+    data.clients = data.clients.map((row) => (row.id === clientId ? updated : row));
+    return updated;
+  },
 
-  reportingRuns: (clientId: string, signal?: AbortSignal) =>
-    request<ReportingRunRow[]>(`/clients/${clientId}/reporting-runs`, { signal }),
-  submitReport: (runId: string) =>
-    request<ReportingRunRow>(`/reporting-runs/${runId}/submit-review`, { method: 'POST', body: {} }),
-  validateReport: (runId: string, status: 'validated' | 'rejected') =>
-    request<ReportingRunRow>(`/reporting-runs/${runId}/validate`, { method: 'POST', body: { status } }),
-  releaseReport: (runId: string, approvalRequestId: string) =>
-    request<ReportingRunRow>(`/reporting-runs/${runId}/release`, {
-      method: 'POST',
-      body: { approval_request_id: approvalRequestId },
-    }),
-  approvedApprovals: (signal?: AbortSignal) =>
-    request<ApprovalRequest[]>('/approvals?status=approved', { signal }),
+  reportingRuns: async (clientId: string, _signal?: AbortSignal): Promise<ReportingRunRow[]> => {
+    assertClientScope(clientId);
+    return data.reportingRuns[clientId] ?? [];
+  },
+  submitReport: async (runId: string): Promise<ReportingRunRow> => {
+    const current = requireRun(runId);
+    return replaceRun({ ...current, review_status: 'pending_review' });
+  },
+  validateReport: async (runId: string, status: 'validated' | 'rejected'): Promise<ReportingRunRow> => {
+    const current = requireRun(runId);
+    return replaceRun({ ...current, review_status: status });
+  },
+  releaseReport: async (runId: string, _approvalRequestId: string): Promise<ReportingRunRow> => {
+    const current = requireRun(runId);
+    return replaceRun({
+      ...current,
+      publication_status: 'released',
+      released_at: new Date().toISOString(),
+    });
+  },
+  approvedApprovals: async (_signal?: AbortSignal): Promise<ApprovalRequest[]> =>
+    data.approvals.filter((row) => row.status === 'approved'),
 
-  documents: (clientId: string, signal?: AbortSignal) =>
-    request<DocumentRow[]>(`/clients/${clientId}/documents`, { signal }),
-  documentVersions: (documentId: string, signal?: AbortSignal) =>
-    request<DocumentVersionRow[]>(`/documents/${documentId}/versions`, { signal }),
-  documentExtractions: (documentId: string, signal?: AbortSignal) =>
-    request<ExtractionRow[]>(`/documents/${documentId}/extractions`, { signal }),
-  initiateUpload: (body: {
+  documents: async (clientId: string, _signal?: AbortSignal): Promise<DocumentRow[]> => {
+    assertClientScope(clientId);
+    return data.documents[clientId] ?? [];
+  },
+  documentVersions: async (documentId: string, _signal?: AbortSignal): Promise<DocumentVersionRow[]> =>
+    data.documentVersions[documentId] ?? [],
+  documentExtractions: async (documentId: string, _signal?: AbortSignal): Promise<ExtractionRow[]> =>
+    data.extractions[documentId] ?? [],
+  initiateUpload: async (body: {
     client_id: string;
     file_name: string;
     mime_type: string;
     file_size: number;
-  }) => request<UploadInitResult>('/documents/upload', { method: 'POST', body }),
-  requestExtraction: (documentId: string) =>
-    request<ExtractionRow>(`/documents/${documentId}/extract`, { method: 'POST', body: {} }),
-  validateExtraction: (documentId: string, decision: 'validated' | 'rejected') =>
-    request<{ document_id: string; processing_status: string | null }>(
-      `/documents/${documentId}/validate`,
-      { method: 'POST', body: { decision } },
-    ),
-  downloadUrl: (documentId: string) =>
-    request<AccessTicket>(`/documents/${documentId}/download-url`, { method: 'POST', body: {} }),
+  }): Promise<UploadInitResult> => {
+    requireClient(body.client_id);
+    const list = data.documents[body.client_id] ?? (data.documents[body.client_id] = []);
+    const document: DocumentRow = {
+      id: `demo-doc-new-${list.length + 1}-${body.client_id}`,
+      client_id: body.client_id,
+      document_code: `DOC-DEMO-${list.length + 1}`,
+      document_type: 'uploaded',
+      file_name: body.file_name,
+      mime_type: body.mime_type,
+      file_size: body.file_size,
+      storage_key: `demo/${body.client_id}/${body.file_name}`,
+      checksum_sha256: 'demo-checksum-local',
+      classification: 'synthetic',
+      processing_status: 'awaiting_upload',
+      received_at: null,
+    };
+    data.documents[body.client_id] = [document, ...list];
+    return {
+      document,
+      upload: {
+        url: `demo://upload/${body.client_id}/${encodeURIComponent(body.file_name)}`,
+        method: 'PUT',
+        purpose: 'document_upload',
+        expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
+      },
+    };
+  },
+  requestExtraction: async (documentId: string): Promise<ExtractionRow> => {
+    patchDocument(documentId, { processing_status: 'extraction_requested' });
+    const created: ExtractionRow = {
+      id: `demo-ext-new-${documentId}`,
+      document_id: documentId,
+      extraction_model: 'demo-extractor',
+      validation_status: 'pending',
+      created_at: new Date().toISOString(),
+    };
+    data.extractions[documentId] = [created, ...(data.extractions[documentId] ?? [])];
+    return created;
+  },
+  validateExtraction: async (
+    documentId: string,
+    decision: 'validated' | 'rejected',
+  ): Promise<{ document_id: string; processing_status: string | null }> => {
+    const updated = patchDocument(documentId, {
+      processing_status: decision === 'validated' ? 'validated' : 'extraction_rejected',
+    });
+    data.extractions[documentId] = (data.extractions[documentId] ?? []).map((row, index) =>
+      index === 0 ? { ...row, validation_status: decision } : row,
+    );
+    return { document_id: updated.id, processing_status: updated.processing_status };
+  },
+  downloadUrl: async (documentId: string): Promise<AccessTicket> => {
+    const document = requireDocument(documentId);
+    return {
+      url: `demo://download/${document.id}/${encodeURIComponent(document.file_name ?? 'document')}`,
+      method: 'GET',
+      purpose: 'document_download',
+      expires_at: new Date(Date.now() + 5 * 60_000).toISOString(),
+    };
+  },
 
-  transactionDrafts: (clientId: string, signal?: AbortSignal) =>
-    request<TransactionDraftRow[]>(`/clients/${clientId}/transaction-drafts`, { signal }),
-  promoteTransaction: (draftId: string, approvalRequestId: string) =>
-    request<PromotionResult>(`/transaction-drafts/${draftId}/promote`, {
-      method: 'POST',
-      body: { approval_request_id: approvalRequestId },
+  transactionDrafts: async (clientId: string, _signal?: AbortSignal): Promise<TransactionDraftRow[]> => {
+    assertClientScope(clientId);
+    return data.transactionDrafts[clientId] ?? [];
+  },
+  promoteTransaction: async (draftId: string, _approvalRequestId: string): Promise<PromotionResult> => {
+    let found: TransactionDraftRow | null = null;
+    for (const [clientId, rows] of Object.entries(data.transactionDrafts)) {
+      const current = rows.find((row) => row.id === draftId);
+      if (!current) continue;
+      const promoted: TransactionDraftRow = { ...current, transaction_status: 'promoted' };
+      data.transactionDrafts[clientId] = rows.map((row) => (row.id === draftId ? promoted : row));
+      found = promoted;
+      break;
+    }
+    if (found === null) throw new ApiError(404, 'NOT_FOUND', 'المعاملة التجريبية مش موجودة.');
+    const journalId = found.journal_draft_id ?? `demo-jdraft-sim-${found.id}`;
+    return {
+      transaction_draft_id: found.id,
+      journal_draft_id: journalId,
+      journal_reference: `JV-DEMO-${found.id.slice(-3)}`,
+      mapping: {
+        source_field: 'transaction_type',
+        source_value: found.transaction_type ?? 'unknown',
+        client_specific: true,
+        currency_specific: true,
+        debit_account_code: found.proposed_account_code ?? '5100',
+        credit_account_code: '2100',
+      },
+      lines: [
+        {
+          id: `${journalId}-l1`,
+          line_number: 1,
+          account_code: found.proposed_account_code ?? '5100',
+          debit_amount: found.amount,
+          credit_amount: null,
+        },
+        {
+          id: `${journalId}-l2`,
+          line_number: 2,
+          account_code: '2100',
+          debit_amount: null,
+          credit_amount: found.amount,
+        },
+      ],
+    };
+  },
+  journalDrafts: async (clientId: string, _signal?: AbortSignal): Promise<JournalDraftRow[]> => {
+    assertClientScope(clientId);
+    return data.journalDrafts[clientId] ?? [];
+  },
+  journalEvidence: async (draftId: string, _signal?: AbortSignal): Promise<JournalEvidenceRow[]> =>
+    data.journalEvidence[draftId] ?? [],
+  accountCodeMappings: async (_signal?: AbortSignal): Promise<AccountCodeMappingRow[]> => data.mappings,
+
+  reconciliations: async (clientId: string, _signal?: AbortSignal): Promise<ReconciliationRow[]> => {
+    assertClientScope(clientId);
+    return data.reconciliations[clientId] ?? [];
+  },
+  contracts: async (clientId: string, _signal?: AbortSignal): Promise<ContractRow[]> => {
+    assertClientScope(clientId);
+    return data.contracts[clientId] ?? [];
+  },
+
+  supportRequests: async (clientId: string, _signal?: AbortSignal): Promise<SupportRequestRow[]> => {
+    assertClientScope(clientId);
+    return data.support[clientId] ?? [];
+  },
+  openSupportRequest: async (
+    clientId: string,
+    body: { subject: string; body: string },
+  ): Promise<SupportRequestRow> => {
+    requireClient(clientId);
+    const created: SupportRequestRow = {
+      id: `demo-ticket-new-${Date.now()}`,
+      client_id: clientId,
+      subject: body.subject,
+      body: body.body,
+      status: 'open',
+      opened_by: demoPrincipal().email,
+      opened_by_client_user: !demoPrincipal().corporate_scope,
+      client_note: null,
+      internal_note: null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    data.support[clientId] = [created, ...(data.support[clientId] ?? [])];
+    return created;
+  },
+  updateSupportRequest: async (
+    id: string,
+    body: { status?: string; client_note?: string },
+  ): Promise<SupportRequestRow> => {
+    const current = requireSupport(id);
+    const updated: SupportRequestRow = {
+      ...current,
+      status: body.status ?? current.status,
+      client_note: body.client_note ?? current.client_note,
+      updated_at: new Date().toISOString(),
+    };
+    const rows = data.support[current.client_id] ?? [];
+    data.support[current.client_id] = rows.map((row) => (row.id === id ? updated : row));
+    return updated;
+  },
+
+  departments: async (_signal?: AbortSignal): Promise<DepartmentRow[]> => data.departments,
+  positions: async (_signal?: AbortSignal): Promise<PositionRow[]> => data.positions,
+  reportingRelationships: async (_signal?: AbortSignal): Promise<ReportingRelationshipRow[]> =>
+    data.relationships,
+  suspendAgent: async (agentId: string): Promise<AgentRow> => patchAgent(agentId, { status: 'suspended' }),
+  activateAgent: async (agentId: string): Promise<AgentRow> => patchAgent(agentId, { status: 'active' }),
+  agentVersions: async (agentId: string, _signal?: AbortSignal): Promise<AgentVersionRow[]> =>
+    data.agentVersions[agentId] ?? [],
+  agentInstances: async (_signal?: AbortSignal): Promise<AgentInstanceRow[]> => data.agentInstances,
+  workflows: async (_signal?: AbortSignal): Promise<WorkflowRow[]> => data.workflows,
+  workflowRuns: async (status?: string, _signal?: AbortSignal): Promise<WorkflowRunRow[]> =>
+    status ? data.workflowRuns.filter((row) => row.status === status) : data.workflowRuns,
+  pauseWorkflowRun: async (runId: string): Promise<WorkflowRunRow> =>
+    patchWorkflowRun(runId, { status: 'paused' }),
+  resumeWorkflowRun: async (runId: string): Promise<WorkflowRunRow> =>
+    patchWorkflowRun(runId, { status: 'running' }),
+  cancelWorkflowRun: async (runId: string): Promise<WorkflowRunRow> =>
+    patchWorkflowRun(runId, { status: 'cancelled', completed_at: new Date().toISOString() }),
+
+  controls: async (_signal?: AbortSignal): Promise<SecurityControl[]> => data.controls,
+  engageControl: async (code: string): Promise<SecurityControl> =>
+    patchControl(code, {
+      engaged: true,
+      source: 'demo-simulated',
+      reason: 'اتفعّل من العرض التجريبي.',
+      engaged_at: new Date().toISOString(),
     }),
-  journalDrafts: (clientId: string, signal?: AbortSignal) =>
-    request<JournalDraftRow[]>(`/clients/${clientId}/journal-drafts`, { signal }),
-  journalEvidence: (draftId: string, signal?: AbortSignal) =>
-    request<JournalEvidenceRow[]>(`/journal-drafts/${draftId}/evidence`, { signal }),
-  accountCodeMappings: (signal?: AbortSignal) =>
-    request<AccountCodeMappingRow[]>('/account-code-mappings', { signal }),
-
-  reconciliations: (clientId: string, signal?: AbortSignal) =>
-    request<ReconciliationRow[]>(`/clients/${clientId}/reconciliations`, { signal }),
-  contracts: (clientId: string, signal?: AbortSignal) =>
-    request<ContractRow[]>(`/clients/${clientId}/contracts`, { signal }),
-
-  supportRequests: (clientId: string, signal?: AbortSignal) =>
-    request<SupportRequestRow[]>(`/clients/${clientId}/support-requests`, { signal }),
-  openSupportRequest: (clientId: string, body: { subject: string; body: string }) =>
-    request<SupportRequestRow>(`/clients/${clientId}/support-requests`, { method: 'POST', body }),
-  updateSupportRequest: (id: string, body: { status?: string; client_note?: string }) =>
-    request<SupportRequestRow>(`/support-requests/${id}/update`, { method: 'POST', body }),
-
-  departments: (signal?: AbortSignal) => request<DepartmentRow[]>('/departments', { signal }),
-  positions: (signal?: AbortSignal) => request<PositionRow[]>('/positions', { signal }),
-  reportingRelationships: (signal?: AbortSignal) =>
-    request<ReportingRelationshipRow[]>('/reporting-relationships', { signal }),
-  suspendAgent: (agentId: string) =>
-    request<AgentRow>(`/agents/${agentId}/suspend`, { method: 'POST', body: {} }),
-  activateAgent: (agentId: string) =>
-    request<AgentRow>(`/agents/${agentId}/activate`, { method: 'POST', body: {} }),
-  agentVersions: (agentId: string, signal?: AbortSignal) =>
-    request<AgentVersionRow[]>(`/agents/${agentId}/versions`, { signal }),
-  agentInstances: (signal?: AbortSignal) =>
-    request<AgentInstanceRow[]>('/agent-instances', { signal }),
-  workflows: (signal?: AbortSignal) => request<WorkflowRow[]>('/workflows', { signal }),
-  workflowRuns: (status?: string, signal?: AbortSignal) =>
-    request<WorkflowRunRow[]>(`/workflow-runs${status ? `?status=${status}` : ''}`, { signal }),
-  pauseWorkflowRun: (runId: string) =>
-    request<WorkflowRunRow>(`/workflow-runs/${runId}/pause`, { method: 'POST', body: {} }),
-  resumeWorkflowRun: (runId: string) =>
-    request<WorkflowRunRow>(`/workflow-runs/${runId}/resume`, { method: 'POST', body: {} }),
-  cancelWorkflowRun: (runId: string) =>
-    request<WorkflowRunRow>(`/workflow-runs/${runId}/cancel`, { method: 'POST', body: {} }),
-
-  controls: (signal?: AbortSignal) => request<SecurityControl[]>('/security/controls', { signal }),
-  engageControl: (code: string) =>
-    request<SecurityControl>(`/security/controls/${code}/engage`, { method: 'POST', body: {} }),
-  releaseControl: (code: string) =>
-    request<SecurityControl>(`/security/controls/${code}/release`, { method: 'POST', body: {} }),
+  releaseControl: async (code: string): Promise<SecurityControl> =>
+    patchControl(code, { engaged: false, source: 'demo-simulated', reason: null, engaged_at: null }),
 };

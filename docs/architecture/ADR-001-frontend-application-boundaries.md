@@ -11,7 +11,7 @@
 | Repository | `youssefsamir9449/ai-finance-operations-company`, branch `main` at `7797c01` |
 | Supersedes | Nothing. No earlier architecture decision record exists in this repository. |
 | Findings register | Section 2.6. Every defect, stale claim, uncovered file and unresolved assumption the inspection turned up, each with its path, the claim as written, what the code does, and the consequence of leaving it alone. |
-| Deviation | Section 6.2 records the Status Dashboard's current application view as a deviation from the decision, and section 13 carries restoring the isolated demonstration as FIT-1. |
+| Deviation, resolved | Section 6.2's application-view requirement was recorded as a deviation from 2026-12-10 and is now met: FIT-1 is implemented and published as generation 29 (section 13, evidence in section 14.4). The pre-FIT-1 state is kept in section 6.2 as labelled history. |
 | Related | `docs/milestone-7-frontend.md`, `docs/milestone-9-client-portal.md`, `docs/deployment-config.md`, `frontend/file-status/README.md`, `README.md` |
 
 Every claim below carries one of three labels:
@@ -22,7 +22,7 @@ Every claim below carries one of three labels:
 
 Nothing in this document authorizes moving, renaming or restructuring a file. The `apps/` and `packages/` layout in section 3 is a target, not a description of the tree.
 
-Every problem found during the inspection is written down in the findings register in section 2.6, including the ones that did not change the decision. No finding is fixed by this record: the documents that are wrong are described as wrong, not edited.
+Every problem found during the inspection is written down in the findings register in section 2.6, including the ones that did not change the decision. That record fixed none of them: the documents that were wrong were described as wrong, not edited. A later change, FIT-1, fixed five of them (D1, D2, P1, P2, A2) and each of those carries a `[CLOSED by FIT-1]` marker; the rest of the register still stands as written.
 
 ---
 
@@ -56,7 +56,7 @@ documentation/      the TIS-001 Part 3.1 documentation tree; mostly placeholder 
 | Build | `vite build` (`frontend/package.json`), output `frontend/dist` | The platform's Files renderer compiles the `.tsx` sources with esbuild in headless Chrome |
 | Entry | `frontend/index.html` → `frontend/src/main.tsx` | `frontend/file-status/src/App.tsx` (and `src/main.tsx` for the hosted build) |
 | Dependencies | `react`, `react-dom` only (`package.json` dependencies) | No `package.json`; the renderer supplies React |
-| API access | `frontend/src/api/client.ts`, base from `VITE_API_BASE`, default `/api/v1` | `frontend/file-status/src/api/client.ts`, a copy, base from one constant in `src/api/config.ts` |
+| API access | `frontend/src/api/client.ts`, base from `VITE_API_BASE`, default `/api/v1` | none: `frontend/file-status/src/api/client.ts` is a Demo Stub answering from synthetic fixtures in the page |
 | Served by | The backend, `app.mount("/app", StaticFiles(directory=frontend/dist))` in `backend/app/main.py` | The Files platform; the repository has no publish job |
 | Purpose | The operational application | The published status board and, behind a tab, the app's own screens |
 
@@ -67,14 +67,13 @@ documentation/      the TIS-001 Part 3.1 documentation tree; mostly placeholder 
 - 11 straight copies (`COPIES`): `blueprint.ts`, `commercial.ts`, `commercial-views.tsx`, `ops.ts`, `ops-views.tsx`, `scene.tsx`, `workforce.ts`, `workforce-views.tsx`, `App.tsx` → `deck-app.tsx`, `api/types.ts`, `api/client.ts`.
 - 9 live-screen copies (`LIVE`): `auth.tsx`, `login.tsx`, `portal.tsx`, `shell.tsx`, `ui.tsx`, `views-finance.tsx`, `views-foundation.tsx`, `views.tsx`, `live.css`.
 - 20 files in total. `python3 backend/scripts/sync_file_sources.py --check` printed `all 20 File copies match frontend/src` and exited 0 when run for this document.
-- Four adaptations, applied by name in `PATCHES`, plus one prepended import in `PREPEND`:
+- Three adaptations, applied by name in `PATCHES`. `api/client.ts` is no longer copied at all (see section 2.2), so the fourth adaptation and the prepended import are gone:
 
 | File | Adaptation | Reason recorded in the script |
 | --- | --- | --- |
 | `shell.tsx` | blueprint tab imports `../deck-app` instead of `../App` | the blueprint tab renders the deck copy the File carries |
 | `ui.tsx` | `useLastRefreshAt` reads the refresh timestamp through `useState`/`useEffect` instead of `useSyncExternalStore` | the renderer's React has no `useSyncExternalStore` |
 | `login.tsx` | `import.meta.env` lookups replaced by an empty `ENV` record | no `import.meta.env` in a static bundle |
-| `api/client.ts` | `BASE` becomes `API_BASE_URL` from `./config`, with the import prepended | the File has no `import.meta.env`; its base URL is one constant |
 
 The script refuses to write a copy when the text an adaptation replaces has disappeared: it raises `SystemExit` naming the file and the missing anchor, and tells the reader to fix the adaptation rather than the copy.
 
@@ -106,15 +105,18 @@ index.html
 
 ### 2.2 Status Dashboard (today's `frontend/file-status/`)
 
-**[CURRENT]** This directory is an Instinct Files project, not a Vite app and not part of the `/app` bundle. It presents two different things, and they must not be confused: the generated engineering-status board, and an application demonstration that is currently the real application pointed at an external API host. The second is a deviation from the decision, recorded in section 6.2.
+**[CURRENT]** This directory is an Instinct Files project, not a Vite app and not part of the `/app` bundle. It presents two different things, and they must not be confused: the generated engineering-status board, and an application demonstration that runs on synthetic local fixtures through an isolated Demo Stub. Since FIT-1 the second half meets the decision in section 6.2; before that it was the real application pointed at an external API host, and that earlier state is kept in section 6.2 as history.
 
 - No `package.json` and no Vite config. `frontend/file-status/tsconfig.json` sets `"types": []` and aliases `@instinct/files` to `../dev/instinct-files-shim.tsx`.
 - `src/App.tsx` is the page: a two-way switch between the status board (`src/board.tsx`) and the app's own `Root` (`src/root.tsx`), opened on the app view when the route is `/app` or the hash is `#app`.
-- The app view is the real application, not a reduced copy: it is the same `Root`, `AuthProvider`, `Shell` and `PortalShell` as `frontend/src`, with the same 16 founder tabs and 9 portal tabs.
-- The API host is one constant, `frontend/file-status/src/api/config.ts`: `export const API_BASE_URL = 'https://preview-chat-29dc44b7-7813-4a6d-af4d-ad1d5e294ac3.space-z.ai/api/v1'`. `backend/tests/test_status_board.py::test_the_api_base_url_lives_in_one_constant` fails if that host appears anywhere else in the File's sources.
+- The app view renders the real application's own screens, not a reduced copy: it is the same `Root`, `AuthProvider`, `Shell` and `PortalShell` as `frontend/src`, with the same 16 founder tabs and 9 portal tabs, and its data comes from the Demo Stub below rather than from a server.
+- The application demonstration's data boundary is `frontend/file-status/src/api/client.ts`, a Demo Stub with the operational client's exports and method signatures, answering from `frontend/file-status/src/demo/fixtures.ts` in memory. It has no host, no token and no transport: `backend/tests/test_status_board.py::test_the_file_names_no_external_api_host` fails on any `http(s)` host in the File's sources and `test_the_file_has_no_application_network_transport` fails on `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, `axios` or `import.meta.env`. `src/api/config.ts` no longer exists.
+- Identity is synthetic and local: `src/demo/session.ts` holds two personas with reserved `.invalid` addresses, the founder (`corporate_scope: true`) and one client (`corporate_scope: false`). `src/App.tsx` switches between them, and the demonstration opens signed in without a login request.
+- A permanent Arabic banner sits in the page chrome, outside the scrolling application window, so it cannot scroll away or be skipped by a screen: "عرض تجريبي ببيانات اصطناعية فقط. لا يوجد اتصال بالخادم أو ببيانات العملاء الحقيقية. الإجراءات محاكاة محلية وتُمسح عند إعادة التحميل."
+- `backend/scripts/sync_file_sources.py` no longer copies `api/client.ts`; the stub is hand-maintained in the File, and `test_the_demo_stub_is_not_overwritten_by_the_sync` fails if it returns to `COPIES`. The screens and `api/types.ts` are still copies.
 - The board's figures are generated, never typed: `src/status.generated.json` is written by `backend/scripts/build_status.py` from the junit XML of a pytest run, the alembic revision graph, and `src/status-log.json`. The file at this commit records `generated_at 2026-12-09T22:44:21+02:00`, `source_commit 0701a59`, suite `485 passed / 1 skipped / 0 failed`, migration head `0037_rls_coverage`, 38 revisions.
 - `src/status-log.json` holds the defect and blocker rows the counts summarise.
-- Published from an external hosting platform at `https://files.instinct.com/9b29z7hceo6b`. `frontend/file-status/README.md` documents the publication as PRIVATE, owner only; this record does not independently verify the platform's access controls. Publishing is a manual step (`tools file build`, `tools file publish`); no CI job publishes.
+- Published from an external hosting platform at `https://files.instinct.com/9b29z7hceo6b`. `frontend/file-status/README.md` records the publication as PRIVATE; that is the platform's reported setting and nothing more, and this record does not independently verify how the platform enforces it or whether any other access path exists. Publishing is a manual step (`tools file build`, `tools file publish`); no CI job publishes.
 
 ### 2.3 What the tests and CI enforce about the File
 
@@ -126,7 +128,15 @@ index.html
 | `test_migration_head_is_the_current_head` | a board that shows a head the chain has moved past |
 | `test_suite_counts_add_up`, `test_every_count_matches_the_rows_it_summarises` | a count that disagrees with the rows behind it |
 | `test_no_count_is_typed_into_the_board` | a typed KPI block returning to `blueprint.ts` |
-| `test_the_api_base_url_lives_in_one_constant` | the API host hard-coded outside `api/config.ts` |
+| `test_the_file_names_no_external_api_host` | any external host in the File's application sources, whatever it is called |
+| `test_the_file_has_no_application_network_transport` | `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, `axios` or a build-time environment read |
+| `test_the_file_client_is_the_demo_stub` | a File client that stops answering from the synthetic fixtures, or a screen that stops importing it |
+| `test_the_demo_stub_is_not_overwritten_by_the_sync` | the stub coming back into the sync's `COPIES`, or `api/config.ts` returning |
+| `test_the_demonstration_uses_no_real_authentication` | a bearer header, browser-stored session, or a demonstration identity outside `.invalid` |
+| `test_the_synthetic_banner_is_persistent` | the banner text, its marker, or its position outside the scrolling app window |
+| `test_both_demonstration_personas_are_reachable` | one of the two personas disappearing from the switch |
+| `test_the_board_does_not_depend_on_the_demonstration` | the status board reading the demonstration's data layer |
+| `test_the_fixtures_carry_only_invented_identities` | a fixture address that is not a reserved `.invalid` one |
 | `test_no_credential_is_stored_in_the_file` | a password literal, the founder account, a `ghp_`/`sk-` token in the File's sources |
 | `test_file_copies_match_their_source_of_truth` | a copy that no longer equals what `sync_file_sources.wanted()` would write |
 | `test_the_file_carries_every_live_screen` | a screen in `frontend/src/live/` that never reached the File |
@@ -163,9 +173,11 @@ index.html
 
 **[CURRENT]** Everything the inspection turned up, including what did not change the decision. Each finding gives the path, the claim as written, what the code actually does, and what happens if it is left alone. None of it is fixed here: the documents are described as wrong, not edited, and no source, CI or deployment file is touched.
 
+**Closure, added by FIT-1.** Five of these findings are closed by the change that implemented FIT-1, and each is marked `[CLOSED by FIT-1]` where it is described: **D1** (the File was described as a stub and was not), **D2** (the README contradicted itself about the app view), **P1** (the temporary preview host in `api/config.ts`), **P2** (the app tab's dependency on a `null` CORS allowance), and **A2** (whether that host answered). The text under each stays as it was written at the baseline; the marker says it no longer describes the tree. Nothing else in the register is closed.
+
 The IDs are stable so a later change can cite them. **D** is a documentation claim that no longer matches the code, **U** an uncovered file, **P** a deployment fact that lives in code, **V** a provenance inconsistency that reads like a defect, **A** an assumption that could not be verified.
 
-#### D1. The File is described as a demo stub; it is the real application
+#### D1. The File is described as a demo stub; it is the real application `[CLOSED by FIT-1]`
 
 - Path: `frontend/file-status/README.md`, section "Two views behind one switch".
 - Claim as written: "`src/api/client.ts` here is a stub that answers every call the screens make from `src/stub/seed.ts`", and "every screen that reads it sits under a sticky banner that says so in Arabic, above the app, on every tab".
@@ -215,14 +227,14 @@ The IDs are stable so a later change can cite them. **D** is a documentation cla
 - What the code does: `test_file_copies_match_their_source_of_truth` compares only what `wanted()` returns, and `test_the_file_carries_every_live_screen` walks only `frontend/src/live/`. Neither sees `root.tsx`, so no test and no CI step would notice the two diverging.
 - If left alone: the gate that chooses the founder shell or the portal in the published File can drift from the application's gate with nothing failing. The API would still refuse a portal identity's founder requests, so the visible failure is a broken-looking File rather than a leak, which is exactly why it would go unnoticed.
 
-#### P1. The File's API host is a temporary preview URL
+#### P1. The File's API host is a temporary preview URL `[CLOSED by FIT-1]`
 
 - Path: `frontend/file-status/src/api/config.ts`.
 - Claim as written: `export const API_BASE_URL = 'https://preview-chat-29dc44b7-7813-4a6d-af4d-ad1d5e294ac3.space-z.ai/api/v1'`.
 - What the code does: that constant is the entire configuration, and `test_the_api_base_url_lives_in_one_constant` keeps the host out of every other file. It cannot keep the host correct.
 - If left alone: the published page's behaviour depends on a host that is not part of the repository. When the host moves, the page still loads and its app tab stops working, with no failing check anywhere.
 
-#### P2. The File's app tab depends on a CORS allowance the repository refuses
+#### P2. The File's app tab depends on a CORS allowance the repository refuses `[CLOSED by FIT-1]`
 
 - Path: `docs/deployment-config.md`, "Cross-origin access"; `backend/app/core/config.py` (`cors_origins`, `cors_origin_regex`).
 - Claim as written: the document records that the File sends `Origin: null`, that the repository default refuses it, and that the founder enabled `null` in one deployment's `backend/.env`.
@@ -248,9 +260,9 @@ The IDs are stable so a later change can cite them. **D** is a documentation cla
 - The `485 passed / 1 skipped / 0 failed` figure is quoted as the content of `status.generated.json`, from the run on `0701a59`. No pytest run was performed to write this file.
 - If wrong: the ADR would describe an older tree. The pull request that carries this document runs the suite and the two checks that guard the figures, so the state at the reviewed head is recorded in section 14.2.
 
-#### A2. Whether the File's API host answers today
+#### A2. Whether the File's API host answers today `[CLOSED by FIT-1]`
 
-- Not checked. If it does not, the app tab is dead and no document says so.
+- Not checked at the baseline. If it did not, the app tab was dead and no document said so. On 2026-12-10 at 12:25 EET it answered HTTP 502; the File no longer names it.
 
 #### A3. Whether the Files platform can build from `apps/status-dashboard`
 
@@ -268,7 +280,7 @@ The IDs are stable so a later change can cite them. **D** is a documentation cla
 
 1. **Boundaries are documented per directory, not per application.** `frontend/` today contains a founder dashboard, a client portal and a static design deck in one bundle, with the portal separated only by the `corporate_scope` branch in `src/root.tsx`. A future agent asked to "add a client screen" has no document saying whether that belongs in `frontend/src/live/portal.tsx`, in a new app, or nowhere.
 2. **The published File and the operational app share code through copies.** 20 files are copies, four of them patched by text replacement. That mechanism is disciplined and CI-checked, but it is invisible to anyone reading the tree, and the README that explains it is partly stale (section 2.6).
-3. **The File can reach a live backend, and one document says it cannot.** `api/config.ts` names an external API host, the app view signs in against it, and `docs/deployment-config.md` explains why that only works where the deployment deliberately opens `Origin: null`. The decision requires the demonstration to run on synthetic data through a Demo Stub, so the current arrangement is a deviation from it, and nothing in the tree records that.
+3. **The File could reach a live backend, and one document said it could not.** `api/config.ts` named an external API host, the app view signed in against it, and `docs/deployment-config.md` explained why that only works where the deployment deliberately opens `Origin: null`. The decision requires the demonstration to run on synthetic data through a Demo Stub, so that arrangement was a deviation from it. FIT-1 removed the host and the stub now answers in the page; this paragraph is kept as the problem statement the decision was made against.
 
 The decision below fixes what each application is responsible for, where a new one may be added, and what may never cross a boundary. It deliberately does not move anything.
 
@@ -321,7 +333,8 @@ Rejected for now. The frontend's API types, permission codes and envelope shape 
 - **Target location:** `apps/status-dashboard/`, and only if the Files platform can host it from there. Until then it stays where it is. **[PROPOSED]**
 - **Responsibilities [DECISION]:** development progress monitoring; test and CI status presentation; migration and defect status; engineering limitations and blockers; a controlled demonstration of selected application screens.
 - **Constraints [DECISION]:** it remains an independent Files project; it must not become a second source of truth for application screens; it must not connect to real client production data; it must retain its Demo Stub and clearly identify sample data; it must not be treated as the actual operational frontend; its platform-specific build and runtime constraints must be respected.
-- **State [CURRENT], and the deviation:** built and published. The engineering-status board half matches its stated responsibility: generated figures, a status log, and a board that renders them. The application demonstration half does not. It is the real application: the same `Root`, `AuthProvider`, `Shell` and `PortalShell`, with the same 16 founder tabs and 9 portal tabs, and it calls an external API host named in `src/api/config.ts`. There is no `src/stub/` directory, no seed, and no demonstration label. That is a deviation from this decision, not an open question: the decision stands as written, the current implementation does not meet it, and restoring the isolated demonstration is carried as FIT-1 in section 13. Nothing here asserts what the external preview host is backed by; that environment has not been verified.
+- **State [CURRENT]:** built, published, and compliant with this decision since FIT-1. The engineering-status board half presents generated figures, a status log, and a board that renders them. The application demonstration half is the same `Root`, `AuthProvider`, `Shell` and `PortalShell` as the operational app, with the same 16 founder tabs and 9 portal tabs, but its data boundary is the File's own Demo Stub over synthetic fixtures: no host, no token, no transport, no backend. Both personas are reachable from a local switch, the synthetic-data banner is permanent, and every action is an in-memory simulation that a reload discards. Section 14.4 records the evidence.
+- **Historical state, before FIT-1 [HISTORICAL]:** the demonstration was the real application against an external API host named in `src/api/config.ts`, with no stub, no seed and no demonstration label. That was recorded here as a deviation from the decision, with FIT-1 carrying the repair. It is kept so the earlier text is not silently rewritten; it no longer describes the implementation. Nothing in either state asserts what that external preview host was backed by: the environment was never verified, and this record makes no claim about its contents.
 
 ### 6.3 Client Portal
 
@@ -391,7 +404,7 @@ The five things this decision keeps distinct, because conflating any two of them
 4. **Application-level authorization, which is spread across the suite.** `require(permission)`, `require_any(...)`, `require_corporate`, `ensure_tenant_access` (404 for a cross-tenant read) and `effective_tenant_filter` in `backend/app/core/deps.py`, exercised wherever the routes that use them are exercised. That is most of the 460 test functions under `backend/tests`, but it is not a permission matrix either.
 5. **The remaining gaps.** No test proves every tenant-scoped table's predicate is correct. No test proves every endpoint checks the permission it should. Corporate identities bypass tenant filters by design, so isolation does not apply to them at all. The OIDC path in `backend/app/modules/identity/provider.py` has never run against a real tenant. A future statement about isolation should name which of these five it rests on.
 
-**[DECISION]** The Status Dashboard is the application with the weakest claim: an externally hosted static page whose application view currently carries the real API client and calls an external preview API host (the deviation in section 6.2). Its engineering-status board presents generated figures; its application demonstration must present synthetic data through a Demo Stub. It must not connect to real client production data. Nothing in this record asserts what the preview host is backed by, neither production nor synthetic: that environment has not been verified. The `Origin: null` allowance its app view needs is a deployment decision taken outside this repository (`docs/deployment-config.md`), and this record does not change it.
+**[DECISION]** The Status Dashboard is the application with the weakest claim: an externally hosted static page. Its engineering-status board presents generated figures; its application demonstration presents synthetic data through a Demo Stub and must not connect to real client production data. Since FIT-1 that is what it does: the demonstration answers from synthetic fixtures in the page, carries no host and no network transport, and needs no CORS allowance at all. Before FIT-1 it carried the real API client against an external preview API host (the deviation section 6.2 keeps as history), and nothing in this record asserted what that host was backed by, neither production nor synthetic; that environment was never verified. The `Origin: null` allowance it once needed was a deployment decision taken outside this repository (`docs/deployment-config.md`), and this record did not change it.
 
 ---
 
@@ -458,7 +471,7 @@ Each risk comes from a finding in the register in section 2.6, and the register 
 | --- | --- | --- |
 | A copy drifts from `frontend/src` and the File shows stale behaviour | the mechanism is 20 copies, four of them text-patched | `sync_file_sources.py --check` in CI, plus `test_file_copies_match_their_source_of_truth`; the script refuses to write when an adaptation anchor disappears |
 | A duplicate is not covered by the sync at all | `frontend/file-status/src/root.tsx` is byte-identical to `frontend/src/root.tsx` and is in neither `COPIES` nor `LIVE` | add `root.tsx` to the sync list, or delete the copy and let `App.tsx` import it, as a small separate change |
-| The File's app view reaches a real backend | `api/config.ts` names an external API host and the app view signs in against it | the decision in section 6.2, the deviation it records, and FIT-1 in section 13; `test_no_credential_is_stored_in_the_file` keeps an account out of the tree |
+| The File's app view reaches a real backend | closed: the view answers from a Demo Stub over synthetic fixtures and the File names no host | the checks in section 2.3 that fail on any host, transport or real authentication; `test_no_credential_is_stored_in_the_file` still keeps an account out of the tree |
 | The File's API constant breaks silently | the constant names a temporary preview host; a restarted tunnel changes the host | a named tunnel or a stable server, and a document that says the constant is a deployment fact, not code |
 | The File's app tab cannot sign in on a normal deployment | the File sends `Origin: null`; the repository default refuses it | the deployment must add `null` deliberately; `docs/deployment-config.md` states the trade-off |
 | Documentation describes a tree that no longer exists | four stale statements in `frontend/file-status/README.md`, one in `docs/milestone-9-client-portal.md`, one in `docs/milestone-7-frontend.md` | correct them in a documentation change; the sync script's `PATCHES` table is the source of truth for adaptations |
@@ -472,9 +485,15 @@ Each risk comes from a finding in the register in section 2.6, and the register 
 
 This record decides none of the items below and does not propose that it will. Each names the finding it comes from.
 
-**Deferred implementation, which is not an open decision**
+**Implemented, no longer deferred**
 
-- **FIT-1, restore the isolated demonstration in the Status Dashboard.** The decision in section 6.2 stands: the dashboard's application demonstration uses synthetic data through a Demo Stub. The current implementation does not, and section 6.2 records that as a deviation. Restoring it is a separate implementation task, not part of this record, and it is larger than it looks. `frontend/file-status/src/api/client.ts` is written by the sync script from `frontend/src/api/client.ts` (`COPIES` plus a `PATCHES` entry), so a stub has to come out of the sync; `src/api/config.ts` loses the host it exists for; `backend/tests/test_status_board.py::test_the_api_base_url_lives_in_one_constant` has to be replaced by a check that the File carries no external host at all; and the demonstration labelling the decision requires has to be added above the screens. `test_the_file_carries_every_live_screen` should keep passing, because the screens stay and only their data source changes. The task is done when the page makes no network call and a new generation is published.
+- **FIT-1, the isolated demonstration in the Status Dashboard: implemented.** The decision in section 6.2 stands unchanged. What the task required, and what was done:
+  - the stub had to come out of the sync, because `frontend/file-status/src/api/client.ts` was written from `frontend/src/api/client.ts` through `COPIES` plus a `PATCHES` entry. It is now hand-maintained in the File, the sync no longer writes it, and `test_the_demo_stub_is_not_overwritten_by_the_sync` fails if it returns;
+  - `src/api/config.ts` is gone, because the host it existed to hold is gone;
+  - `test_the_api_base_url_lives_in_one_constant` is replaced by checks that fail on any external host, on any network transport, and on a real authentication flow;
+  - the demonstration labelling the decision requires is in the page chrome, above the screens and outside their scroll container;
+  - `test_the_file_carries_every_live_screen` still passes: the screens stay, only their data source changed.
+  Evidence, including the build and the published generation, is in section 14.4.
 
 **Open decisions**
 
@@ -494,6 +513,8 @@ This record decides none of the items below and does not propose that it will. E
 Two kinds of check are kept apart: what the author of this document ran, and what CI ran on the pull request.
 
 ### 14.1 Run by the author, in a fresh clone of `main` at `7797c01`
+
+This subsection records the state at that commit, before FIT-1. Two of its rows are superseded by 14.4: the File now does carry a Demo Stub, and `api/config.ts` no longer exists.
 
 | Check | Command or method | Result |
 | --- | --- | --- |
@@ -526,10 +547,34 @@ Every push to the branch starts a new run, so both the run number and the head a
 ### 14.3 Not verified, and therefore not claimed
 
 - Whether the suite is green at the commit that carries this file. The figure `485 passed / 1 skipped / 0 failed` is what `status.generated.json` records from the run on `0701a59`, and it is quoted as the file's content, not as a run performed by the author. The pull request runs the suite and the two checks that guard the figures, so the state at the reviewed head is measured in 14.2.
-- Whether the API host in `api/config.ts` answers today.
-- What that external preview host is backed by. It is not claimed to hold production data and not claimed to hold synthetic data; the environment has not been verified.
+- Whether the external API host the demonstration used before FIT-1 answers today. The File no longer names it, and nothing here depends on the answer.
+- What that external preview host was backed by. It is not claimed to have held production data and not claimed to have held synthetic data; the environment was never verified.
+- Whether the platform renders the published File identically to the browser build that was checked. The evidence in 14.4 is a browser measurement of a Files build of the same tree, plus the same-origin resource timeline; the renderer's behaviour at any later platform version is not asserted.
 - Whether a Files project can be built from a path other than the one the published File was created from (section 10, stage 2).
 - Anything about the Auth0 tenant, which does not exist.
+
+### 14.4 FIT-1: the implementation, measured
+
+Run on the branch that implements FIT-1, in the repository's own working tree, not quoted from an earlier record.
+
+| Check | Command or method | Result |
+| --- | --- | --- |
+| the File's copies match their source | `python3 backend/scripts/sync_file_sources.py --check` | `all 20 File copies match frontend/src`, exit 0 |
+| which files the sync still patches | `sync_file_sources.py` read | three copies patched (`shell.tsx`, `ui.tsx`, `login.tsx`); `api/client.ts` is no longer copied and `api/config.ts` does not exist |
+| the File has a Demo Stub | `find frontend/file-status/src -type f` and a read of `api/client.ts` | `src/api/client.ts` is the stub; `src/demo/fixtures.ts` and `src/demo/session.ts` hold the synthetic records and personas |
+| no external host, no transport | `python3 -m pytest -q tests/test_status_board.py` | the host, transport, stub, sync, authentication, banner, persona, board-independence and fixture-identity tests pass |
+| the screens still all arrive | the same run | `test_the_file_carries_every_live_screen` passes: 16 founder tabs and 9 portal tabs still present |
+| the File typechecks as a Files project | `npx tsc -p file-status --noEmit` | exit 0 |
+| the published page makes no external request | the built File opened in a browser; `performance.getEntriesByType('resource')` read from the frame | 16 resource entries, every one same-origin on the Files host; zero external origins. Founder: 16 tabs render with data and no error text. Client: 9 tabs render. Banner visible in both. Console clean. A simulated approval moved the pending count 3 to 2 |
+| the demonstration's organization | `frontend/file-status/src/demo/organization.ts` read, and eight tests in `test_status_board.py` over the blueprint data itself | divisions, roles and agents derive from `DIVISIONS`, `ROLES` and `AGENTS`; 7 divisions, 83 roles, 20 active, 63 inactive, 6 agents; every division's stated counts reconcile with the roles filed under it; every role has a division; every chief and every agent-role assignment names a defined role |
+| the rendered organization | the published File opened in a browser, the organization tab walked | 7 department rows; their position counts sum to 83; heads AG-01 to AG-05; the technology and corporate-services divisions show no recorded head, because the blueprint assigns those chief roles no agent; the workforce tab lists the six blueprint agents, all active |
+| publication | `tools file build`, then `tools file publish` | generation **31**, revision `filerevision-01M9G0E9NPZ0DSMGAM6M4RE44B`, access `PRIVATE`, https://files.instinct.com/9b29z7hceo6b |
+| earlier publications, kept as history | the same two commands, earlier in the same pull request | generation **30**, revision `filerevision-01M9FZDJHC357BYPR870TKV3MA`, the blueprint-alignment publication, and generation **29**, revision `filerevision-01M9FY6B3994QM4SVHM3Y39AEH`, the first FIT-1 publication before the alignment |
+| the published page itself | the plain File URL opened in a browser after publication; `performance.getEntriesByType('resource')` read again | redirects to revision `01M9G0E9NPZ0DSMGAM6M4RE44B`; 16 resource entries, all same-origin; banner and blueprint summary present; 7 departments whose position counts sum to 83, 6 agents on the workforce tab; both personas present; no error text |
+
+The demonstration was verified in a browser against a Files build of the same tree, before publication: both personas, every tab, the permanent banner, the blueprint summary, the organization and workforce tabs, the in-memory simulation (approving one request moved the pending count from 3 to 2), the portal's access-boundary panel answering "مرفوض (404)" for another client's records, three client records and three pending approvals, and the resource timeline above. The same revision was then published as generation 31 and checked again at the plain File URL, which serves it.
+
+CI on the head `d559114`, run `48547771139` (event `pull_request`, pull request #6), concluded `success` with all five jobs green: backend tests (`507 passed, 1 skipped`, then `status figures match this run and this tree` and `all 20 File copies match frontend/src`), no credentials in the tree, migration chain from an empty database, frontend typecheck and build, and the API image build. The head before it, `b67a25f`, passed the same five jobs in run `48544117916` with `499 passed, 1 skipped`.
 
 ---
 
@@ -540,7 +585,7 @@ Every push to the branch starts a new run, so both the run number and the head a
 - `frontend/index.html`, `frontend/src/main.tsx`, `frontend/src/root.tsx`
 - `frontend/src/live/shell.tsx` (16 founder tabs, hash routing, blueprint banner), `frontend/src/live/portal.tsx` (9 portal tabs), `frontend/src/live/auth.tsx` (session gate)
 - `frontend/src/App.tsx`, `frontend/src/blueprint.ts` (static deck and its sample data)
-- `frontend/file-status/src/App.tsx` (page and two-view switch), `frontend/file-status/src/main.tsx` (hosted entry), `frontend/file-status/src/board.tsx` (status board), `frontend/file-status/src/root.tsx`, `frontend/file-status/src/api/config.ts`, `frontend/file-status/src/status.generated.json`, `frontend/file-status/status-log.json`
+- `frontend/file-status/src/App.tsx` (page and two-view switch), `frontend/file-status/src/main.tsx` (hosted entry), `frontend/file-status/src/board.tsx` (status board), `frontend/file-status/src/root.tsx`, `frontend/file-status/src/api/client.ts` (the Demo Stub), `frontend/file-status/src/demo/fixtures.ts`, `frontend/file-status/src/demo/session.ts`, `frontend/file-status/src/status.generated.json`, `frontend/file-status/status-log.json`
 
 **Build and type checking**
 
@@ -574,6 +619,6 @@ Every push to the branch starts a new run, so both the run number and the head a
 
 ## 16. Summary of the decision in one paragraph
 
-One repository, several frontend applications with responsibilities that do not overlap: Company Admin as the only application connected to the operational backend, the Status Dashboard as a separate, externally hosted Files project that reports engineering state from generated figures and demonstrates screens from synthetic data through a Demo Stub, and a Client Portal that will become its own application when its own build and deployment justify it. Shared code moves into packages only when a second consumer exists and the Files renderer's inability to import across directories has an answer. Nothing moves, and nothing new is created, until a change says so. The Status Dashboard's current application view calls an external API host instead of a Demo Stub; that is a deviation from this decision, recorded in section 6.2 and carried as FIT-1 in section 13, not a change to the decision.
+One repository, several frontend applications with responsibilities that do not overlap: Company Admin as the only application connected to the operational backend, the Status Dashboard as a separate, externally hosted Files project that reports engineering state from generated figures and demonstrates screens from synthetic data through a Demo Stub, and a Client Portal that will become its own application when its own build and deployment justify it. Shared code moves into packages only when a second consumer exists and the Files renderer's inability to import across directories has an answer. Nothing moves, and nothing new is created, until a change says so. The Status Dashboard's application view is the case that proved it: it used to call an external API host, that was recorded here as a deviation, and FIT-1 replaced it with the Demo Stub over synthetic fixtures this decision requires (section 13, evidence in section 14.4).
 
-Everything the inspection found, including what did not change the decision, is in the findings register in section 2.6. Every item still open is in section 13, which separates the one deferred implementation from the decisions.
+Everything the inspection found, including what did not change the decision, is in the findings register in section 2.6; the five findings FIT-1 closed are marked there. Every item still open is in section 13, which no longer carries a deferred implementation: FIT-1 is done.

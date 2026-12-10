@@ -1,13 +1,14 @@
 # file-status: the published status board
 
 This directory is the source of the File published at
-<https://files.instinct.com/9b29z7hceo6b> (PRIVATE, owner only).
+<https://files.instinct.com/9b29z7hceo6b> (PRIVATE).
 
 It is a **File project**, not part of the `frontend/` Vite build and not served
 by the backend. The platform's Files renderer compiles these `.tsx` sources with
 esbuild and renders them in headless Chrome. There is no `package.json` and no
-dev server. The board view reads nothing at run time; the application view calls
-an external API, which is the deviation described below.
+dev server. Neither view talks to a server: the board reads generated figures
+from a checked-in JSON file, and the application view runs on synthetic fixtures
+in the page.
 
 ## Two views behind one switch
 
@@ -19,30 +20,40 @@ the same component). It renders:
 * **التطبيق**: the application view, which is the live app's own `Root` from
   `src/root.tsx`, the same gate the app uses.
 
-### What the application view is today
+### What the application view is
 
-It renders the real application screens, not a reduced copy: the same
-`AuthProvider`, login screen, founder shell and client portal as
-`frontend/src/live/`. `src/api/client.ts` is the real client written by the sync
-script, and it calls the external API host named in `src/api/config.ts`, signing
-in on the app's own login screen. There is no `src/stub/` directory, no seed data,
-and no demonstration banner. A hosted File sends `Origin: null`, so the
-application view only works where the deployment allows that origin; see
-"Cross-origin access" in `docs/deployment-config.md`.
+It is a demonstration of the real application screens, not a reduced copy: the
+same `AuthProvider`, login screen, founder shell and client portal as
+`frontend/src/live/`, still kept in step with `frontend/src` by the sync script.
+What changed is the data boundary.
 
-### What ADR-001 requires, and the deviation
+`src/api/client.ts` is a **Demo Stub**: the same exports and method signatures the
+screens were written against, answered from `src/demo/fixtures.ts` in memory. It
+carries no host, no token and no transport — no `fetch`, no `XMLHttpRequest`, no
+socket, no beacon — so the demonstration works with no backend running at all and
+`backend/tests/test_status_board.py` fails if a host or a transport comes back.
 
-ADR-001 (`docs/architecture/ADR-001-frontend-application-boundaries.md`) records
-that the Status Dashboard's application demonstration must use synthetic data
-through an isolated Demo Stub, must not connect to real client production data,
-and must be identified as synthetic. The engineering-status board above it is
-separate from that demonstration and presents generated figures.
+* **Identity**: a synthetic principal per persona, in `src/demo/session.ts`, with
+  reserved `.invalid` addresses. The demonstration opens signed in; nothing is
+  authenticated, stored or transmitted.
+* **Personas**: `src/App.tsx` carries a local switch between the founder shell
+  (16 tabs) and the client portal (9 tabs), each with its own synthetic identity.
+* **Data**: invented clients, documents, reports, transactions, approvals,
+  workflows and exceptions in the payload shapes of `src/api/types.ts`. No record
+  from any environment, real or preview, is copied in, and nothing here claims
+  what that environment held.
+* **Actions**: approving, rejecting, resolving, suspending, creating, pausing,
+  uploading, extracting and releasing all apply to the in-memory copy. A reload
+  discards them. The banner says so, permanently, on every demonstration screen.
+* **Access boundary**: a portal identity asking for another client's records gets
+  the 404 the real API would give it. That keeps the portal's own boundary panel
+  honest; it is not a security control, because every fixture is already in the
+  page.
 
-The current implementation does not meet the demonstration requirement: it is the
-real client against an external host. That is a documented deviation from ADR-001,
-and restoring the isolated demonstration is deferred to FIT-1 in that record.
-Nothing here asserts what the external host is backed by; its environment has not
-been verified.
+ADR-001 section 6.2 (FIT-1) is what requires this shape: the Status Dashboard's
+application demonstration must use synthetic data through an isolated Demo Stub,
+must not reach a real backend or external API, and must be identified as
+synthetic. Section 13 of that record marks FIT-1 implemented, with the evidence.
 
 ## The copies are build output
 
@@ -56,11 +67,16 @@ applies four renderer adaptations by name, with the reason:
 | `shell.tsx` | the blueprint tab imports `../deck-app` | the File carries the deck as a copy |
 | `ui.tsx` | `useLastRefreshAt` reads through `useState` and `useEffect` | the renderer's React has no `useSyncExternalStore` |
 | `login.tsx` | `import.meta.env` lookups replaced by an empty record | no `import.meta.env` in a static bundle |
-| `api/client.ts` | `BASE` becomes `API_BASE_URL` from `./config`, with the import prepended | the File has no `import.meta.env`; its base URL is one constant in `api/config.ts` |
 
 `root.tsx`, the gate that chooses the founder shell or the client portal, is a
 straight copy in the same list, so it cannot drift from `frontend/src/root.tsx`
-without the check failing.
+without the check failing. `api/types.ts` is a copy too: the stub and the screens
+must answer the same payload shapes the operational client does.
+
+`src/api/client.ts` is deliberately **not** a copy and no longer appears in the
+sync's lists. It is the File's own Demo Stub, hand-maintained here, and the sync
+never writes it; the suite fails if it comes back into `COPIES`. `src/api/config.ts`
+is gone with it: the File has no API host to configure.
 
 Do not edit a copy: edit `frontend/src` and run
 
@@ -118,17 +134,18 @@ repository and the founder's rule is that no secret lives in the repo.
 
 ## What is in here
 
-* `src/App.tsx`: the page, the switch between the two views, and the hand-written
-  header comment that records the deviation
+* `src/App.tsx`: the page, the switch between the two views, the persona switch
+  and the permanent synthetic-data banner
 * `src/main.tsx`: the entry the Files build requires; mounts the same `App`
 * `src/root.tsx`: the founder-or-portal gate, a copy of `frontend/src/root.tsx`
 * `src/board.tsx`: the board: tabs, founder view, approvals, tasks, map, structure,
   and the generated status strip at the top
 * `src/live/`: the live app's screens, copied from `frontend/src/live/`
 * `src/deck-app.tsx`: the blueprint deck the app's blueprint tab renders
-* `src/api/client.ts`: the real API client, a copy with its base URL taken from
-  `config.ts`; `src/api/types.ts`: the API's types
-* `src/api/config.ts`: the one constant naming the external API host
+* `src/api/client.ts`: the Demo Stub the demonstration's screens call, answering
+  from the fixtures below; `src/api/types.ts`: the API's payload types, a copy
+* `src/demo/fixtures.ts`: the synthetic records; `src/demo/session.ts`: the two
+  synthetic personas and the demonstration's session state
 * `src/blueprint.ts`: the blueprint document data (roles, divisions, agents,
   tasks, approvals, departments, memory notes)
 * `src/workforce.ts`, `src/workforce-views.tsx`: the agents tab
