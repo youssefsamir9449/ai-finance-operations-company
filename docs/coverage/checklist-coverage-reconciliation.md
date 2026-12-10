@@ -11,7 +11,7 @@ rather than print a number that does not reconcile.
 | Source plan | `docs/coverage/source-plan-ar.md`, byte-identical to the uploaded file, sha256 `86f5ffc06aa3f019a1b718fa7497be549daae35c56f2574fcbd4c35d1f77c1f6` |
 | Mapping | `docs/coverage/mapping.json`, 1726 source entries mapped |
 | Baseline | `docs/coverage/baseline-6cc1850-items.txt`, the checklist at `6cc1850` on main |
-| Checklist now | 1569 numbered tasks, 1767 tasks in the 21 workstreams |
+| Checklist now | 1573 numbered tasks, 1771 tasks in the 21 workstreams |
 
 ## What the count is, and the correction this report owes
 
@@ -32,16 +32,16 @@ way, and four of its figures did not reconcile. Each is resolved here:
 | --- | --- | --- |
 | 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 811 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
 | 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 689, the numbered tasks no source requirement names. |
-| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 880 = 811 + 69. |
+| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 884 = 811 + 73. |
 | 855 by its own rows | The same two rows, counted once by one total and twice by the other. | There is one count, and it is asserted before the report is written. |
 
 ## Verdicts
 
 | Verdict | Requirements | Definition |
 | --- | --- | --- |
-| Preserved | 402 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
-| Merged | 1205 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
-| Missing, then added | 118 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
+| Preserved | 403 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
+| Merged | 1198 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
+| Missing, then added | 124 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
 | Deferred | 2 | Deliberately not carried, with the reason recorded below. |
 | **Total atomic requirements** | **1727** | From 1726 source entries; one composite entry was split into two. |
 
@@ -55,11 +55,11 @@ as carried.
 
 | Classification | Requirements | Definition |
 | --- | --- | --- |
-| Covered | 398 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
+| Covered | 488 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
 | Partially Covered | 0 | The task does part of the requirement; the uncovered part is recorded against it. |
 | Not Covered | 0 | No task does what the requirement asks. |
 | Deferred | 2 | Postponed by a recorded decision, with the basis and the condition for reopening it. |
-| Unreviewed | 1327 | Not yet read against its task. The audit is not finished while this is above zero. |
+| Unreviewed | 1237 | Not yet read against its task. The audit is not finished while this is above zero. |
 | **Total** | **1727** | |
 
 ## The eleven figures
@@ -70,15 +70,15 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- | --- |
 | 1 | Source-plan entries | 1726 | Bullets in the source plan, in order. |
 | 2 | Atomic requirements | 1727 | Source entries after documented splits; one entry (1.2#5) splits into two. |
-| 3 | Preserved | 402 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
-| 4 | Merged | 1205 | Atomic requirements sharing a baseline task, or carried by several tasks. |
-| 5 | Missing, then added | 118 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
+| 3 | Preserved | 403 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
+| 4 | Merged | 1198 | Atomic requirements sharing a baseline task, or carried by several tasks. |
+| 5 | Missing, then added | 124 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
 | 6 | Deferred | 2 | Atomic requirements not carried, with a recorded reason. |
-| 7 | Distinct checklist tasks referenced | 880 | Tasks named by any row, counted once. |
+| 7 | Distinct checklist tasks referenced | 884 | Tasks named by any row, counted once. |
 | 8 | Of those, in the baseline | 811 | Referenced tasks that already existed. |
-| 9 | Of those, added by this branch | 69 | Referenced tasks this branch adds; equal to the number of added tasks. |
+| 9 | Of those, added by this branch | 73 | Referenced tasks this branch adds; equal to the number of added tasks. |
 | 10 | Expansion tasks | 689 | Numbered tasks in the checklist that no source requirement names. |
-| 11 | Tasks carrying more than one requirement | 403 | Tasks named by two or more atomic requirements. |
+| 11 | Tasks carrying more than one requirement | 404 | Tasks named by two or more atomic requirements. |
 
 ## How the figures reconcile
 
@@ -86,11 +86,11 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- |
 | preserved + merged + missing + deferred = atomic requirements | 1727 | 1727 |
 | source entries + atomic splits = atomic requirements | 1727 | 1727 |
-| baseline targets + added targets = distinct targets | 880 | 880 |
-| distinct targets + expansion = numbered tasks in the checklist | 1569 | 1569 |
-| numbered tasks in the baseline + tasks added = numbered tasks now | 1569 | 1569 |
+| baseline targets + added targets = distinct targets | 884 | 884 |
+| distinct targets + expansion = numbered tasks in the checklist | 1573 | 1573 |
+| numbered tasks in the baseline + tasks added = numbered tasks now | 1573 | 1573 |
 | covered + partially covered + not covered + deferred + unreviewed = atomic requirements | 1727 | 1727 |
-| numbered + unnumbered = implementation tasks | 1767 | 1767 |
+| numbered + unnumbered = implementation tasks | 1771 | 1771 |
 
 Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 689 are expansion tasks that no source requirement names, and the same
@@ -106,7 +106,7 @@ Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 | 4 | Build Secret Management | 33 | 33 | 13 | 18 | 2 | 0 | 54 |
 | 5 | Build the ERPNext Integration Adapter | 87 | 87 | 22 | 61 | 4 | 0 | 109 |
 | 6 | Build the ERPNext Provisioning System | 90 | 90 | 15 | 58 | 17 | 0 | 91 |
-| 7 | Build Client Accounting Onboarding | 90 | 90 | 35 | 52 | 3 | 0 | 99 |
+| 7 | Build Client Accounting Onboarding | 90 | 90 | 36 | 45 | 9 | 0 | 103 |
 | 8 | Build the Document Intelligence System | 91 | 91 | 37 | 49 | 5 | 0 | 105 |
 | 9 | Implement the First Complete General Ledger  | 98 | 98 | 20 | 77 | 1 | 0 | 99 |
 | 10 | Build Accounts Payable | 76 | 76 | 23 | 53 | 0 | 0 | 66 |
@@ -161,7 +161,11 @@ because the traceability row says so.
 | 6.19.1 | 6.3#1, 6.3#2, 6.3#3, 6.3#4, 6.3#5, 6.3#6 | Expose the provisioning service as API operations: create an environment, read its state, retry a failed step, stop an e |
 | 6.19.2 | 6.3#7 | Bind every provisioning step to a task and a workflow run so its progress is visible where the rest of the work is track |
 | 6.19.3 | 6.3#8 | Record every provisioning step and its outcome in the audit trail, including the steps that failed and were retried. |
+| 7.1.6 | 7.1#1, 7.1#3 | Record the information a client must supply before contracting, grouped as legal, accounting, tax, operational and banki |
 | 7.2.6 | 7.2#2 | Capture the client's business activity and the operating jurisdictions, not only the incorporation jurisdiction, and rec |
+| 7.7.6 | 7.3#7, 7.3#8 | Capture the AP and AR aging schedules at the cut-over date per entity, and reconcile each total to the opening trial bal |
+| 7.12.5 | 7.4#4 | Record, per bank account, the cut-off date of the last reconciliation and the statement period it covered. |
+| 7.16.5 | 7.1#5 | List every document a client must provide at onboarding, which of them are mandatory, and what each one is used to verif |
 | 7.18.5 | 7.7#3, 7.7#4 | Record the journal templates and recurring journal rules the client uses, and who approves a change to either. |
 | 8.3.6 | 8.2#7 | Allow a document to be linked to the supporting documents that belong with it, so a bundle is reviewed and posted as one |
 | 8.6.5 | 8.3#9 | Record every document view, download and modification as an access event with its actor, so a sensitive document's reade |
@@ -310,18 +314,19 @@ each requirement survives.
 | 6.17.1 | 1.4#6, 6.9#11 | Define offboarding: final reports, evidence export, credential revocation, Site suspension, data retention, de |
 | 6.18.1 | 6.10#1, 6.10#2 | Write an end-to-end test: request, provision, configure, verify, post one journal, suspend, restore, offboard. |
 | 6.19.1 | 6.3#1, 6.3#2, 6.3#3, 6.3#4, 6.3#5, 6.3#6 | Expose the provisioning service as API operations: create an environment, read its state, retry a failed step, |
-| 7.1.1 | 7.1#1, 7.1#2, 7.1#3 | Define the onboarding stages and the state each one leaves the client in. |
+| 7.1.6 | 7.1#1, 7.1#3 | Record the information a client must supply before contracting, grouped as legal, accounting, tax, operational |
 | 7.2.1 | 7.2#1, 7.2#3, 7.2#5 | Capture the legal name, registration number, tax identifier, address, and incorporation jurisdiction per legal |
 | 7.2.4 | 7.2#6, 7.2#7 | Capture the group structure where one client has several entities and record the consolidation expectation. |
 | 7.5.1 | 7.2#10, 7.6#3 | Capture the fiscal year start and end and configure the Site accordingly. |
 | 7.6.2 | 7.6#4, 7.9#2 | Import it into the Site and verify the hierarchy. |
-| 7.7.1 | 7.3#2, 7.3#7, 7.3#8, 7.4#3 | Capture the opening trial balance as at the cut-over date, per entity. |
+| 7.7.1 | 7.3#2, 7.4#3 | Capture the opening trial balance as at the cut-over date, per entity. |
+| 7.7.6 | 7.3#7, 7.3#8 | Capture the AP and AR aging schedules at the cut-over date per entity, and reconcile each total to the opening |
 | 7.8.1 | 7.3#3, 7.4#7, 7.4#8, 7.4#9 | Capture the prior-period statements the client will need for comparatives. |
 | 7.11.1 | 7.4#5, 7.4#6 | Capture the supplier and customer lists with tax identifiers and payment terms. |
 | 7.11.2 | 7.6#7, 7.6#8 | Import them into the Site and record the mapping. |
-| 7.12.3 | 7.4#2, 7.4#4 | Record the statement source per account (file, feed, none). |
 | 7.15.1 | 7.3#10, 7.3#11 | Capture the client's cost centres, branches and projects. |
 | 7.15.2 | 7.6#5, 7.6#6 | Configure the dimensions on the Site. |
+| 7.16.1 | 7.4#7, 7.4#8, 7.4#9 | Define which onboarding documents are machine-extracted (trial balance, register, master data files). |
 | 7.16.4 | 7.1#6, 7.5#7 | Record the extraction confidence and the validation decision as evidence. |
 | 7.18.1 | 7.7#2, 7.7#6 | Capture the client-specific rules: tax codes, withholding, revenue cut-off, intercompany. |
 | 7.18.5 | 7.7#3, 7.7#4 | Record the journal templates and recurring journal rules the client uses, and who approves a change to either. |

@@ -725,11 +725,11 @@
   },
   "7.1": {
    "targets": [
+    "7.1.6",
     "7.1.1",
-    "7.1.1",
-    "7.1.1",
+    "7.1.6",
     "7.1.2",
-    "7.16.1",
+    "7.16.5",
     "7.16.4",
     "7.1.4"
    ],
@@ -760,8 +760,8 @@
     "7.9.1",
     "7.10.1",
     "7.13.1",
-    "7.7.1",
-    "7.7.1",
+    "7.7.6",
+    "7.7.6",
     "7.14.2",
     "7.15.1",
     "7.15.1"
@@ -773,12 +773,12 @@
     "7.12.1",
     "7.12.3",
     "7.7.1",
-    "7.12.3",
+    "7.12.5",
     "7.11.1",
     "7.11.1",
-    "7.8.1",
-    "7.8.1",
-    "7.8.1",
+    "7.8.1, 7.16.1",
+    "7.8.1, 7.16.1",
+    "7.8.1, 7.16.1",
     "17.2.1"
    ],
    "reasons": {}
@@ -4467,6 +4467,366 @@
   "6.10#10": {
    "c": "Covered",
    "why": "6.17.5 tests the full offboarding path."
+  },
+  "7.1#1": {
+   "c": "Covered",
+   "why": "7.1.6 records the information a client must supply before contracting, grouped by kind, added for this requirement."
+  },
+  "7.1#2": {
+   "c": "Covered",
+   "why": "7.1.1 defines the onboarding stages and the state each leaves the client in."
+  },
+  "7.1#3": {
+   "c": "Covered",
+   "why": "7.1.6 groups the required information as legal, accounting, tax, operational and banking, added for this requirement."
+  },
+  "7.1#4": {
+   "c": "Covered",
+   "why": "7.1.2 builds the onboarding surface in Company Admin behind the onboarding permission."
+  },
+  "7.1#5": {
+   "c": "Covered",
+   "why": "7.16.5 lists every document a client must provide and what each one verifies, added for this requirement."
+  },
+  "7.1#6": {
+   "c": "Covered",
+   "why": "7.16.4 records the extraction confidence and the validation decision for each document as evidence."
+  },
+  "7.1#7": {
+   "c": "Covered",
+   "why": "7.1.4 records who may complete each stage."
+  },
+  "7.2#1": {
+   "c": "Covered",
+   "why": "7.2.1 captures the legal name with the registration number, tax identifier and jurisdiction."
+  },
+  "7.2#2": {
+   "c": "Covered",
+   "why": "7.2.6 captures the client's business activity and the jurisdictions it operates in."
+  },
+  "7.2#3": {
+   "c": "Covered",
+   "why": "7.2.1 captures the incorporation jurisdiction."
+  },
+  "7.2#4": {
+   "c": "Covered",
+   "why": "21.2.2 records the accounting and record-keeping obligations per jurisdiction served."
+  },
+  "7.2#5": {
+   "c": "Covered",
+   "why": "7.2.1 captures the registration number and tax identifier."
+  },
+  "7.2#6": {
+   "c": "Covered",
+   "why": "7.2.4 captures the group structure where one client has several entities."
+  },
+  "7.2#7": {
+   "c": "Covered",
+   "why": "7.2.4 records the relationships between the entities and the consolidation expectation."
+  },
+  "7.2#8": {
+   "c": "Covered",
+   "why": "7.19.3 records the client's named approvers and their authority limits."
+  },
+  "7.2#9": {
+   "c": "Covered",
+   "why": "7.4.2 captures the functional currency and the reporting currency."
+  },
+  "7.2#10": {
+   "c": "Covered",
+   "why": "7.5.1 captures the fiscal year start and end and configures the Site accordingly."
+  },
+  "7.3#1": {
+   "c": "Covered",
+   "why": "7.6.1 captures the client's existing chart of accounts or a standard template with approval."
+  },
+  "7.3#2": {
+   "c": "Covered",
+   "why": "7.7.1 captures the opening trial balance at the cut-over date per entity."
+  },
+  "7.3#3": {
+   "c": "Covered",
+   "why": "7.8.1 captures the prior-period statements the client needs for comparatives."
+  },
+  "7.3#4": {
+   "c": "Covered",
+   "why": "7.9.1 captures the client's accounting policies."
+  },
+  "7.3#5": {
+   "c": "Covered",
+   "why": "7.10.1 captures existing journal entries with their evidence."
+  },
+  "7.3#6": {
+   "c": "Covered",
+   "why": "7.13.1 captures the fixed asset register at the cut-over date."
+  },
+  "7.3#7": {
+   "c": "Covered",
+   "why": "7.7.6 captures the AP and AR aging schedules at the cut-over date and reconciles them to the opening trial balance, added for this requirement."
+  },
+  "7.3#8": {
+   "c": "Covered",
+   "why": "7.7.6 captures both aging schedules, added for this requirement."
+  },
+  "7.3#9": {
+   "c": "Covered",
+   "why": "7.14.2 captures opening quantities and values where the client holds inventory."
+  },
+  "7.3#10": {
+   "c": "Covered",
+   "why": "7.15.1 captures the client's cost centres, branches and projects."
+  },
+  "7.3#11": {
+   "c": "Covered",
+   "why": "7.15.1 captures projects in the same task."
+  },
+  "7.4#1": {
+   "c": "Covered",
+   "why": "7.12.1 captures the bank accounts the client operates with their currency and purpose."
+  },
+  "7.4#2": {
+   "c": "Covered",
+   "why": "7.12.3 records the statement source per account."
+  },
+  "7.4#3": {
+   "c": "Covered",
+   "why": "7.7.1 captures the opening balances through the trial balance."
+  },
+  "7.4#4": {
+   "c": "Covered",
+   "why": "7.12.5 records the cut-off date of the last reconciliation per bank account, added for this requirement."
+  },
+  "7.4#5": {
+   "c": "Covered",
+   "why": "7.11.1 captures the supplier list with tax identifiers and payment terms."
+  },
+  "7.4#6": {
+   "c": "Covered",
+   "why": "7.11.1 captures the customer list in the same task."
+  },
+  "7.4#7": {
+   "c": "Covered",
+   "why": "7.8.1 captures the prior-period statements and 7.16.1 defines which source documents are extracted, which is where sales records come from."
+  },
+  "7.4#8": {
+   "c": "Covered",
+   "why": "7.8.1 and 7.16.1 cover the purchase side the same way."
+  },
+  "7.4#9": {
+   "c": "Covered",
+   "why": "7.8.1 and 7.16.1 cover expense records the same way."
+  },
+  "7.4#10": {
+   "c": "Covered",
+   "why": "17.2.1 defines the employee record with contract, salary structure, bank details and tax identifiers, which is the payroll input."
+  },
+  "7.5#1": {
+   "c": "Covered",
+   "why": "7.16.2 runs extraction through the document pipeline rather than a separate path."
+  },
+  "7.5#2": {
+   "c": "Covered",
+   "why": "7.9.2 records each policy as a rule the agents can apply."
+  },
+  "7.5#3": {
+   "c": "Covered",
+   "why": "7.6.3 records the mapping from the client's account codes to the platform's."
+  },
+  "7.5#4": {
+   "c": "Covered",
+   "why": "7.20.1 defines the exception categories onboarding can raise."
+  },
+  "7.5#5": {
+   "c": "Covered",
+   "why": "7.20.2 provides the queue where each exception is resolved."
+  },
+  "7.5#6": {
+   "c": "Covered",
+   "why": "7.16.3 requires human validation of every extracted opening figure."
+  },
+  "7.5#7": {
+   "c": "Covered",
+   "why": "7.16.4 records the extraction confidence and the validation decision as evidence of the source."
+  },
+  "7.6#1": {
+   "c": "Covered",
+   "why": "7.3.2 creates the matching ERPNext company inside the client's Site."
+  },
+  "7.6#2": {
+   "c": "Covered",
+   "why": "7.4.4 configures multi-currency where the client has foreign-currency transactions."
+  },
+  "7.6#3": {
+   "c": "Covered",
+   "why": "7.5.1 configures the fiscal year on the Site."
+  },
+  "7.6#4": {
+   "c": "Covered",
+   "why": "7.6.2 imports the chart of accounts and verifies the hierarchy."
+  },
+  "7.6#5": {
+   "c": "Covered",
+   "why": "7.15.2 configures the dimensions on the Site, which is how cost centres are created there."
+  },
+  "7.6#6": {
+   "c": "Covered",
+   "why": "7.15.2 configures projects as dimensions in the same task."
+  },
+  "7.6#7": {
+   "c": "Covered",
+   "why": "7.11.2 imports the supplier records into the Site and records the mapping."
+  },
+  "7.6#8": {
+   "c": "Covered",
+   "why": "7.11.2 imports the customer records in the same task."
+  },
+  "7.6#9": {
+   "c": "Covered",
+   "why": "7.12.2 configures the bank accounts on the Site."
+  },
+  "7.6#10": {
+   "c": "Covered",
+   "why": "7.7.3 imports the opening balances through a controlled, approved operation."
+  },
+  "7.6#11": {
+   "c": "Covered",
+   "why": "7.21.3 verifies the applied configuration by reading it back from the Site."
+  },
+  "7.7#1": {
+   "c": "Covered",
+   "why": "7.17.1 records the mapping rules from client accounts to platform accounts."
+  },
+  "7.7#2": {
+   "c": "Covered",
+   "why": "7.18.1 captures the client-specific classification rules."
+  },
+  "7.7#3": {
+   "c": "Covered",
+   "why": "7.18.5 records the journal templates the client uses and who approves a change."
+  },
+  "7.7#4": {
+   "c": "Covered",
+   "why": "7.18.5 records the recurring journal rules in the same task."
+  },
+  "7.7#5": {
+   "c": "Covered",
+   "why": "7.15.3 records the allocation mapping used by reporting and FP&A."
+  },
+  "7.7#6": {
+   "c": "Covered",
+   "why": "7.18.1 captures the tax treatment rules: tax codes, withholding and cut-off."
+  },
+  "7.7#7": {
+   "c": "Covered",
+   "why": "12.4.1 defines the matching rules for bank reconciliation."
+  },
+  "7.7#8": {
+   "c": "Covered",
+   "why": "13.1.1 transcribes the closing workflow into a workflow definition for month-end and year-end."
+  },
+  "7.7#9": {
+   "c": "Covered",
+   "why": "7.4.3 captures the exchange-rate source and the rate policy."
+  },
+  "7.7#10": {
+   "c": "Covered",
+   "why": "7.9.4 versions the policy set and requires approval for a change."
+  },
+  "7.8#1": {
+   "c": "Covered",
+   "why": "7.19.1 captures who approves what, including journal review."
+  },
+  "7.8#2": {
+   "c": "Covered",
+   "why": "7.19.1 captures who approves postings."
+  },
+  "7.8#3": {
+   "c": "Covered",
+   "why": "7.19.1 captures who approves invoices."
+  },
+  "7.8#4": {
+   "c": "Covered",
+   "why": "7.19.1 captures who approves payment operations."
+  },
+  "7.8#5": {
+   "c": "Covered",
+   "why": "7.19.1 captures who approves the close."
+  },
+  "7.8#6": {
+   "c": "Covered",
+   "why": "7.19.3 records the named approvers and their authority limits."
+  },
+  "7.8#7": {
+   "c": "Covered",
+   "why": "7.19.2 maps each approval to the client's policies and queues, which carry the client, entity and operation."
+  },
+  "7.9#1": {
+   "c": "Covered",
+   "why": "7.7.2 validates that the trial balance balances and every account exists in the chart."
+  },
+  "7.9#2": {
+   "c": "Covered",
+   "why": "7.6.2 imports the chart of accounts and verifies the hierarchy."
+  },
+  "7.9#3": {
+   "c": "Covered",
+   "why": "7.3.3 records the mapping between the entities and proves it round-trips."
+  },
+  "7.9#4": {
+   "c": "Covered",
+   "why": "7.17.2 tests the account mapping against a sample of real transactions."
+  },
+  "7.9#5": {
+   "c": "Covered",
+   "why": "7.22.3 confirms the health checks, backups and alerts are live for the Site."
+  },
+  "7.9#6": {
+   "c": "Covered",
+   "why": "7.22.1 runs one complete test cycle on the client's Site with synthetic transactions."
+  },
+  "7.9#7": {
+   "c": "Covered",
+   "why": "7.22.1 includes posting a journal in that cycle."
+  },
+  "7.9#8": {
+   "c": "Covered",
+   "why": "7.22.1 includes review and approval in that cycle."
+  },
+  "7.9#9": {
+   "c": "Covered",
+   "why": "7.20.4 refuses activation while a blocking exception is open."
+  },
+  "7.10#1": {
+   "c": "Covered",
+   "why": "7.22.4 records the readiness checklist and who signed each line."
+  },
+  "7.10#2": {
+   "c": "Covered",
+   "why": "7.22.4 records the finance operations sign-off as one of its lines."
+  },
+  "7.10#3": {
+   "c": "Covered",
+   "why": "7.22.4 records the risk and quality sign-off as one of its lines."
+  },
+  "7.10#4": {
+   "c": "Covered",
+   "why": "7.23.2 obtains the client's written approval of the opening position and the scope."
+  },
+  "7.10#5": {
+   "c": "Covered",
+   "why": "7.23.3 activates the Site and the engagement."
+  },
+  "7.10#6": {
+   "c": "Covered",
+   "why": "7.23.3 activates the engagement, which is what enables the client's agents."
+  },
+  "7.10#7": {
+   "c": "Covered",
+   "why": "7.23.3 activates the workflows through the engagement."
+  },
+  "7.10#8": {
+   "c": "Covered",
+   "why": "7.23.4 records the activation date, the approver and the evidence bundle."
   }
  }
 }

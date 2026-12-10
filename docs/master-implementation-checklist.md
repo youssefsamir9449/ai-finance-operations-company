@@ -1440,6 +1440,7 @@ Move a signed client from a contract to a configured, verified, approved account
 - [ ] 7.1.3 Make every stage resumable, with the entered data persisted.
 - [ ] 7.1.4 Record who may complete each stage (the client, the account manager, the founder).
 - [ ] 7.1.5 Record what the client sees in the portal while onboarding is incomplete.
+- [ ] 7.1.6 Record the information a client must supply before contracting, grouped as legal, accounting, tax, operational and banking, and which onboarding stage needs each group.
 
 #### 7.2 Legal and organisation information
 
@@ -1487,6 +1488,7 @@ Move a signed client from a contract to a configured, verified, approved account
 - [ ] 7.7.3 Import it into the Site through a controlled, approved operation.
 - [ ] 7.7.4 Verify the imported balances against the source, line by line.
 - [ ] 7.7.5 Record the cut-over date, the source document and the approver.
+- [ ] 7.7.6 Capture the AP and AR aging schedules at the cut-over date per entity, and reconcile each total to the opening trial balance.
 
 #### 7.8 Historical financial statements
 
@@ -1522,6 +1524,7 @@ Move a signed client from a contract to a configured, verified, approved account
 - [ ] 7.12.2 Configure them on the Site as bank accounts, not as ledgers the platform owns.
 - [ ] 7.12.3 Record the statement source per account (file, feed, none).
 - [ ] 7.12.4 Record the rule that the platform never holds bank credentials for execution.
+- [ ] 7.12.5 Record, per bank account, the cut-off date of the last reconciliation and the statement period it covered.
 
 #### 7.13 Fixed asset register
 
@@ -1550,6 +1553,7 @@ Move a signed client from a contract to a configured, verified, approved account
 - [ ] 7.16.2 Run extraction through the document pipeline (workstream 8) rather than a separate path.
 - [ ] 7.16.3 Require human validation of every extracted opening figure.
 - [ ] 7.16.4 Record the extraction confidence and the validation decision as evidence.
+- [ ] 7.16.5 List every document a client must provide at onboarding, which of them are mandatory, and what each one is used to verify.
 
 #### 7.17 Account mapping
 
@@ -4237,8 +4241,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1767 |
-| Numbered implementation tasks | 1569 |
+| Tasks written | 1771 |
+| Numbered implementation tasks | 1573 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4248,7 +4252,7 @@ The only progress this document recognises is a checked task whose evidence exis
 
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
-| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 679 | 0 | Not started |
+| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 683 | 0 | Not started |
 | Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 767 | 0 | Not started |
 | Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
 
@@ -4262,7 +4266,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 4 | Build Secret Management | 63 | 0 | Missing | Not started |
 | 5 | Build the ERPNext Integration Adapter | 119 | 0 | Missing | Not started |
 | 6 | Build the ERPNext Provisioning System | 102 | 0 | Missing | Not started |
-| 7 | Build Client Accounting Onboarding | 109 | 0 | Scaffold only | Not started |
+| 7 | Build Client Accounting Onboarding | 113 | 0 | Scaffold only | Not started |
 | 8 | Build the Document Intelligence System | 116 | 0 | Partially implemented | Not started |
 | 9 | Implement the First Complete General Ledger Workflow (WF-01) | 111 | 0 | Partially implemented | Not started |
 | 10 | Build Accounts Payable | 75 | 0 | Missing | Not started |
