@@ -82,7 +82,7 @@ That is the correct reading of the code. A screen exists for the general ledger,
 
 ### 1.6 Recommended next milestone
 
-**Milestone 10: Accounting Integration Foundation: a secure per-client accounting binding behind a secret store.** Named once, with its reasoning, in section 8.5. What it establishes: a per-client accounting binding that resolves to one provider, one Site reference and one credential reference held by name; the secret store interface with a local development provider and a refusal to start outside development without a production provider; one provider adapter behind the existing protocol; and a connection verification path proven against a stub transport. What it does not establish is a live connection to a customer's books: a real Site and a production credential need the hosting decision FD-3, the secret provider recorded as FD-2, and M11's provisioning. One safety fix should land before it and is not a milestone: R1, the missing-executor fail-closed guard in section 8.1, because the engine currently reports success for a step that did no work.
+**Milestone 10: Accounting Integration Foundation: a secure per-client accounting binding behind a secret store.** Named once, with its reasoning, in section 8.5. What it establishes: a per-client accounting binding that resolves to one provider, one Site reference and one credential reference held by name; the secret store interface with a local development provider and a refusal to start outside development without a production provider; one provider adapter behind the existing protocol; and a connection verification path proven against a stub transport. What it does not establish is a live connection to a customer's books: a real Site and a production credential need the hosting decision FD-3, the secret provider recorded as FD-2, and M11's provisioning. One safety fix was sequenced before it and is not a milestone: R1, the missing-executor fail-closed guard in section 8.1. It has landed (PR #4, merge `1fea6c3`), so an unregistered task type now fails explicitly and non-retryably instead of completing a step it did no work for; what it did not do is register a business executor, which is M12.
 
 It comes first because the product's core promise is that the agency operates a client's books, and today there is no path from a client record to any accounting system. Everything downstream in the target architecture (accounts payable, close, reporting with real numbers, agent workflows over real ledgers) is blocked behind it, and it is the only milestone that both creates a new capability and closes the two P1 security gaps (no secret store, no per-tenant integration identity) that the capability would otherwise create.
 
@@ -194,7 +194,7 @@ The honest summary: this is a real execution engine for one agent at a time, wit
 - **Tasks.** Create, list, get, patch, assign, cancel, retry, events, evidence; `ops.task_dependencies` with dependency types; `ops.task_handoffs`. State changes write `ops.task_events`.
 - **Workflows.** `ops.workflow_definitions`, `workflow_versions`, `workflow_runs`, `workflow_steps`; create, version, activate, start run, pause, resume, cancel.
 - **Execution.** `workflow_engine/engine.py` claims a run with a lease, executes only on `ready -> in_progress`, writes task events and outbox rows in one transaction. Retry policy classifies failures (`workflow_engine/retry.py`). The consumer is idempotent through `ops.consumed_events`.
-- **The gap that matters.** `EXECUTORS` is an empty registry and `executor_for()` falls back to `_default_executor`, which returns `{"status": "ok", "task_code": ...}`. No business step does any work. A workflow run today advances through states and records that it did so; it does not bookkeep, reconcile, extract, or post anything.
+- **The gap that matters.** At the baseline, `EXECUTORS` was an empty registry and `executor_for()` fell back to `_default_executor`, which returned `{"status": "ok", "task_code": ...}`: no business step did any work, and the run recorded that it did. The registry is still empty, so no business step does any work now either. What R1 changed (PR #4, section 8.1) is the consequence of that: `executor_for()` raises `MissingExecutor` for an unregistered task type and the step, the task and the run are recorded failed. A workflow run still does not bookkeep, reconcile, extract, or post anything, and it no longer claims that it did.
 - **Queue.** In-process by default; a Redis transport is written but has never run (no Redis in the environment). The worker is a process someone starts (`python -m app.workflow_engine.worker`), not a daemon.
 - **Approvals.** `security.approval_policies`, `approval_requests`, `approval_decisions`; five named queues; segregation of duties; expiry; escalation; payload-hash binding; audit event per transition (`modules/approvals`, `approval_engine/service.py`).
 
@@ -348,7 +348,7 @@ Status vocabulary and confidence are as defined at the top. "Evidence" names the
 | Agent registry | roles, versions, prompts, tool profiles, instances, permissions; 81 roles seeded | same plus governed activation and evaluation | activation is a status change, not an approval; no evaluation | Partially implemented | P2 | `modules/agents`, `backend/app/shared/seed/data/roles.json` | High |
 | Agent runtime | runner, gateway, validation, usage and cost, sessions, budgets | same, wired to real systems | no business executors, no live model call, tools stop at the platform's own tables | Partially implemented | P1 | `agent_runtime/runner.py`, `agent_runtime/gateway.py` | High |
 | Tasks and dependencies | create, assign, retry, cancel, events, dependencies, handoffs | same | none found | Implemented | P3 | `modules/tasks`, `ops.task_dependencies` | High |
-| Workflow execution | lease, outbox, consumer, retry, pause/resume/cancel | steps that do business work | `EXECUTORS` empty, `_default_executor` returns `{"status":"ok"}` | Partially implemented | P1 | `workflow_engine/engine.py` lines 57 to 69 | High |
+| Workflow execution | lease, outbox, consumer, retry, pause/resume/cancel; an unregistered task type fails closed (R1, PR #4) | steps that do business work | `EXECUTORS` still empty, so no business step runs; a missing executor now fails the step, the task and the run instead of completing them | Partially implemented | P1 | `workflow_engine/engine.py` (`executor_for`), `workflow_engine/retry.py` (`MissingExecutor`); `tests/test_workflow_engine.py` | High |
 | Approvals | policies, requests, decisions, SoD, hash binding, queues, expiry, escalation | same, plus a read surface for audit | none found in the mechanism | Implemented | P3 | `modules/approvals`, `approval_engine/service.py`, `tests/test_approvals.py` | High |
 | General ledger | journal drafts with balance enforcement, no chart of accounts, no posting | posting to the client's ERPNext ledger | no chart of accounts, no posting, no external ledger | Partially implemented | P1 | `modules/finance`, `docs/milestone-8-reporting-documents.md` section 4 | High |
 | Accounts payable and receivable | nothing | invoice ingestion, matching, aging | absent | Missing | P1 | `docs/tis-001-coverage.md` Part 18 #4 | High |
@@ -403,7 +403,7 @@ ADR-001 section 2.6 is the historical register. Its status is verified below fir
 | F-05 | ADR-001 section 1.3 lists 20 File copies and U1 records `root.tsx` as uncovered. PR #2 added it, so the count is 21. The ADR is a dated record and is right for its commit; nothing in it says the number is live. | Risk (documentation staleness) | `sync_file_sources.py --check` prints 21; ADR-001 section 1.3 and U1 | A reader treats 20 as current and misses that the gate file is now covered | P3 | No change to the ADR; this document records the current number. If the ADR is ever revised, update section 1.3 | none |
 | F-06 | The published Status Dashboard's application view depends on `https://preview-chat-...space-z.ai/api/v1`. Observed 2026-12-10 at 12:25 EET: HTTP 502 on both the health path and the root. That is a time-stamped observation, not a standing availability claim, and nothing in CI can detect either state. | Architectural risk | `frontend/file-status/src/api/config.ts`; live check in section 11.2 | While the host is unavailable the app tab cannot sign in, and a reader of the board would conclude the app is broken rather than that a tunnel moved | P1 | Implement FIT-1 (R2, section 8.2), which removes the dependency; until then the host is a deployment fact with no owner in the repository | R2, which needs no founder decision |
 | F-07 | No audit read surface: `backend/app/modules/audit/` contains `models.py` and `service.py` only, no router. Audit events are written and cannot be read through the API by anyone, founder included. | Missing capability | `ls backend/app/modules/audit`; `backend/app/api.py` includes no audit router | "Audit and operational monitoring" cannot be evidenced to a client, an auditor or the founder from the product | P1 | Add a tenant-scoped, permission-gated read endpoint with pagination and filters, and a test that a client identity sees only its own events | none |
-| F-08 | Workflow steps execute no business logic, and the engine reports success anyway: `EXECUTORS` is empty, `executor_for()` falls back to `_default_executor`, and that returns `{"status": "ok", "task_code": ...}`, so `advance()` marks the step and the run completed. | Defect (correctness), and a missing capability behind it | `backend/app/workflow_engine/engine.py` lines 57 to 69 | A workflow run reports success having done nothing. Screens and the run record both look correct, which is worse than a visible failure | P1 | Two separate things. R1: refuse an unregistered task type with an explicit non-retryable failure, with a regression test that it cannot produce a completed step or successful run, before M10. M12: register the first real business executor. R1 is a safety fix and must not wait for M12 | none for R1; M12 for the business executor |
+| F-08 | Two things recorded as one, and only one of them is closed. **Resolved defect:** at the baseline, `executor_for()` fell back to `_default_executor`, which returned `{"status": "ok", "task_code": ...}`, so `advance()` marked a step and a run completed with no business logic behind them. **Still open:** `EXECUTORS` remains an empty registry, so no workflow step does any business work. | Defect (correctness), resolved by R1; missing capability, open | `backend/app/workflow_engine/engine.py` (`executor_for`, `_fail_step`), `backend/app/workflow_engine/retry.py` (`MissingExecutor`, `FailureCategory.UNREGISTERED_EXECUTOR`), `backend/tests/test_workflow_engine.py`, `backend/tests/test_workflow_worker.py` | The false success is gone: an unregistered task type fails the step, the task and the run, non-retryably, and the failure names the task type. The capability gap is unchanged: a run cannot yet bookkeep, reconcile, extract or post anything | P1 | R1 is implemented (PR #4, merge `1fea6c3`, implementation `26a908b`); the regression tests are `test_executor_lookup_fails_closed_and_the_failure_is_non_retryable`, `test_a_task_type_with_no_executor_fails_the_step_and_the_run` and `test_the_same_workflow_completes_once_an_executor_is_registered`. What remains is M12: register the first real business executor. R1 is not business capability and must not be read as it | M12 for the business executor; nothing outstanding for R1 |
 | F-09 | Client accounting binding is client-level, not entity-level: `core.client_accounting_configurations.external_entity_reference` sits on the client row while `core.client_entities` has no external reference. | Architectural risk | `backend/app/modules/engagements/models.py` lines 104 to 116; `backend/app/modules/clients/models.py` lines 131 to 146 | With one Site holding several legal entities, two entities cannot be told apart in the external system | P1 | Move or duplicate the external reference onto `core.client_entities`, with a uniqueness constraint per client | FD-4 |
 | F-10 | `core.client_accounting_configurations.accounting_system` is free text with no provider vocabulary, and nothing consumes the row. | Missing capability | same file, line 111 | The registry, the adapter and the binding cannot be checked against each other; a typo is a silent misconfiguration | P1 | Constrain the column to the provider codes the registry accepts, and resolve the binding at connection time | M10 |
 | F-11 | No secret storage of any kind; configuration is environment variables, and a per-tenant credential has nowhere to live. | Missing capability (security) | `backend/app/core/config.py`; `docs/operations/runbook.md` line 97 | The first real ERPNext key would go into an env file or a database column | P1 | Build a secret store seam with a local development implementation and a production provider, credentials referenced by name | FD-2 |
@@ -540,7 +540,7 @@ The work is organised in four tracks, because the items differ in kind and must 
 
 | Track | Items | When | Why it sits here |
 | --- | --- | --- | --- |
-| Immediate safety remediation | R1 missing-executor guard, R2 FIT-1, R3 knowledge isolation coverage, R4 documentation corrections | before or alongside M10 | each removes a way the system can mislead, and none depends on a founder decision or on the accounting work |
+| Immediate safety remediation | R1 missing-executor guard (landed, PR #4), R2 FIT-1, R3 knowledge isolation coverage, R4 documentation corrections | before or alongside M10 | each removes a way the system can mislead, and none depends on a founder decision or on the accounting work |
 | Critical-path accounting foundation | M10, M11, M12, M13 | in order | the product's core capability, and each step needs the one before it |
 | Parallel engineering | M14 audit read and monitoring | alongside M10 | independent, cheap, and it makes every later verification possible |
 | Deferred frontend restructuring | M15 client portal application | last | real work with a deployment cost that blocks nothing today |
@@ -549,31 +549,37 @@ Each item below is written so it can be handed to a future agent as its whole pr
 
 ### 8.1 R1 (immediate, before M10): fail closed when a workflow executor is missing
 
+**Status: implemented and merged.** PR #4 (`fix/workflow-executor-fail-closed`) is on `main` as merge commit `1fea6c3227c17c63e85a3645c461f0479b85498e`; the implementation commit is `26a908bea4577b92e68e045b5e0695b23c467fcb` and `9c421c7b2171f80276e4db576fa9668f8dfaad68` regenerates the board figures against it. Five files, +200/-18. What follows keeps the analysis as written at the baseline, then states what the merged code does; the historical root cause is labelled as the condition at `100001f` and is not a claim about today.
+
 **Objective.** A workflow step whose task type has no registered executor must fail explicitly and non-retryably. It must never complete.
 
-**Why it is a safety fix and not a feature.** `EXECUTORS` is empty and `executor_for()` returns `_default_executor`, which answers `{"status": "ok", "task_code": ...}` (`backend/app/workflow_engine/engine.py` lines 57 to 69). `advance()` therefore marks the step completed and the run completed. A run that did no work reports success, and the screen and the run record both agree with it. That is a correctness defect today, independent of which business executors exist, and it is finding F-08.
+**Why it is a safety fix and not a feature.** At the analysis baseline (`100001f`) `EXECUTORS` was empty and `executor_for()` returned `_default_executor`, which answered `{"status": "ok", "task_code": ...}` (`backend/app/workflow_engine/engine.py`). `advance()` therefore marked the step completed and the run completed. A run that did no work reported success, and the screen and the run record both agreed with it. That was a correctness defect independent of which business executors existed, and it is finding F-08.
 
-**Scope.**
+**What the merged code does.** `executor_for()` reads the registry and raises `MissingExecutor` when the task type is absent; `_default_executor` is deleted, not kept behind a flag. `MissingExecutor` is a `StepError` carrying `FailureCategory.UNREGISTERED_EXECUTOR`, whose policy entry is `(0, 0)`, so `decide()` never retries it. The raise lands in `advance()`'s existing `except StepError` branch, so `_fail_step()` records the step failed, the task failed through `_transition()` (task event plus `task.failed` outbox row, the event data carrying the task type) and the run failed with a `workflow.run.failed` outbox row, in the same transaction and under the same lease. `FAILED` is terminal, so the loop stops and the completion block cannot run. Nothing else in the execution path changed: no lease, outbox, retry category or state-transition behaviour.
+
+**Scope, as specified at the baseline.**
 1. `executor_for()` (or its caller) raises a typed error naming the unregistered task type instead of returning a default executor.
 2. The error maps to a non-retryable failure category in `workflow_engine/retry.py`, so the run does not spin.
 3. The step is recorded failed, the run is recorded failed, and the task event carries the task type and the reason.
 4. The default success path is deleted, not left behind a flag.
 
-**Files likely affected.** `backend/app/workflow_engine/engine.py`, `backend/app/workflow_engine/retry.py`, `backend/tests/test_workflow_engine.py`, `backend/tests/test_workflow_worker.py`.
+**Files the implementation touched.** `backend/app/workflow_engine/engine.py`, `backend/app/workflow_engine/retry.py`, `backend/tests/test_workflow_engine.py`, `backend/tests/test_workflow_worker.py`, and the regenerated `frontend/file-status/src/status.generated.json`.
 
-**Deliverables.** The guard, and a regression test that proves it.
+**Deliverables.** The guard, and a regression test that proves it. Both merged in PR #4.
 
-**Acceptance criteria.**
+**Acceptance criteria, and where each is proved.**
 1. A run whose step type has no registered executor ends with the step failed and the run not completed.
 2. The failure is non-retryable: the run is not requeued and the attempt count does not increase indefinitely.
 3. The recorded failure names the task type.
 4. A step type with a registered executor still completes, so the guard does not break the engine.
 
+Criteria 1 and 2 are proved by `test_a_task_type_with_no_executor_fails_the_step_and_the_run` and `test_executor_lookup_fails_closed_and_the_failure_is_non_retryable`; criterion 3 by that test's assertions on the failed task event (`event_data["task_type"]`) and on the run's failure reason; criterion 4 by `test_the_same_workflow_completes_once_an_executor_is_registered`, which fails the first run and completes a second one once an executor is registered.
+
 **Tests required.** The regression test above (unregistered executor cannot produce a completed step or a successful run); a positive test with an explicitly registered stub executor; a test that the failure reason reaches `ops.task_events`.
 
-**Risks.** Tests that quietly relied on the default executor will fail once it is gone. That is the intended outcome, and each such test should register a stub executor rather than have the default restored.
+**Risks.** Tests that quietly relied on the default executor will fail once it is gone. That is the intended outcome, and each such test should register a stub executor rather than have the default restored. That is what PR #4 did.
 
-**Out of scope.** Registering any business executor, which is M12. No change to leases, the outbox or the retry categories beyond the new non-retryable mapping. Nothing is implemented in this document change.
+**Out of scope.** Registering any business executor, which is M12. No change to leases, the outbox or the retry categories beyond the new non-retryable mapping. The merged PR kept to that scope: `EXECUTORS` is still empty, no accounting or other business executor is registered, and that half of F-08 is M12's.
 
 ### 8.2 R2: FIT-1, the Status Dashboard demonstration on synthetic data
 
@@ -800,7 +806,7 @@ flowchart LR
 
 The accounting chain is **FD-1, then M10, then M11 (which also needs FD-3 and the production secret provider), then M12 (which also needs FD-6)**. Everything that makes the product a finance operations agency rather than an operations CRM sits behind it. One founder decision, FD-1, gates the first step of it; FD-3 gates provisioning and the production secret provider, and FD-6 gates the first real posting.
 
-Before M10 begins, R1 should land: it is small, it removes a way the engine reports success without doing work, and leaving it until M12 would mean every workflow written in between inherits the false success.
+R1 has landed (PR #4, merge `1fea6c3`), before M10 begins, which is where it belonged: it was small, it removed a way the engine reported success without doing work, and leaving it until M12 would have meant every workflow written in between inherited the false success. It did not build any business capability, and M12 is still the milestone that registers the first real executor.
 
 Work that runs in parallel and should: R2, R3 and R4 (safety and accuracy, none of them touching the accounting chain), M14 (audit read and monitoring), and the predicate-correctness test that section 6.2 identifies.
 
@@ -916,7 +922,7 @@ Not deferred implementations but decisions that will have to be taken later, rec
 
 ## 12. Acceptance Criteria for the Next Milestone
 
-Milestone 10 (section 8.5) is complete when all of the following hold. This is the definition a future agent should be handed with the milestone. It assumes R1 (section 8.1) has landed first: M10 adds capability on top of a workflow engine that must no longer report success for a step it did not execute.
+Milestone 10 (section 8.5) is complete when all of the following hold. This is the definition a future agent should be handed with the milestone. It assumes R1 (section 8.1) has landed first, and it has (PR #4, merge `1fea6c3`): M10 adds capability on top of a workflow engine that no longer reports success for a step it did not execute.
 
 **Capability**
 1. A client's accounting configuration resolves to one provider, one Site reference and one credential reference, and two legal entities of that client can resolve to two different external companies.
@@ -992,7 +998,9 @@ Milestone 10 (section 8.5) is complete when all of the following hold. This is t
 | File copies in step with `frontend/src` | `python3 backend/scripts/sync_file_sources.py --check` | `all 21 File copies match frontend/src`, exit 0 |
 | No ERPNext anywhere | `grep -ri erpnext` over the tree | no matches |
 | Adapter registry empty | read `backend/app/integrations/accounting/registry.py` | `_ADAPTERS = {}` |
-| Workflow executors empty | read `backend/app/workflow_engine/engine.py` lines 57 to 69 | `EXECUTORS = {}`, default executor returns `{"status": "ok"}` |
+| Workflow executors empty (baseline) | read `backend/app/workflow_engine/engine.py` at `100001f` | `EXECUTORS = {}`, `_default_executor` returned `{"status": "ok"}` |
+| R1 present on `main` | `git log --oneline origin/main`; read `backend/app/workflow_engine/{engine,retry}.py` on `main` | merge `1fea6c3` (PR #4), implementation `26a908b`: `executor_for()` raises `MissingExecutor`, `_default_executor` is gone, and `UNREGISTERED_EXECUTOR` is a `(0, 0)` policy entry |
+| R1 regression tests on `main` | `python -m pytest -q tests/test_workflow_engine.py tests/test_workflow_worker.py` | pass; an unregistered task type fails the step, the task and the run with no retry, and a registered executor still completes |
 | Audit has no router | `ls backend/app/modules/audit` | `__init__.py`, `models.py`, `service.py` only |
 | Route count | route decorators counted per module router with grep | 175 total |
 | Table count | `grep -rh "__tablename__" backend/app` | 67 mapped tables |
@@ -1018,3 +1026,11 @@ Milestone 10 (section 8.5) is complete when all of the following hold. This is t
 One file: `docs/architecture/architecture-gap-analysis.md`. No source, test, migration, CI or deployment file is touched, and no other documentation file is edited. The findings that ask for documentation corrections (F-01 to F-04) are recorded here rather than applied, because the task limits this change to one document.
 
 Two commits, both on `docs/architecture-gap-analysis`, both in the same pull request: the analysis itself, then a consistency pass that corrects the F-08 sequencing, the FIT-1 framing, the knowledge-isolation claim, the P0 and publication-access wording, the secret store split, and the milestone order into tracks. Both commits touch this file only.
+
+### 13.6 R1 after merge
+
+R1 (section 8.1) is implemented on `main`. PR #4 merged as `1fea6c3227c17c63e85a3645c461f0479b85498e`; `26a908bea4577b92e68e045b5e0695b23c467fcb` carries the guard and its tests, and `9c421c7b2171f80276e4db576fa9668f8dfaad68` regenerates the board figures against `26a908b`. CI on `9c421c7` was run 48536620721 (run 79): all five jobs passed, the backend job reported 490 passed, 1 skipped, 0 failed, and both gates inside it passed (`status figures match this run and this tree`, `all 21 File copies match frontend/src`).
+
+What this document claims about R1 stops there: an unregistered task type no longer produces a completed step or a successful run. It does not claim a business executor exists. `EXECUTORS` is still empty, no `_default_executor` remains anywhere under `backend/`, and the first real ledger executor stays M12's deliverable.
+
+One piece of the evidence behind that needed correcting, and it is recorded here rather than quietly fixed: the worker test that proves a transient failure is retried raised `TransientError` without importing it, so what the engine classified was a `NameError` and the test passed for the wrong reason. The same change that carries this paragraph imports the symbol and asserts the recorded category and reason, so the test now fails if the import goes away.
