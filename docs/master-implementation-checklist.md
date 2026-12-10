@@ -1048,6 +1048,7 @@ Turn "ERPNext is the system of record" into a working adapter: authenticate to a
 - [ ] 5.6.3 Record which provider a client's Site uses and refuse a mismatch at connect time.
 - [ ] 5.6.4 Add a test that an unregistered provider still answers 503 with a clear message.
 - [ ] 5.6.5 Record the retirement path for a provider that is no longer supported.
+- [ ] 5.6.6 Record which client owns each ERPNext connection, and refuse a connection whose recorded owner is a different client at the point of use.
 
 #### 5.7 Connection verification
 
@@ -3999,6 +4000,13 @@ Run several isolated customers in production, with tested environments, proven i
 - [ ] 21.21.3 Add clients one at a time, with the isolation and recovery evidence re-run each time.
 - [ ] 21.21.4 Record the capacity threshold at which infrastructure must scale.
 
+#### 21.22 Improve the platform from operating evidence
+
+- [ ] 21.22.1 Take one documented operating result per month (an exception, a rework case, a failed extraction) and change the agent instruction or tool that caused it, recording the evidence, the change and the measured effect after the change.
+- [ ] 21.22.2 Version every workflow definition, and after a test or a pilot month changes one, publish the new version with the test that proves it and record which client runs which version.
+- [ ] 21.22.3 Add one contracted service line at a time to a client, with the gate evidence for that line recorded before the next line is added.
+
+
 ### Dependencies
 
 All prior workstreams. Blocks launch.
@@ -4219,8 +4227,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1753 |
-| Numbered implementation tasks | 1555 |
+| Tasks written | 1757 |
+| Numbered implementation tasks | 1559 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4230,9 +4238,9 @@ The only progress this document recognises is a checked task whose evidence exis
 
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
-| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 668 | 0 | Not started |
+| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 669 | 0 | Not started |
 | Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 767 | 0 | Not started |
-| Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 318 | 0 | Not started |
+| Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
 
 ### Workstream level
 
@@ -4242,7 +4250,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 2 | Separate Company Agents from Client Finance Agents | 83 | 0 | Not implemented as a mechanism | Not started |
 | 3 | Fix Agent Instance Isolation and Runtime | 66 | 0 | Implemented with a known defect | Not started |
 | 4 | Build Secret Management | 62 | 0 | Missing | Not started |
-| 5 | Build the ERPNext Integration Adapter | 116 | 0 | Missing | Not started |
+| 5 | Build the ERPNext Integration Adapter | 117 | 0 | Missing | Not started |
 | 6 | Build the ERPNext Provisioning System | 99 | 0 | Missing | Not started |
 | 7 | Build Client Accounting Onboarding | 109 | 0 | Scaffold only | Not started |
 | 8 | Build the Document Intelligence System | 116 | 0 | Partially implemented | Not started |
@@ -4258,7 +4266,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 18 | Activate Risk, Quality and Compliance | 75 | 0 | Not implemented as an operating department | Not started |
 | 19 | Build Audit and Monitoring System | 83 | 0 | Partially implemented | Not started |
 | 20 | Separate Company Admin and Client Portal | 68 | 0 | Partially implemented | Not started |
-| 21 | Production Readiness and Scaling | 92 | 0 | Missing | Not started |
+| 21 | Production Readiness and Scaling | 95 | 0 | Missing | Not started |
 
 ### What a reader may conclude from this table
 

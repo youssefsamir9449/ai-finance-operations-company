@@ -528,10 +528,10 @@
   },
   "5.8": {
    "targets": [
-    "5.6.3",
-    "5.6.3",
+    "5.6.6",
+    "6.9.1, 2.3.1",
     "5.8.2",
-    "5.6.3",
+    "6.6.2, 6.9.4",
     "1.8.6",
     "5.19.2"
    ],
@@ -560,7 +560,7 @@
     "5.23.2",
     "5.21.4",
     "5.20.3",
-    "5.6.3"
+    "2.11.1, 6.6.4"
    ],
    "reasons": {}
   },
@@ -2852,14 +2852,14 @@
   "21.12": {
    "targets": [
     "21.21.1",
-    "21.21.3",
+    "19.8.1, 19.9.1",
     "21.16.1",
-    "21.21.3",
+    "19.7.2",
     "21.17.1",
-    "21.20.3",
-    "21.21.3",
-    "21.21.3",
-    "21.21.3",
+    "21.20.3, 8.21.3",
+    "21.22.1",
+    "21.22.2",
+    "21.22.3",
     "21.21.3",
     "21.21.4",
     "21.20.2"
@@ -3223,6 +3223,154 @@
   "1.12#8": {
    "c": "Covered",
    "why": "1.2.7 lists every place where the documents contradict the founder decisions and which workstream corrects it."
+  },
+  "5.8#1": {
+   "c": "Covered",
+   "why": "5.6.6 records which client owns each ERPNext connection and refuses one whose owner is another client, added for this requirement."
+  },
+  "5.8#2": {
+   "c": "Covered",
+   "why": "6.9.1 creates the Site record with its client and 2.3.1 makes the Site reference part of the instance binding."
+  },
+  "5.8#3": {
+   "c": "Covered",
+   "why": "5.8.2 compares the retrieved company values with the platform's legal entity record and raises an exception."
+  },
+  "5.8#4": {
+   "c": "Covered",
+   "why": "6.6.2 proves one Site's database credentials cannot read another's and 6.9.4 refuses a Site bound to another client."
+  },
+  "5.8#5": {
+   "c": "Covered",
+   "why": "1.8.6 records the multi-company case: several legal entities inside one Site with a chart-of-accounts policy per company."
+  },
+  "5.8#6": {
+   "c": "Covered",
+   "why": "5.19.2 makes the mapping the only way the platform refers to an external object, which is what keeps references from mixing."
+  },
+  "5.10#1": {
+   "c": "Covered",
+   "why": "5.4.5 adds unit tests per operation against a recording stub."
+  },
+  "5.10#2": {
+   "c": "Covered",
+   "why": "5.23.2 runs an integration suite against a real local Site, which includes authentication."
+  },
+  "5.10#3": {
+   "c": "Covered",
+   "why": "5.23.2 exercises reading the chart of accounts against a real Site."
+  },
+  "5.10#4": {
+   "c": "Covered",
+   "why": "5.23.2 exercises reading suppliers and customers against a real Site."
+  },
+  "5.10#5": {
+   "c": "Covered",
+   "why": "5.23.2 creates real documents, which includes a draft journal."
+  },
+  "5.10#6": {
+   "c": "Covered",
+   "why": "5.23.2 submits a document on a real Site, which is the authorised posting test."
+  },
+  "5.10#7": {
+   "c": "Covered",
+   "why": "5.23.2 reads documents back after submission, which is the status check."
+  },
+  "5.10#8": {
+   "c": "Covered",
+   "why": "5.21.4 tests each error class, including the transport failure, with a simulated Site response."
+  },
+  "5.10#9": {
+   "c": "Covered",
+   "why": "5.20.3 proves a repeated request creates no second document."
+  },
+  "5.10#10": {
+   "c": "Covered",
+   "why": "2.11.1 defines the cross-client test matrix and 6.6.4 tests a direct connection attempt across Sites, which is the negative access test."
+  },
+  "6.6#1": {
+   "c": "Covered",
+   "why": "6.9.1 creates the Site record on the platform with its client."
+  },
+  "6.6#2": {
+   "c": "Covered",
+   "why": "6.5.3 records the Site's identifiers including the database name."
+  },
+  "6.6#3": {
+   "c": "Covered",
+   "why": "6.9.1 records the Site against its client, which is the client id in the record."
+  },
+  "6.6#4": {
+   "c": "Covered",
+   "why": "6.5.3 records the Site's host and site name."
+  },
+  "6.6#5": {
+   "c": "Covered",
+   "why": "5.6.3 records which provider a client's Site uses."
+  },
+  "6.6#6": {
+   "c": "Covered",
+   "why": "6.9.3 maps each legal entity to an ERPNext company and records the mapping."
+  },
+  "6.6#7": {
+   "c": "Covered",
+   "why": "6.9.3 records the entity to company mapping the connection uses, which is the accounting configuration it is bound to."
+  },
+  "6.6#8": {
+   "c": "Covered",
+   "why": "6.9.4 refuses registration when a Site is already bound to another client."
+  },
+  "6.6#9": {
+   "c": "Covered",
+   "why": "6.9.1 creates the record that the environments list is built from."
+  },
+  "21.12#1": {
+   "c": "Covered",
+   "why": "21.21.1 launches with the pilot client only at a defined scope."
+  },
+  "21.12#2": {
+   "c": "Covered",
+   "why": "19.8.1 aggregates Site health and 19.9.1 monitors every external integration, which is what daily operations are measured on."
+  },
+  "21.12#3": {
+   "c": "Covered",
+   "why": "21.16.1 recomputes a period's statements independently and compares them."
+  },
+  "21.12#4": {
+   "c": "Covered",
+   "why": "19.7.2 measures actual against SLA per client."
+  },
+  "21.12#5": {
+   "c": "Covered",
+   "why": "21.17.1 computes AI operating cost per client per month from usage records."
+  },
+  "21.12#6": {
+   "c": "Covered",
+   "why": "8.21.3 gives the exception queue an owner and an SLA and 21.20.3 records the open risks with their mitigation."
+  },
+  "21.12#7": {
+   "c": "Covered",
+   "why": "21.22.1 takes a documented operating result and changes the agent instruction or tool that caused it, added for this requirement."
+  },
+  "21.12#8": {
+   "c": "Covered",
+   "why": "21.22.2 versions every workflow and publishes the tested version after a change, added for this requirement."
+  },
+  "21.12#9": {
+   "c": "Covered",
+   "why": "21.22.3 adds one contracted service line at a time with its gate evidence, added for this requirement."
+  },
+  "21.12#10": {
+   "c": "Covered",
+   "why": "21.21.3 adds clients one at a time with the isolation and recovery evidence re-run, which is the batch discipline the requirement asks for."
+  },
+  "21.12#11": {
+   "c": "Covered",
+   "why": "21.21.4 records the capacity threshold at which infrastructure must scale."
+  },
+  "21.12#12": {
+   "c": "Covered",
+   "why": "21.20.2 has the founder review and sign the readiness pack."
   }
  }
 }
