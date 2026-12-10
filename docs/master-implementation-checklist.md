@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| Document | AI Finance Operations Company — Master Implementation Checklist v1.0 |
+| Document | AI Finance Operations Company - Master Implementation Checklist v1.0 |
 | Path | `docs/master-implementation-checklist.md` |
 | Version | 1.0 |
 | Status | Execution baseline. Not approved, not started, no task verified. |
@@ -16,20 +16,20 @@
 | Baseline inspected | `main` at `4f90663ac65f2c6245e07b3b6b159eb810a01fc7` (2026-12-10 16:28:41 +0200, "Merge pull request #10 from youssefsamir9449/ci/manual-workflows") |
 | Inspection date | 2026-12-10 |
 | Change class | Documentation only. No application source, model, migration, API contract, workflow, CI file or deployment file is changed by this document. |
-| Authority | The founder's instruction of 2026-12-10 to convert the approved implementation plan into a complete hierarchical execution checklist, preserving the decisions in section 3. |
+| Authority | The founder's instruction of 2026-12-10 to convert the approved implementation plan into a complete hierarchical execution checklist, preserving the foundational architectural decisions. |
 | Supersedes | Nothing. It is the execution layer above `docs/architecture/architecture-gap-analysis.md`; it does not replace the blueprints it cites. |
-| Review cycle | Reviewed whenever a milestone gate is claimed, and whenever a founder decision in section 16 changes. |
+| Review cycle | Reviewed whenever a milestone gate is claimed, and whenever a founder decision in the Decision Register changes. |
 
 ### How to read this document
 
 1. A checkbox is unchecked until the task's own evidence exists and has been verified by someone other than the agent that produced it. Existing code is never evidence that a task is done.
 2. Each workstream states its objective, the verified baseline, its numbered tasks, dependencies, deliverables, acceptance criteria, required testing, the evidence that closes it, and the decisions still open.
-3. Section 5 defines the status vocabulary. Section 6 shows what blocks what. Section 15 states where the programme actually stands today.
+3. The Implementation Status Legend defines the status vocabulary, the Dependency Map shows what blocks what, and the Implementation Progress Summary states where the programme actually stands today.
 4. The three phases and twenty-one workstreams are numbered exactly as the founder's plan states them. No workstream is merged, dropped or renumbered.
 
 ---
 
-## 1. Purpose
+## Purpose
 
 This document is the official execution checklist for turning the current repository into the complete AI Finance Operations Company described by the founder. It exists so that a person or an agent can open it, pick the next unblocked task, do it, prove it, and check it off without re-deciding the architecture.
 
@@ -43,7 +43,7 @@ What it is:
 What it is not:
 
 - Not a roadmap summary. Every workstream carries its actual tasks.
-- Not a claim that anything is built. Nothing in this document is checked, and section 15 records zero verified tasks.
+- Not a claim that anything is built. Nothing in this document is checked, and the Implementation Progress Summary records zero verified tasks.
 - Not an implementation authorisation. It plans work; it does not perform it.
 - Not a substitute for the source blueprints. Where a blueprint and this checklist disagree, the blueprint is the business requirement and this document is the plan to satisfy it.
 
@@ -60,7 +60,7 @@ Anything less is `Implemented, not verified` at best.
 
 ---
 
-## 2. Target Operating Model
+## Target Operating Model
 
 The company sells a finance department, not software and not hours. The client buys a defined financial cycle, agreed outputs, delivery dates, quality control and independent review. The platform runs the department; the founder holds authority.
 
@@ -111,7 +111,7 @@ Preparing, reviewing, approving, posting and delivering are five separate respon
 
 ---
 
-## 3. Foundational Architectural Decisions
+## Foundational Architectural Decisions
 
 These five decisions are fixed. They are not reopened by any task in this document. Each workstream below assumes them.
 
@@ -158,7 +158,7 @@ Agents never approve their own work, never bypass a client approval, never inven
 
 ---
 
-## 4. Current Repository Baseline
+## Current Repository Baseline
 
 ### 4.1 How this baseline was produced
 
@@ -171,7 +171,7 @@ The repository was cloned and read at `4f90663` on 2026-12-10. Facts below were 
 | Mapped tables | 67 (`__tablename__` declarations) | `backend/app/**/*.py` |
 | Non-public Postgres schemas | 11: `core`, `identity`, `security`, `ops`, `docs`, `knowledge`, `finance`, `integrations`, `audit`, `monitoring`, `app` | `backend/app/core/database.py` (search path) |
 | Alembic revisions | 38, head `0037_rls_coverage` | `backend/migrations/versions/` |
-| Route registrations | 175 | `backend/app/**/router.py`, `tasks/run_router.py`, `core/health.py` |
+| Route registrations | 175 | `backend/app/**/router.py`, `backend/app/modules/tasks/run_router.py`, `backend/app/core/health.py` |
 | Backend size | 17,917 lines under `backend/app` | line count |
 | Frontend size | 12,358 lines under `frontend/src` | line count |
 | Frontend surfaces | Company Admin shell with 16 founder tabs, a 9-tab client portal inside the same bundle, and a published status board under `frontend/file-status/` | `docs/milestone-7-frontend.md`, `docs/milestone-9-client-portal.md` |
@@ -246,7 +246,7 @@ What the checklist therefore requires in workstream 3: correct resolution by (ro
 
 ---
 
-## 5. Implementation Status Legend
+## Implementation Status Legend
 
 | Status | Meaning | May a task be checked? |
 | --- | --- | --- |
@@ -256,7 +256,7 @@ What the checklist therefore requires in workstream 3: correct resolution by (ro
 | `Implemented, not verified` | The work exists but its acceptance evidence is missing or unreviewed | No |
 | `Implemented and verified` | Acceptance evidence exists, has run, and a second party reviewed it | Yes, with the evidence reference recorded |
 | `Unverified external dependency` | The result depends on a system outside the repository (ERPNext Site, model provider, scanner, mail provider) that has not been exercised | No |
-| `Deferred decision` | Work cannot start until a founder decision in section 16 is recorded | No |
+| `Deferred decision` | Work cannot start until a founder decision in the Decision Register is recorded | No |
 
 Two rules that follow from the legend:
 
@@ -265,7 +265,7 @@ Two rules that follow from the legend:
 
 ---
 
-## 6. Dependency Map
+## Dependency Map
 
 ### 6.1 Workstream dependencies
 
@@ -364,7 +364,7 @@ Produce one approved target architecture that the rest of the programme builds a
 - [ ] 1.4.1 Record the responsibility of each existing module (`identity`, `organization`, `clients`, `engagements`, `agents`, `permissions`, `security`, `approvals`, `budgets`, `tasks`, `workflows`, `documents`, `finance`, `integrations`, `reporting`, `support`, `sessions`, `exceptions`, `dashboard`, `audit`).
 - [ ] 1.4.2 Define which new modules the target requires (ERPNext adapter, provisioning, secret access, extraction, bank feeds, payroll, tax, fixed assets, treasury, FP&A, monitoring) and where each one sits.
 - [ ] 1.4.3 Record the rule that engines are imported by modules, never the reverse, and confirm the current tree follows it.
-- [ ] 1.4.4 Name the oversized modules that must not grow further (`finance/router.py` 858 lines, `shared/seed/bootstrap.py` 637, `documents/router.py` 545, `clients/router.py` 531, `workflow_engine/engine.py` 517, `agent_runtime/gateway.py` 451) and state the split each one needs before new work lands.
+- [ ] 1.4.4 Name the oversized modules that must not grow further (`backend/app/modules/finance/router.py` 858 lines, `backend/app/shared/seed/bootstrap.py` 637, `backend/app/modules/documents/router.py` 545, `backend/app/modules/clients/router.py` 531, `backend/app/workflow_engine/engine.py` 517, `backend/app/agent_runtime/gateway.py` 451) and state the split each one needs before new work lands.
 - [ ] 1.4.5 Decide and record whether the empty `backend/app/tool_gateway/` package is removed or becomes the real gateway location, so there is one answer rather than two.
 - [ ] 1.4.6 State the rule that no second ledger, posting engine or balance computation is created inside the backend.
 
@@ -982,13 +982,13 @@ Turn "ERPNext is the system of record" into a working adapter: authenticate to a
 
 ### Existing implementation status
 
-`Missing` for ERPNext, `Partially implemented` for the framework. `backend/app/integrations/accounting/base.py` defines the normalised operations and result shape; `registry.py` holds an empty `_ADAPTERS = {}` and refuses an unregistered provider with 503; `integrations/transport.py` defines a transport seam with no implementation; `odoo.py` is a 507-line Odoo adapter tested against a recording stub, unregistered and never connected. `POST /integrations/accounting/{provider}/verify` answers 503 for every provider today. Nothing in the repository mentions ERPNext outside the gap analysis prose.
+`Missing` for ERPNext, `Partially implemented` for the framework. `backend/app/integrations/accounting/base.py` defines the normalised operations and result shape; `backend/app/integrations/accounting/registry.py` holds an empty `_ADAPTERS = {}` and refuses an unregistered provider with 503; `backend/app/integrations/transport.py` defines a transport seam with no implementation; `backend/app/integrations/accounting/odoo.py` is a 507-line Odoo adapter tested against a recording stub, unregistered and never connected. `POST /integrations/accounting/{provider}/verify` answers 503 for every provider today. Nothing in the repository mentions ERPNext outside the gap analysis prose.
 
 ### Detailed checklist
 
 #### 5.1 Existing accounting adapter assessment
 
-- [ ] 5.1.1 Record the operations in `base.py` and the capability mechanism, and list what an ERPNext adapter must implement to satisfy them.
+- [ ] 5.1.1 Record the operations in `backend/app/integrations/accounting/base.py` and the capability mechanism, and list what an ERPNext adapter must implement to satisfy them.
 - [ ] 5.1.2 Record which Odoo adapter behaviours are provider-specific and which are generalisable.
 - [ ] 5.1.3 Decide whether the Odoo adapter stays, is retired, or is kept as a second provider, and record the reason (FAD-08 says it is not extended into a product).
 - [ ] 5.1.4 Record the stub-transport test approach so the ERPNext adapter is held to the same standard plus a real integration test.
@@ -1848,7 +1848,7 @@ This is the mandatory acceptance gate before the accounting department scales. N
 
 ### Existing implementation status
 
-`Partially implemented`. `finance.transaction_staging` and `finance.journal_drafts` with lines exist; balance is enforced in `finance/service.py`; mapping rules v2 exist; promotion of a staged transaction to a journal draft requires an approved request; `tests/test_promotion.py`, `test_transaction_drafts.py` and `test_mapping_rules.py` cover the draft path. Missing: a chart of accounts, any posting path, a business executor (`EXECUTORS` is empty, so a workflow step fails closed rather than doing work), a classification provider (`none`), and any connection to a Site. The 13 gateway tools include `save_journal_draft` (controlled write) and `post_journal` (restricted, refuses unconditionally).
+`Partially implemented`. `finance.transaction_staging` and `finance.journal_drafts` with lines exist; balance is enforced in `backend/app/modules/finance/service.py`; mapping rules v2 exist; promotion of a staged transaction to a journal draft requires an approved request; `backend/tests/test_promotion.py`, `backend/tests/test_transaction_drafts.py` and `backend/tests/test_mapping_rules.py` cover the draft path. Missing: a chart of accounts, any posting path, a business executor (`EXECUTORS` is empty, so a workflow step fails closed rather than doing work), a classification provider (`none`), and any connection to a Site. The 13 gateway tools include `save_journal_draft` (controlled write) and `post_journal` (restricted, refuses unconditionally).
 
 ### Detailed checklist
 
@@ -2398,7 +2398,7 @@ Bring bank activity into the books accurately, reconcile it, and run the routine
 
 ### Existing implementation status
 
-`Partially implemented`. `finance.reconciliation_runs` and `reconciliation_items` exist with unmatched items kept and a completion endpoint; `integrations/banking/statements.py` parses CSV statements; `tests/test_banking_statements.py` covers the API. Missing: any feed, a matching engine, confidence, difference analysis, independent reconciliation review, accruals, prepayments, fixed assets, depreciation, intercompany, trial balance retrieval and adjusting journals.
+`Partially implemented`. `finance.reconciliation_runs` and `reconciliation_items` exist with unmatched items kept and a completion endpoint; `backend/app/integrations/banking/statements.py` parses CSV statements; `backend/tests/test_banking_statements.py` covers the API. Missing: any feed, a matching engine, confidence, difference analysis, independent reconciliation review, accruals, prepayments, fixed assets, depreciation, intercompany, trial balance retrieval and adjusting journals.
 
 ### Detailed checklist
 
@@ -2717,7 +2717,7 @@ Produce the statements and management reports a client's package promises, from 
 
 ### Existing implementation status
 
-`Partially implemented`. `reporting.reporting_runs` exists with `review_status` and `publication_status` exposed as `review_status` and `publication_status` in the API; release requires an approved request; `tests/test_reporting.py` covers the state machine. Missing: report definitions, rendering to PDF or Excel, delivery to a client, delivery tracking, comparatives, ratios, commentary, and supporting schedules. The portal shows a released report; nothing sends one.
+`Partially implemented`. `reporting.reporting_runs` exists with `review_status` and `publication_status` exposed as `review_status` and `publication_status` in the API; release requires an approved request; `backend/tests/test_reporting.py` covers the state machine. Missing: report definitions, rendering to PDF or Excel, delivery to a client, delivery tracking, comparatives, ratios, commentary, and supporting schedules. The portal shows a released report; nothing sends one.
 
 ### Detailed checklist
 
@@ -4149,3 +4149,141 @@ Two rules for the register: a decision marked `Decided` must name where it was r
 | R6 | Self-hosted ERPNext operations exceed the team's capacity | Sites degrade or go unpatched | 6.11, 6.14, 19.8 and FD-19 force the operational question early |
 | R7 | A single-person dependency on the founder for approvals | Throughput ceiling and a key-person risk | 7.19 records named approvers per client; 18.12 defines who else may approve |
 | R8 | The status board and the portal are mistaken for working workflows | False confidence in progress | Section 5's rules; gates require executed evidence, not screens |
+---
+
+## Implementation Progress Summary
+
+### How progress is counted
+
+The only progress this document recognises is a checked task whose evidence exists and has been reviewed by someone other than the producer. Nothing else moves a number. The counts below are counts of tasks written, not of tasks done: every one of them is unchecked, and section 4 records what code exists at the baseline as a starting condition, not as progress.
+
+### Overall
+
+| Measure | Value |
+| --- | --- |
+| Phases | 3 |
+| Workstreams | 21 |
+| Tasks written | 1698 |
+| Tasks verified complete | 0 |
+| Gates passed | 0 of 5 |
+| Overall status | Not started |
+
+### Phase level
+
+| Phase | Workstreams | Tasks written | Verified complete | Status |
+| --- | --- | --- | --- | --- |
+| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 645 | 0 | Not started |
+| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 762 | 0 | Not started |
+| Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 291 | 0 | Not started |
+
+### Workstream level
+
+| # | Workstream | Tasks written | Verified complete | Baseline state (section 4.3) | Status |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Finalize Target Architecture | 121 | 0 | Partially implemented | Not started |
+| 2 | Separate Company Agents from Client Finance Agents | 82 | 0 | Not implemented as a mechanism | Not started |
+| 3 | Fix Agent Instance Isolation and Runtime | 65 | 0 | Implemented with a known defect | Not started |
+| 4 | Build Secret Management | 61 | 0 | Missing | Not started |
+| 5 | Build the ERPNext Integration Adapter | 115 | 0 | Missing | Not started |
+| 6 | Build the ERPNext Provisioning System | 94 | 0 | Missing | Not started |
+| 7 | Build Client Accounting Onboarding | 107 | 0 | Scaffold only | Not started |
+| 8 | Build the Document Intelligence System | 112 | 0 | Partially implemented | Not started |
+| 9 | Implement the First Complete General Ledger Workflow (WF-01) | 110 | 0 | Partially implemented | Not started |
+| 10 | Build Accounts Payable | 75 | 0 | Missing | Not started |
+| 11 | Build Accounts Receivable | 68 | 0 | Missing | Not started |
+| 12 | Build Bank Reconciliation and GL Operations | 76 | 0 | Partially implemented | Not started |
+| 13 | Build Month-End and Year-End Closing | 63 | 0 | Missing | Not started |
+| 14 | Build Financial and Management Reporting | 77 | 0 | Partially implemented | Not started |
+| 15 | Build Treasury and Cash Management | 49 | 0 | Missing | Not started |
+| 16 | Build Financial Planning and Analysis | 66 | 0 | Missing | Not started |
+| 17 | Build Specialized Financial Services | 66 | 0 | Missing | Not started |
+| 18 | Activate Risk, Quality and Compliance | 66 | 0 | Not implemented as an operating department | Not started |
+| 19 | Build Audit and Monitoring System | 70 | 0 | Partially implemented | Not started |
+| 20 | Separate Company Admin and Client Portal | 65 | 0 | Partially implemented | Not started |
+| 21 | Production Readiness and Scaling | 90 | 0 | Missing | Not started |
+
+### What a reader may conclude from this table
+
+- The programme is planned, not begun. The only thing this document proves is that the work is enumerated.
+- A workstream with more existing code (9, 12, 14) is not closer to done. Its baseline describes code the gates do not accept as evidence.
+- The shortest route to a first real result is workstreams 4, 5, 6, then 7, then 9. Everything else waits on those.
+
+### How to record progress
+
+1. A task is checked only in the change that supplies its evidence, and the evidence is named in that change.
+2. A checked task without an evidence reference is reverted to unchecked by the reviewer.
+3. A gate is marked passed only in a change that adds its evidence pack and records the founder's approval.
+4. A blocked task names its blocker's ID from Known Risks and Blockers in the task line itself.
+5. A decision that changes reopens every task it gated; those tasks return to unchecked.
+
+---
+
+## Source Documents and Repository References
+
+### Documents inspected for this checklist
+
+| Document | What it governs | Lines at the baseline |
+| --- | --- | --- |
+| `README.md` | Repository orientation, limitations, frontend description | 727 |
+| `docs/master-blueprint.md` | Company charter, divisions, packages, authority matrix, lifecycle | 2,411 |
+| `docs/service-delivery-blueprint.md` | WF-00 to WF-09, delivery procedures, SLAs | 2,142 |
+| `docs/agent-workforce-specification.md` | 81 roles, missions, tools, authority, prohibitions | 2,952 |
+| `docs/mvp-business-blueprint.md` | Business model, market, packages, pricing intent | 765 |
+| `docs/dbi-001.md` | Database blueprint and its additions | 3,595 |
+| `docs/data-dictionary.md` | Generated model reference | 999 |
+| `docs/api-contracts.md` | API field contracts | 120 |
+| `docs/tis-001-coverage.md` | What is unimplemented as distinct from unproven | 305 |
+| `docs/architecture/architecture-gap-analysis.md` | Verified current state, gap matrix, findings register | 1,174 |
+| `docs/architecture/ADR-001-frontend-application-boundaries.md` | Frontend boundaries and migration strategy | 624 |
+| `docs/milestone-6.md` | Approval and security milestone record | 122 |
+| `docs/milestone-7-frontend.md` | Founder dashboard milestone record | 109 |
+| `docs/milestone-8-reporting-documents.md` | Reporting and documents milestone record | 288 |
+| `docs/milestone-9-client-portal.md` | Client portal milestone record | 72 |
+| `docs/deployment-config.md` | Deployment configuration and its unproven parts | 158 |
+| `docs/operations/runbook.md` | Operations, secrets posture, backup | 104 |
+| `docs/pack-v1-diff.md`, `docs/dbi-001-additions.md`, `docs/dbi-001-gap-diff.md`, `docs/dbi-001-spec.json` | Database pack changes | 176, 265, 55 |
+| `docs/fo-02-canary.md`, `docs/realtime.md`, `docs/proposals/0001-account-code-mapping-key.md` | Canary, realtime and proposal records | 53, 44 |
+
+### Code read for the baseline in section 4
+
+| Path | What it established |
+| --- | --- |
+| `backend/app/agent_runtime/runner.py` | The instance selection defect and the run lifecycle |
+| `backend/app/agent_runtime/gateway.py` | The 13 tools and their categories |
+| `backend/app/modules/agents/models.py` | `AgentRole`, `AgentVersion`, `AgentInstance.client_id` |
+| `backend/app/integrations/accounting/registry.py` | The empty adapter registry |
+| `backend/app/integrations/accounting/base.py` | The adapter protocol and capability set |
+| `backend/app/workflow_engine/engine.py` | The empty executor registry and the fail-closed behaviour |
+| `backend/app/core/database.py` | The search path and the eleven schemas |
+| `backend/migrations/versions/` | 38 revisions, head `0037_rls_coverage` |
+| `backend/tests/` | 62 test files, 482 declared test functions |
+| `frontend/file-status/src/status.generated.json` | The last recorded suite result and migration head |
+| `.github/workflows/ci.yml` | Five jobs, `workflow_dispatch` only |
+
+### External sources this checklist depends on and has not yet read
+
+| Source | What it must settle | Task |
+| --- | --- | --- |
+| ERPNext and Frappe release documentation for the chosen version | API surface, support window, upgrade path | 1.14, 5.2 |
+| The deployment platform's documentation | Environment, secret manager, object storage options | 4.3, 21.1 |
+| The applicable data protection law for the jurisdictions served | Obligations, cross-border rules, breach notification | 21.2 |
+| The tax authority guidance for each supported jurisdiction | Rates, deadlines, filing boundaries | 17.13 |
+
+None of these has been read for this document. Each task that depends on one says so, and no figure in this checklist assumes a value from them.
+
+### What was verified while writing this document
+
+- [x] The repository was cloned and read at `4f90663ac65f2c6245e07b3b6b159eb810a01fc7`.
+- [x] The counts in section 4.2 were produced by commands run against that tree, not copied from older documents.
+- [x] The Agent Instance defect in section 4.4 was read in the current source, not inferred from an older finding.
+- [x] All 21 workstreams are present, numbered as the founder's plan numbers them, with no merge or omission.
+- [x] Every workstream carries an objective, a verified baseline, numbered tasks, dependencies, deliverables, acceptance criteria, required testing, evidence of completion and deferred decisions.
+- [x] Every task is unchecked. No task is marked complete anywhere in this document.
+- [x] No application source, model, migration, API contract, workflow, CI file or deployment file is changed by this document.
+
+### What this document does not verify
+
+- It does not verify that any existing capability works. It records what the tree contains and what the gates will require.
+- It does not verify the 507-test figure; that is quoted from the generated status file at `6dc5edf` (section 4.5).
+- It does not settle any decision in the Decision Register. Those are the founder's.
+- It does not estimate effort, cost or calendar time. Those follow from the tasks, and inventing them here would create a promise the work has not earned.
