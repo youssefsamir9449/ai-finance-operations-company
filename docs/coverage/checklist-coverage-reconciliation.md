@@ -11,7 +11,7 @@ rather than print a number that does not reconcile.
 | Source plan | `docs/coverage/source-plan-ar.md`, byte-identical to the uploaded file, sha256 `86f5ffc06aa3f019a1b718fa7497be549daae35c56f2574fcbd4c35d1f77c1f6` |
 | Mapping | `docs/coverage/mapping.json`, 1726 source entries mapped |
 | Baseline | `docs/coverage/baseline-6cc1850-items.txt`, the checklist at `6cc1850` on main |
-| Checklist now | 1604 numbered tasks, 1802 tasks in the 21 workstreams |
+| Checklist now | 1606 numbered tasks, 1804 tasks in the 21 workstreams |
 
 ## What the count is, and the correction this report owes
 
@@ -30,18 +30,18 @@ way, and four of its figures did not reconcile. Each is resolved here:
 
 | Old figure | Why it was wrong | Now |
 | --- | --- | --- |
-| 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 823 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
-| 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 677, the numbered tasks no source requirement names. |
-| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 927 = 823 + 104. |
+| 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 824 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
+| 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 676, the numbered tasks no source requirement names. |
+| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 930 = 824 + 106. |
 | 855 by its own rows | The same two rows, counted once by one total and twice by the other. | There is one count, and it is asserted before the report is written. |
 
 ## Verdicts
 
 | Verdict | Requirements | Definition |
 | --- | --- | --- |
-| Preserved | 394 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
+| Preserved | 392 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
 | Merged | 1194 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
-| Missing, then added | 137 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
+| Missing, then added | 139 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
 | Deferred | 2 | Deliberately not carried, with the reason recorded below. |
 | **Total atomic requirements** | **1727** | From 1726 source entries; one composite entry was split into two. |
 
@@ -55,11 +55,11 @@ as carried.
 
 | Classification | Requirements | Definition |
 | --- | --- | --- |
-| Covered | 1205 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
+| Covered | 1268 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
 | Partially Covered | 0 | The task does part of the requirement; the uncovered part is recorded against it. |
 | Not Covered | 0 | No task does what the requirement asks. |
 | Deferred | 2 | Postponed by a recorded decision, with the basis and the condition for reopening it. |
-| Unreviewed | 520 | Not yet read against its task. The audit is not finished while this is above zero. |
+| Unreviewed | 457 | Not yet read against its task. The audit is not finished while this is above zero. |
 | **Total** | **1727** | |
 
 ## The eleven figures
@@ -70,15 +70,15 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- | --- |
 | 1 | Source-plan entries | 1726 | Bullets in the source plan, in order. |
 | 2 | Atomic requirements | 1727 | Source entries after documented splits; one entry (1.2#5) splits into two. |
-| 3 | Preserved | 394 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
+| 3 | Preserved | 392 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
 | 4 | Merged | 1194 | Atomic requirements sharing a baseline task, or carried by several tasks. |
-| 5 | Missing, then added | 137 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
+| 5 | Missing, then added | 139 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
 | 6 | Deferred | 2 | Atomic requirements not carried, with a recorded reason. |
-| 7 | Distinct checklist tasks referenced | 927 | Tasks named by any row, counted once. |
-| 8 | Of those, in the baseline | 823 | Referenced tasks that already existed. |
-| 9 | Of those, added by this branch | 104 | Referenced tasks this branch adds; equal to the number of added tasks. |
-| 10 | Expansion tasks | 677 | Numbered tasks in the checklist that no source requirement names. |
-| 11 | Tasks carrying more than one requirement | 413 | Tasks named by two or more atomic requirements. |
+| 7 | Distinct checklist tasks referenced | 930 | Tasks named by any row, counted once. |
+| 8 | Of those, in the baseline | 824 | Referenced tasks that already existed. |
+| 9 | Of those, added by this branch | 106 | Referenced tasks this branch adds; equal to the number of added tasks. |
+| 10 | Expansion tasks | 676 | Numbered tasks in the checklist that no source requirement names. |
+| 11 | Tasks carrying more than one requirement | 414 | Tasks named by two or more atomic requirements. |
 
 ## How the figures reconcile
 
@@ -86,15 +86,15 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- |
 | preserved + merged + missing + deferred = atomic requirements | 1727 | 1727 |
 | source entries + atomic splits = atomic requirements | 1727 | 1727 |
-| baseline targets + added targets = distinct targets | 927 | 927 |
-| distinct targets + expansion = numbered tasks in the checklist | 1604 | 1604 |
-| numbered tasks in the baseline + tasks added = numbered tasks now | 1604 | 1604 |
+| baseline targets + added targets = distinct targets | 930 | 930 |
+| distinct targets + expansion = numbered tasks in the checklist | 1606 | 1606 |
+| numbered tasks in the baseline + tasks added = numbered tasks now | 1606 | 1606 |
 | covered + partially covered + not covered + deferred + unreviewed = atomic requirements | 1727 | 1727 |
-| numbered + unnumbered = implementation tasks | 1802 | 1802 |
+| numbered + unnumbered = implementation tasks | 1804 | 1804 |
 
 Two further figures, both derived: 1500 numbered tasks in the baseline, of which
-677 are expansion tasks that no source requirement names, and the same
-677 tasks are unreferenced now, because this branch removed no task.
+676 are expansion tasks that no source requirement names, and the same
+676 tasks are unreferenced now, because this branch removed no task.
 
 ## Per workstream
 
@@ -116,7 +116,7 @@ Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 | 14 | Build Financial and Management Reporting | 82 | 82 | 17 | 65 | 0 | 0 | 68 |
 | 15 | Build Treasury and Cash Management | 57 | 57 | 7 | 48 | 2 | 0 | 45 |
 | 16 | Build Financial Planning and Analysis | 71 | 71 | 15 | 56 | 0 | 0 | 61 |
-| 17 | Build Specialized Financial Services | 63 | 63 | 25 | 38 | 0 | 0 | 56 |
+| 17 | Build Specialized Financial Services | 63 | 63 | 23 | 38 | 2 | 0 | 58 |
 | 18 | Activate Risk, Quality and Compliance | 104 | 104 | 12 | 75 | 17 | 0 | 66 |
 | 19 | Build Audit and Monitoring System | 136 | 136 | 12 | 95 | 29 | 0 | 73 |
 | 20 | Separate Company Admin and Client Portal | 89 | 89 | 18 | 68 | 3 | 0 | 60 |
@@ -203,6 +203,8 @@ because the traceability row says so.
 | 15.9.4 | 15.5#6, 15.5#7 | Support a scenario that changes the expense and revenue base, not only the timing of receipts and payments. |
 | 16.1.5 | 16.1#5 | Add the product or service line as an optional budget dimension where the client budgets by line. |
 | 16.6.4 | 16.2#6 | Build the capital expenditure budget separately from the operating expense budget, with its own approval. |
+| 17.1.4 | 17.1#7 | Record the system of record and the tools for each specialised service (payroll, cost accounting, tax). |
+| 17.11.4 | 17.6#4 | Test a unit cost and a project margin against a hand-computed expectation. |
 | 18.4.4 | 18.3#2, 18.3#3, 18.3#4 | Audit the supplier, customer and intercompany reconciliations explicitly, not only the bank reconciliation. |
 | 18.4.5 | 18.3#6, 18.3#7 | Require evidence for every match and treat an unconfirmed automated match as unreconciled. |
 | 18.4.6 | 18.3#5 | Record each unresolved difference with its owner and require a decision before the reconciliation is accepted. |
@@ -538,7 +540,7 @@ each requirement survives.
 | 16.17.3 | 16.6#7, 16.6#8, 16.8#6 | Present the scenarios with their assumptions. |
 | 16.18.1 | 16.5#10, 16.7#1, 16.7#2, 16.7#3, 16.7#4 | Define the insight set the agent produces (trends, outliers, risks). |
 | 16.19.1 | 16.4#7, 16.7#6 | Record every input, assumption, version and calculation for each output. |
-| 17.1.1 | 17.1#1, 17.1#2, 17.1#3, 17.1#4, 17.1#6, 17.1#7, 17.5#5 | Record which specialised services each engagement includes. |
+| 17.1.1 | 17.1#1, 17.1#2, 17.1#3, 17.1#4, 17.1#6, 17.5#5 | Record which specialised services each engagement includes. |
 | 17.3.1 | 17.2#2, 17.2#3 | Capture attendance and leave inputs per period. |
 | 17.4.1 | 17.2#4, 17.2#5, 17.2#6 | Define the earnings and deduction components per client. |
 | 17.4.2 | 17.2#7, 17.2#8 | Compute gross, deductions, employer contributions and net. |
@@ -546,7 +548,8 @@ each requirement survives.
 | 17.6.2 | 17.2#11, 17.5#1 | Prepare the payroll journal with its accounts and cost centres. |
 | 17.7.1 | 17.2#12, 17.2#13 | Route payroll through independent review and the client's approval. |
 | 17.9.1 | 16.5#9, 17.3#3, 17.3#4 | Classify costs as direct or indirect per client policy. |
-| 17.11.1 | 17.3#7, 17.3#8, 17.6#4 | Compute unit cost where the client produces goods or services. |
+| 17.11.1 | 17.3#7, 17.3#8 | Compute unit cost where the client produces goods or services. |
+| 17.12.3 | 17.3#12, 17.5#4 | Route it through review and delivery. |
 | 17.13.2 | 17.4#2, 17.5#3 | Configure the tax codes on the Site. |
 | 17.14.2 | 17.4#4, 17.4#5 | Collect the transaction data per period from the Site. |
 | 17.15.1 | 17.4#6, 17.4#10 | Reconcile accounting profit to taxable profit with the adjustments. |
@@ -579,7 +582,7 @@ each requirement survives.
 | 18.11.2 | 18.9#3, 18.9#5, 18.9#6 | Route each severity to its owner and its escalation path. |
 | 18.11.3 | 18.9#7, 18.9#8, 18.9#9, 18.11#9 | Record the escalation and its resolution. |
 | 18.11.4 | 18.11#8, 19.10#6 | Test an unacknowledged critical exception and prove it escalates. |
-| 18.12.1 | 14.1#8, 18.1#7, 18.7#9, 18.10#1, 18.10#4 | Define which outputs require a qualified human's approval (tax, statutory accounts, payroll). |
+| 18.12.1 | 14.1#8, 17.1#5, 18.1#7, 18.7#9, 18.10#1, 18.10#4 | Define which outputs require a qualified human's approval (tax, statutory accounts, payroll). |
 | 18.14.1 | 18.10#6, 18.11#7, 18.11#10 | Write a test that a producer cannot review its own work, for each review type. |
 | 19.1.1 | 19.1#1, 19.1#2, 19.1#3, 19.1#4, 19.1#5, 19.1#7, 19.1#8, 19.4#3, 19.5#2 | Record per run: instance, role, version, client, engagement, model, tokens, tool calls, outcome. |
 | 19.1.2 | 19.1#10, 19.1#11, 19.4#4, 19.7#3, 19.7#4, 19.7#5 | Record per tool call: name, category, approval reference, result. |

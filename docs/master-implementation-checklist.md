@@ -3266,6 +3266,7 @@ Deliver payroll, cost accounting and tax support within the client's contracted 
 - [ ] 17.1.1 Record which specialised services each engagement includes.
 - [ ] 17.1.2 Refuse a specialised workflow for a client that has not contracted it.
 - [ ] 17.1.3 Record the activation and its approver.
+- [ ] 17.1.4 Record the system of record and the tools for each specialised service (payroll, cost accounting, tax).
 
 #### 17.2 Payroll: employee master data
 
@@ -3331,6 +3332,7 @@ Deliver payroll, cost accounting and tax support within the client's contracted 
 - [ ] 17.11.1 Compute unit cost where the client produces goods or services.
 - [ ] 17.11.2 Compute project cost and margin.
 - [ ] 17.11.3 Record the method and its inputs.
+- [ ] 17.11.4 Test a unit cost and a project margin against a hand-computed expectation.
 
 #### 17.12 Cost accounting: cost variance and reporting
 
@@ -4272,8 +4274,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1802 |
-| Numbered implementation tasks | 1604 |
+| Tasks written | 1804 |
+| Numbered implementation tasks | 1606 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4284,7 +4286,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
 | Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 683 | 0 | Not started |
-| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 798 | 0 | Not started |
+| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 800 | 0 | Not started |
 | Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
 
 ### Workstream level
@@ -4307,7 +4309,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 14 | Build Financial and Management Reporting | 77 | 0 | Partially implemented | Not started |
 | 15 | Build Treasury and Cash Management | 53 | 0 | Missing | Not started |
 | 16 | Build Financial Planning and Analysis | 68 | 0 | Missing | Not started |
-| 17 | Build Specialized Financial Services | 66 | 0 | Missing | Not started |
+| 17 | Build Specialized Financial Services | 68 | 0 | Missing | Not started |
 | 18 | Activate Risk, Quality and Compliance | 75 | 0 | Not implemented as an operating department | Not started |
 | 19 | Build Audit and Monitoring System | 83 | 0 | Partially implemented | Not started |
 | 20 | Separate Company Admin and Client Portal | 68 | 0 | Partially implemented | Not started |

@@ -2017,9 +2017,9 @@
     "17.1.1",
     "17.1.1",
     "17.1.1",
-    "17.16.2",
+    "17.16.2, 18.12.1",
     "17.1.1",
-    "17.1.1",
+    "17.1.4",
     "17.2.3"
    ],
    "reasons": {}
@@ -2057,7 +2057,7 @@
     "17.11.2",
     "17.12.1",
     "17.12.2",
-    "17.10.3"
+    "17.10.3, 17.12.3"
    ],
    "reasons": {}
   },
@@ -2094,9 +2094,9 @@
   "17.6": {
    "targets": [
     "17.4.4",
-    "17.5.1",
+    "17.5.1, 17.5.2",
     "17.10.4",
-    "17.11.1",
+    "17.11.4",
     "17.15.4",
     "17.16.1",
     "17.7.3",
@@ -7695,6 +7695,258 @@
   "16.8#7": {
    "c": "Covered",
    "why": "16.19.3 tests reproduction of one budget and one variance report from the recorded inputs."
+  },
+  "17.1#1": {
+   "c": "Covered",
+   "why": "17.1.1 records which specialised services each engagement includes."
+  },
+  "17.1#2": {
+   "c": "Covered",
+   "why": "17.1.1 records the cost accounting service per engagement."
+  },
+  "17.1#3": {
+   "c": "Covered",
+   "why": "17.1.1 records the tax service per engagement."
+  },
+  "17.1#4": {
+   "c": "Covered",
+   "why": "17.1.1 records the service set per engagement, which is the package's contents."
+  },
+  "17.1#5": {
+   "c": "Covered",
+   "why": "17.16.2 requires professional review of every tax computation and 18.12.1 names the outputs that need a qualified human's approval."
+  },
+  "17.1#6": {
+   "c": "Covered",
+   "why": "17.1.1 records the services per engagement and each service's data is defined in its own section, 17.2.1 for the employee record and 17.14.2 for the tax data."
+  },
+  "17.1#7": {
+   "c": "Covered",
+   "why": "17.1.4 records the system of record and the tools for each specialised service, added for this requirement."
+  },
+  "17.1#8": {
+   "c": "Covered",
+   "why": "17.2.3 restricts access to payroll data to the payroll roles only."
+  },
+  "17.2#1": {
+   "c": "Covered",
+   "why": "17.2.2 captures the employee record at onboarding and keeps it current."
+  },
+  "17.2#2": {
+   "c": "Covered",
+   "why": "17.3.1 captures the attendance inputs per period."
+  },
+  "17.2#3": {
+   "c": "Covered",
+   "why": "17.3.1 captures the leave inputs per period."
+  },
+  "17.2#4": {
+   "c": "Covered",
+   "why": "17.4.1 defines the earnings components, the base salary among them."
+  },
+  "17.2#5": {
+   "c": "Covered",
+   "why": "17.4.1 defines the earnings components, the allowances among them."
+  },
+  "17.2#6": {
+   "c": "Covered",
+   "why": "17.4.1 defines the deduction components."
+  },
+  "17.2#7": {
+   "c": "Covered",
+   "why": "17.4.2 computes gross, deductions, employer contributions and net under the client's rules."
+  },
+  "17.2#8": {
+   "c": "Covered",
+   "why": "17.4.2 is the payroll calculation."
+  },
+  "17.2#9": {
+   "c": "Covered",
+   "why": "17.5.1 compares the period against the previous one and 17.5.2 flags an unexplained variance above a threshold."
+  },
+  "17.2#10": {
+   "c": "Covered",
+   "why": "17.6.1 produces the payroll register."
+  },
+  "17.2#11": {
+   "c": "Covered",
+   "why": "17.6.2 prepares the payroll journal with its accounts and cost centres."
+  },
+  "17.2#12": {
+   "c": "Covered",
+   "why": "17.7.1 routes payroll through independent review."
+  },
+  "17.2#13": {
+   "c": "Covered",
+   "why": "17.7.1 routes payroll through the client's approval."
+  },
+  "17.2#14": {
+   "c": "Covered",
+   "why": "17.6.3 posts it through the approved path."
+  },
+  "17.2#15": {
+   "c": "Covered",
+   "why": "17.7.2 defines the data privacy rules for payroll, including retention and access."
+  },
+  "17.3#1": {
+   "c": "Covered",
+   "why": "17.8.2 defines the cost centres and their hierarchy."
+  },
+  "17.3#2": {
+   "c": "Covered",
+   "why": "17.8.1 defines the cost elements and their mapping to accounts."
+  },
+  "17.3#3": {
+   "c": "Covered",
+   "why": "17.9.1 classifies the costs as direct per the client's policy."
+  },
+  "17.3#4": {
+   "c": "Covered",
+   "why": "17.9.1 classifies the costs as indirect per the client's policy."
+  },
+  "17.3#5": {
+   "c": "Covered",
+   "why": "17.10.1 defines the allocation bases and rules."
+  },
+  "17.3#6": {
+   "c": "Covered",
+   "why": "17.10.2 computes the allocations."
+  },
+  "17.3#7": {
+   "c": "Covered",
+   "why": "17.11.1 computes the unit cost."
+  },
+  "17.3#8": {
+   "c": "Covered",
+   "why": "17.11.1 computes the unit cost per product or service and 17.11.3 records the method."
+  },
+  "17.3#9": {
+   "c": "Covered",
+   "why": "17.11.2 computes the project cost and margin."
+  },
+  "17.3#10": {
+   "c": "Covered",
+   "why": "17.12.1 computes the cost variance against standard or budget."
+  },
+  "17.3#11": {
+   "c": "Covered",
+   "why": "17.12.2 produces the cost report."
+  },
+  "17.3#12": {
+   "c": "Covered",
+   "why": "17.10.3 records the allocation and its basis per period and 17.12.3 routes the result through review."
+  },
+  "17.4#1": {
+   "c": "Covered",
+   "why": "17.13.1 records the tax regime per jurisdiction from an authoritative source at a stated date."
+  },
+  "17.4#2": {
+   "c": "Covered",
+   "why": "17.13.2 configures the tax codes on the Site."
+  },
+  "17.4#3": {
+   "c": "Covered",
+   "why": "17.14.1 defines the tax periods and deadlines."
+  },
+  "17.4#4": {
+   "c": "Covered",
+   "why": "17.14.2 collects the transaction data per period from the Site."
+  },
+  "17.4#5": {
+   "c": "Covered",
+   "why": "17.14.2 collects the period's transactions, which is the tax data."
+  },
+  "17.4#6": {
+   "c": "Covered",
+   "why": "17.15.1 reconciles accounting profit to taxable profit with the adjustments."
+  },
+  "17.4#7": {
+   "c": "Covered",
+   "why": "17.16.2 requires professional review of every tax computation, which is the review set."
+  },
+  "17.4#8": {
+   "c": "Covered",
+   "why": "17.15.2 computes the tax per the applicable rules and records every rate and reference."
+  },
+  "17.4#9": {
+   "c": "Covered",
+   "why": "17.15.2 is the tax calculation and 17.15.3 produces its supporting schedules."
+  },
+  "17.4#10": {
+   "c": "Covered",
+   "why": "17.15.1 is the tax reconciliation."
+  },
+  "17.4#11": {
+   "c": "Covered",
+   "why": "17.15.3 produces the supporting schedules."
+  },
+  "17.4#12": {
+   "c": "Covered",
+   "why": "17.16.1 tracks the deadlines and escalates before they pass."
+  },
+  "17.4#13": {
+   "c": "Covered",
+   "why": "17.16.2 requires professional review and 17.16.3 records the reviewer's qualification and the approval."
+  },
+  "17.4#14": {
+   "c": "Covered",
+   "why": "17.16.4 records that the platform does not file a return or represent the client, and 17.16.5 tests that a filing attempt is refused."
+  },
+  "17.5#1": {
+   "c": "Covered",
+   "why": "17.6.2 prepares the payroll journal with its accounts, which is the GL link."
+  },
+  "17.5#2": {
+   "c": "Covered",
+   "why": "17.8.3 records the mapping to the Site's dimensions, cost centres included."
+  },
+  "17.5#3": {
+   "c": "Covered",
+   "why": "17.13.2 configures the tax codes the invoices and the purchases carry."
+  },
+  "17.5#4": {
+   "c": "Covered",
+   "why": "17.12.3 routes the service's output through review and delivery to the client's reports."
+  },
+  "17.5#5": {
+   "c": "Covered",
+   "why": "17.1.1 records which services each engagement includes, which is the contract link."
+  },
+  "17.5#6": {
+   "c": "Covered",
+   "why": "17.1.2 refuses a specialised workflow for a client that has not contracted it."
+  },
+  "17.6#1": {
+   "c": "Covered",
+   "why": "17.4.4 tests a mid-period joiner, a leaver and a salary change."
+  },
+  "17.6#2": {
+   "c": "Covered",
+   "why": "17.5.1 compares the period against the previous one and 17.5.2 flags an unexplained variance."
+  },
+  "17.6#3": {
+   "c": "Covered",
+   "why": "17.10.4 tests an allocation that leaves a residual balance."
+  },
+  "17.6#4": {
+   "c": "Covered",
+   "why": "17.11.4 tests a unit cost and a project margin against a hand-computed expectation, added for this requirement."
+  },
+  "17.6#5": {
+   "c": "Covered",
+   "why": "17.15.4 tests a period with a non-deductible expense and a carried-forward loss."
+  },
+  "17.6#6": {
+   "c": "Covered",
+   "why": "17.16.1 tracks the deadlines and escalates before they pass, which is what the test exercises."
+  },
+  "17.6#7": {
+   "c": "Covered",
+   "why": "17.7.3 proves payroll data never appears in a company-scoped context or an unrelated report."
+  },
+  "17.6#8": {
+   "c": "Covered",
+   "why": "17.6.4 tests the journal against the register total."
   }
  }
 }

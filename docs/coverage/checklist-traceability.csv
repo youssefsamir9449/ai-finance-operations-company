@@ -1194,69 +1194,69 @@ ref,component,workstream,original_item_ar,verdict,checklist_item,checklist_text_
 16.8#5,,16,اختبار تعدد العملات.,Merged,15.3.3,Test a rate change between statement and report.,Covered,15.3.3 tests a rate change between the statement and the report.,,Shares 15.3.3 with other source requirements.
 16.8#6,,16,اختبار السيناريوهات.,Merged,16.17.3,Present the scenarios with their assumptions.,Covered,"16.17.3 presents the scenarios with their assumptions, which is what the test compares.",,Shares 16.17.3 with other source requirements.
 16.8#7,,16,التحقق من ربط التحليلات ببيانات ERPNext.,Preserved,16.19.3,Test reproduction of one budget and one variance report.,Covered,16.19.3 tests reproduction of one budget and one variance report from the recorded inputs.,,
-17.1#1,,17,حصر خدمات الرواتب.,Merged,17.1.1,Record which specialised services each engagement includes.,Unreviewed,,,Shares 17.1.1 with other source requirements.
-17.1#2,,17,حصر خدمات محاسبة التكاليف.,Merged,17.1.1,Record which specialised services each engagement includes.,Unreviewed,,,Shares 17.1.1 with other source requirements.
-17.1#3,,17,حصر خدمات الضرائب.,Merged,17.1.1,Record which specialised services each engagement includes.,Unreviewed,,,Shares 17.1.1 with other source requirements.
-17.1#4,,17,تحديد الخدمات المتاحة في كل باقة.,Merged,17.1.1,Record which specialised services each engagement includes.,Unreviewed,,,Shares 17.1.1 with other source requirements.
-17.1#5,,17,تحديد الخدمات التي تحتاج موافقة مهنية.,Merged,17.16.2,Require professional review of every tax computation.,Unreviewed,,,Shares 17.16.2 with other source requirements.
-17.1#6,,17,تحديد بيانات كل خدمة.,Merged,17.1.1,Record which specialised services each engagement includes.,Unreviewed,,,Shares 17.1.1 with other source requirements.
-17.1#7,,17,تحديد الأنظمة والتطبيقات المطلوبة.,Merged,17.1.1,Record which specialised services each engagement includes.,Unreviewed,,,Shares 17.1.1 with other source requirements.
-17.1#8,,17,تحديد صلاحيات الوصول للبيانات الحساسة.,Preserved,17.2.3,Restrict access to payroll data to the payroll roles only.,Unreviewed,,,
-17.2#1,,17,جمع بيانات الموظفين المعتمدة.,Preserved,17.2.2,Capture it at onboarding and keep it current.,Unreviewed,,,
-17.2#2,,17,جمع الحضور والانصراف.,Merged,17.3.1,Capture attendance and leave inputs per period.,Unreviewed,,,Shares 17.3.1 with other source requirements.
-17.2#3,,17,جمع الإجازات.,Merged,17.3.1,Capture attendance and leave inputs per period.,Unreviewed,,,Shares 17.3.1 with other source requirements.
-17.2#4,,17,جمع الرواتب الأساسية.,Merged,17.4.1,Define the earnings and deduction components per client.,Unreviewed,,,Shares 17.4.1 with other source requirements.
-17.2#5,,17,جمع البدلات والاستحقاقات.,Merged,17.4.1,Define the earnings and deduction components per client.,Unreviewed,,,Shares 17.4.1 with other source requirements.
-17.2#6,,17,جمع الخصومات والاستقطاعات.,Merged,17.4.1,Define the earnings and deduction components per client.,Unreviewed,,,Shares 17.4.1 with other source requirements.
-17.2#7,,17,تطبيق قواعد الرواتب المعتمدة.,Merged,17.4.2,"Compute gross, deductions, employer contributions and net.",Unreviewed,,,Shares 17.4.2 with other source requirements.
-17.2#8,,17,تنفيذ حسابات الرواتب.,Merged,17.4.2,"Compute gross, deductions, employer contributions and net.",Unreviewed,,,Shares 17.4.2 with other source requirements.
-17.2#9,,17,تحليل التغيرات غير الطبيعية.,Merged,17.5.1,Compare the period's payroll against the previous period.,Unreviewed,,,Shares 17.5.1 with other source requirements.
-17.2#10,,17,إعداد Payroll Register.,Preserved,17.6.1,Produce the payroll register.,Unreviewed,,,
-17.2#11,,17,إعداد Payroll Journal Draft.,Merged,17.6.2,Prepare the payroll journal with its accounts and cost centres.,Unreviewed,,,Shares 17.6.2 with other source requirements.
-17.2#12,,17,مراجعة النتائج.,Merged,17.7.1,Route payroll through independent review and the client's approval.,Unreviewed,,,Shares 17.7.1 with other source requirements.
-17.2#13,,17,الحصول على الاعتماد.,Merged,17.7.1,Route payroll through independent review and the client's approval.,Unreviewed,,,Shares 17.7.1 with other source requirements.
-17.2#14,,17,تنفيذ الترحيل إلى ERPNext.,Preserved,17.6.3,Post it through the approved path.,Unreviewed,,,
-17.2#15,,17,حفظ سجلات الرواتب بصورة آمنة.,Preserved,17.7.2,"Define the data privacy rules for payroll, including retention and access.",Unreviewed,,,
-17.3#1,,17,تحديد Cost Centers.,Preserved,17.8.2,Define cost centres and their hierarchy.,Unreviewed,,,
-17.3#2,,17,تحديد Cost Elements.,Preserved,17.8.1,Define the cost elements and their mapping to accounts.,Unreviewed,,,
-17.3#3,,17,تجميع التكاليف المباشرة.,Merged,17.9.1,Classify costs as direct or indirect per client policy.,Unreviewed,,,Shares 17.9.1 with other source requirements.
-17.3#4,,17,تجميع التكاليف غير المباشرة.,Merged,17.9.1,Classify costs as direct or indirect per client policy.,Unreviewed,,,Shares 17.9.1 with other source requirements.
-17.3#5,,17,إعداد Allocation Rules.,Preserved,17.10.1,Define the allocation bases and rules.,Unreviewed,,,
-17.3#6,,17,توزيع التكاليف.,Preserved,17.10.2,Compute the allocations.,Unreviewed,,,
-17.3#7,,17,احتساب Unit Costs.,Merged,17.11.1,Compute unit cost where the client produces goods or services.,Unreviewed,,,Shares 17.11.1 with other source requirements.
-17.3#8,,17,تحليل تكلفة المنتجات والخدمات.,Merged,17.11.1,Compute unit cost where the client produces goods or services.,Unreviewed,,,Shares 17.11.1 with other source requirements.
-17.3#9,,17,تحليل تكلفة المشروعات.,Preserved,17.11.2,Compute project cost and margin.,Unreviewed,,,
-17.3#10,,17,تحليل فروقات التكاليف.,Preserved,17.12.1,Compute the cost variance against standard or budget.,Unreviewed,,,
-17.3#11,,17,تجهيز Cost Reports.,Preserved,17.12.2,Produce the cost report.,Unreviewed,,,
-17.3#12,,17,مراجعة قواعد التوزيع والنتائج.,Preserved,17.10.3,Record the allocation and its basis per period.,Unreviewed,,,
-17.4#1,,17,تحديد الدولة الضريبية.,Preserved,17.13.1,"Record the tax regime per client jurisdiction, from an authoritative source at a stated date.",Unreviewed,,,
-17.4#2,,17,تحديد نوع الضريبة.,Merged,17.13.2,Configure the tax codes on the Site.,Unreviewed,,,Shares 17.13.2 with other source requirements.
-17.4#3,,17,تحديد الفترة الضريبية.,Preserved,17.14.1,Define the tax periods and deadlines per jurisdiction.,Unreviewed,,,
-17.4#4,,17,جمع المستندات والبيانات.,Merged,17.14.2,Collect the transaction data per period from the Site.,Unreviewed,,,Shares 17.14.2 with other source requirements.
-17.4#5,,17,استخراج المعاملات الضريبية.,Merged,17.14.2,Collect the transaction data per period from the Site.,Unreviewed,,,Shares 17.14.2 with other source requirements.
-17.4#6,,17,مطابقة البيانات المحاسبية مع البيانات الضريبية.,Merged,17.15.1,Reconcile accounting profit to taxable profit with the adjustments.,Unreviewed,,,Shares 17.15.1 with other source requirements.
-17.4#7,,17,تحديد المعاملات التي تحتاج مراجعة.,Merged,17.16.2,Require professional review of every tax computation.,Unreviewed,,,Shares 17.16.2 with other source requirements.
-17.4#8,,17,تطبيق القواعد الضريبية الموثقة والسارية.,Merged,17.15.2,"Compute the tax per the applicable rules, recording every rate and reference.",Unreviewed,,,Shares 17.15.2 with other source requirements.
-17.4#9,,17,تجهيز Draft Tax Calculations.,Merged,17.15.2,"Compute the tax per the applicable rules, recording every rate and reference.",Unreviewed,,,Shares 17.15.2 with other source requirements.
-17.4#10,,17,إعداد Tax Reconciliation.,Merged,17.15.1,Reconcile accounting profit to taxable profit with the adjustments.,Unreviewed,,,Shares 17.15.1 with other source requirements.
-17.4#11,,17,إعداد Tax Supporting Schedules.,Preserved,17.15.3,Produce the supporting schedules.,Unreviewed,,,
-17.4#12,,17,تحديد مواعيد الالتزامات والإقرارات.,Merged,17.16.1,Track the deadlines and escalate before they pass.,Unreviewed,,,Shares 17.16.1 with other source requirements.
-17.4#13,,17,إرسال النتائج لمراجعة المتخصص المؤهل.,Merged,17.16.2,Require professional review of every tax computation.,Unreviewed,,,Shares 17.16.2 with other source requirements.
-17.4#14,,17,منع التقديم أو التمثيل الرسمي دون التفويض والمؤهلات المطلوبة.,Preserved,17.16.4,Record the boundary: the platform does not file a return or represent the client before an authority.,Unreviewed,,,
-17.5#1,,17,ربط قيود الرواتب بالأستاذ العام.,Merged,17.6.2,Prepare the payroll journal with its accounts and cost centres.,Unreviewed,,,Shares 17.6.2 with other source requirements.
-17.5#2,,17,ربط التكاليف بمراكز التكلفة.,Preserved,17.8.3,Record the mapping to the Site's dimensions.,Unreviewed,,,
-17.5#3,,17,ربط الضرائب بالفواتير والمشتريات والمبيعات.,Merged,17.13.2,Configure the tax codes on the Site.,Unreviewed,,,Shares 17.13.2 with other source requirements.
-17.5#4,,17,ربط نتائج الخدمات بالتقارير المالية.,Preserved,17.12.3,Route it through review and delivery.,Unreviewed,,,
-17.5#5,,17,ربط كل خدمة بعقد العميل.,Merged,17.1.1,Record which specialised services each engagement includes.,Unreviewed,,,Shares 17.1.1 with other source requirements.
-17.5#6,,17,منع تشغيل خدمة غير متعاقد عليها.,Preserved,17.1.2,Refuse a specialised workflow for a client that has not contracted it.,Unreviewed,,,
-17.6#1,,17,اختبار حساب الرواتب.,Preserved,17.4.4,"Test a mid-period joiner, a leaver and a salary change.",Unreviewed,,,
-17.6#2,,17,اختبار التغييرات الشهرية.,Merged,17.5.1,Compare the period's payroll against the previous period.,Unreviewed,,,Shares 17.5.1 with other source requirements.
-17.6#3,,17,اختبار توزيع التكاليف.,Preserved,17.10.4,Test an allocation that leaves a residual balance.,Unreviewed,,,
-17.6#4,,17,اختبار Unit Cost.,Merged,17.11.1,Compute unit cost where the client produces goods or services.,Unreviewed,,,Shares 17.11.1 with other source requirements.
-17.6#5,,17,اختبار التسويات الضريبية.,Preserved,17.15.4,Test a period with a non-deductible expense and a carried-forward loss.,Unreviewed,,,
-17.6#6,,17,اختبار مواعيد الالتزامات.,Merged,17.16.1,Track the deadlines and escalate before they pass.,Unreviewed,,,Shares 17.16.1 with other source requirements.
-17.6#7,,17,اختبار الصلاحيات وحماية البيانات.,Preserved,17.7.3,Prove payroll data never appears in a company-scoped context or an unrelated report.,Unreviewed,,,
-17.6#8,,17,اختبار ربط النتائج بـERPNext.,Preserved,17.6.4,Test the journal against the register total.,Unreviewed,,,
+17.1#1,,17,حصر خدمات الرواتب.,Merged,17.1.1,Record which specialised services each engagement includes.,Covered,17.1.1 records which specialised services each engagement includes.,,Shares 17.1.1 with other source requirements.
+17.1#2,,17,حصر خدمات محاسبة التكاليف.,Merged,17.1.1,Record which specialised services each engagement includes.,Covered,17.1.1 records the cost accounting service per engagement.,,Shares 17.1.1 with other source requirements.
+17.1#3,,17,حصر خدمات الضرائب.,Merged,17.1.1,Record which specialised services each engagement includes.,Covered,17.1.1 records the tax service per engagement.,,Shares 17.1.1 with other source requirements.
+17.1#4,,17,تحديد الخدمات المتاحة في كل باقة.,Merged,17.1.1,Record which specialised services each engagement includes.,Covered,"17.1.1 records the service set per engagement, which is the package's contents.",,Shares 17.1.1 with other source requirements.
+17.1#5,,17,تحديد الخدمات التي تحتاج موافقة مهنية.,Merged,"17.16.2, 18.12.1","Require professional review of every tax computation. Define which outputs require a qualified human's approval (tax, statutory accounts, payroll).",Covered,17.16.2 requires professional review of every tax computation and 18.12.1 names the outputs that need a qualified human's approval.,,"Shares 17.16.2, 18.12.1 with other source requirements."
+17.1#6,,17,تحديد بيانات كل خدمة.,Merged,17.1.1,Record which specialised services each engagement includes.,Covered,"17.1.1 records the services per engagement and each service's data is defined in its own section, 17.2.1 for the employee record and 17.14.2 for the tax data.",,Shares 17.1.1 with other source requirements.
+17.1#7,,17,تحديد الأنظمة والتطبيقات المطلوبة.,Missing,17.1.4,"Record the system of record and the tools for each specialised service (payroll, cost accounting, tax).",Covered,"17.1.4 records the system of record and the tools for each specialised service, added for this requirement.",,Absent from the baseline; added by this branch as 17.1.4.
+17.1#8,,17,تحديد صلاحيات الوصول للبيانات الحساسة.,Preserved,17.2.3,Restrict access to payroll data to the payroll roles only.,Covered,17.2.3 restricts access to payroll data to the payroll roles only.,,
+17.2#1,,17,جمع بيانات الموظفين المعتمدة.,Preserved,17.2.2,Capture it at onboarding and keep it current.,Covered,17.2.2 captures the employee record at onboarding and keeps it current.,,
+17.2#2,,17,جمع الحضور والانصراف.,Merged,17.3.1,Capture attendance and leave inputs per period.,Covered,17.3.1 captures the attendance inputs per period.,,Shares 17.3.1 with other source requirements.
+17.2#3,,17,جمع الإجازات.,Merged,17.3.1,Capture attendance and leave inputs per period.,Covered,17.3.1 captures the leave inputs per period.,,Shares 17.3.1 with other source requirements.
+17.2#4,,17,جمع الرواتب الأساسية.,Merged,17.4.1,Define the earnings and deduction components per client.,Covered,"17.4.1 defines the earnings components, the base salary among them.",,Shares 17.4.1 with other source requirements.
+17.2#5,,17,جمع البدلات والاستحقاقات.,Merged,17.4.1,Define the earnings and deduction components per client.,Covered,"17.4.1 defines the earnings components, the allowances among them.",,Shares 17.4.1 with other source requirements.
+17.2#6,,17,جمع الخصومات والاستقطاعات.,Merged,17.4.1,Define the earnings and deduction components per client.,Covered,17.4.1 defines the deduction components.,,Shares 17.4.1 with other source requirements.
+17.2#7,,17,تطبيق قواعد الرواتب المعتمدة.,Merged,17.4.2,"Compute gross, deductions, employer contributions and net.",Covered,"17.4.2 computes gross, deductions, employer contributions and net under the client's rules.",,Shares 17.4.2 with other source requirements.
+17.2#8,,17,تنفيذ حسابات الرواتب.,Merged,17.4.2,"Compute gross, deductions, employer contributions and net.",Covered,17.4.2 is the payroll calculation.,,Shares 17.4.2 with other source requirements.
+17.2#9,,17,تحليل التغيرات غير الطبيعية.,Merged,17.5.1,Compare the period's payroll against the previous period.,Covered,17.5.1 compares the period against the previous one and 17.5.2 flags an unexplained variance above a threshold.,,Shares 17.5.1 with other source requirements.
+17.2#10,,17,إعداد Payroll Register.,Preserved,17.6.1,Produce the payroll register.,Covered,17.6.1 produces the payroll register.,,
+17.2#11,,17,إعداد Payroll Journal Draft.,Merged,17.6.2,Prepare the payroll journal with its accounts and cost centres.,Covered,17.6.2 prepares the payroll journal with its accounts and cost centres.,,Shares 17.6.2 with other source requirements.
+17.2#12,,17,مراجعة النتائج.,Merged,17.7.1,Route payroll through independent review and the client's approval.,Covered,17.7.1 routes payroll through independent review.,,Shares 17.7.1 with other source requirements.
+17.2#13,,17,الحصول على الاعتماد.,Merged,17.7.1,Route payroll through independent review and the client's approval.,Covered,17.7.1 routes payroll through the client's approval.,,Shares 17.7.1 with other source requirements.
+17.2#14,,17,تنفيذ الترحيل إلى ERPNext.,Preserved,17.6.3,Post it through the approved path.,Covered,17.6.3 posts it through the approved path.,,
+17.2#15,,17,حفظ سجلات الرواتب بصورة آمنة.,Preserved,17.7.2,"Define the data privacy rules for payroll, including retention and access.",Covered,"17.7.2 defines the data privacy rules for payroll, including retention and access.",,
+17.3#1,,17,تحديد Cost Centers.,Preserved,17.8.2,Define cost centres and their hierarchy.,Covered,17.8.2 defines the cost centres and their hierarchy.,,
+17.3#2,,17,تحديد Cost Elements.,Preserved,17.8.1,Define the cost elements and their mapping to accounts.,Covered,17.8.1 defines the cost elements and their mapping to accounts.,,
+17.3#3,,17,تجميع التكاليف المباشرة.,Merged,17.9.1,Classify costs as direct or indirect per client policy.,Covered,17.9.1 classifies the costs as direct per the client's policy.,,Shares 17.9.1 with other source requirements.
+17.3#4,,17,تجميع التكاليف غير المباشرة.,Merged,17.9.1,Classify costs as direct or indirect per client policy.,Covered,17.9.1 classifies the costs as indirect per the client's policy.,,Shares 17.9.1 with other source requirements.
+17.3#5,,17,إعداد Allocation Rules.,Preserved,17.10.1,Define the allocation bases and rules.,Covered,17.10.1 defines the allocation bases and rules.,,
+17.3#6,,17,توزيع التكاليف.,Preserved,17.10.2,Compute the allocations.,Covered,17.10.2 computes the allocations.,,
+17.3#7,,17,احتساب Unit Costs.,Merged,17.11.1,Compute unit cost where the client produces goods or services.,Covered,17.11.1 computes the unit cost.,,Shares 17.11.1 with other source requirements.
+17.3#8,,17,تحليل تكلفة المنتجات والخدمات.,Merged,17.11.1,Compute unit cost where the client produces goods or services.,Covered,17.11.1 computes the unit cost per product or service and 17.11.3 records the method.,,Shares 17.11.1 with other source requirements.
+17.3#9,,17,تحليل تكلفة المشروعات.,Preserved,17.11.2,Compute project cost and margin.,Covered,17.11.2 computes the project cost and margin.,,
+17.3#10,,17,تحليل فروقات التكاليف.,Preserved,17.12.1,Compute the cost variance against standard or budget.,Covered,17.12.1 computes the cost variance against standard or budget.,,
+17.3#11,,17,تجهيز Cost Reports.,Preserved,17.12.2,Produce the cost report.,Covered,17.12.2 produces the cost report.,,
+17.3#12,,17,مراجعة قواعد التوزيع والنتائج.,Merged,"17.10.3, 17.12.3",Record the allocation and its basis per period. Route it through review and delivery.,Covered,17.10.3 records the allocation and its basis per period and 17.12.3 routes the result through review.,,"Shares 17.10.3, 17.12.3 with other source requirements."
+17.4#1,,17,تحديد الدولة الضريبية.,Preserved,17.13.1,"Record the tax regime per client jurisdiction, from an authoritative source at a stated date.",Covered,17.13.1 records the tax regime per jurisdiction from an authoritative source at a stated date.,,
+17.4#2,,17,تحديد نوع الضريبة.,Merged,17.13.2,Configure the tax codes on the Site.,Covered,17.13.2 configures the tax codes on the Site.,,Shares 17.13.2 with other source requirements.
+17.4#3,,17,تحديد الفترة الضريبية.,Preserved,17.14.1,Define the tax periods and deadlines per jurisdiction.,Covered,17.14.1 defines the tax periods and deadlines.,,
+17.4#4,,17,جمع المستندات والبيانات.,Merged,17.14.2,Collect the transaction data per period from the Site.,Covered,17.14.2 collects the transaction data per period from the Site.,,Shares 17.14.2 with other source requirements.
+17.4#5,,17,استخراج المعاملات الضريبية.,Merged,17.14.2,Collect the transaction data per period from the Site.,Covered,"17.14.2 collects the period's transactions, which is the tax data.",,Shares 17.14.2 with other source requirements.
+17.4#6,,17,مطابقة البيانات المحاسبية مع البيانات الضريبية.,Merged,17.15.1,Reconcile accounting profit to taxable profit with the adjustments.,Covered,17.15.1 reconciles accounting profit to taxable profit with the adjustments.,,Shares 17.15.1 with other source requirements.
+17.4#7,,17,تحديد المعاملات التي تحتاج مراجعة.,Merged,17.16.2,Require professional review of every tax computation.,Covered,"17.16.2 requires professional review of every tax computation, which is the review set.",,Shares 17.16.2 with other source requirements.
+17.4#8,,17,تطبيق القواعد الضريبية الموثقة والسارية.,Merged,17.15.2,"Compute the tax per the applicable rules, recording every rate and reference.",Covered,17.15.2 computes the tax per the applicable rules and records every rate and reference.,,Shares 17.15.2 with other source requirements.
+17.4#9,,17,تجهيز Draft Tax Calculations.,Merged,17.15.2,"Compute the tax per the applicable rules, recording every rate and reference.",Covered,17.15.2 is the tax calculation and 17.15.3 produces its supporting schedules.,,Shares 17.15.2 with other source requirements.
+17.4#10,,17,إعداد Tax Reconciliation.,Merged,17.15.1,Reconcile accounting profit to taxable profit with the adjustments.,Covered,17.15.1 is the tax reconciliation.,,Shares 17.15.1 with other source requirements.
+17.4#11,,17,إعداد Tax Supporting Schedules.,Preserved,17.15.3,Produce the supporting schedules.,Covered,17.15.3 produces the supporting schedules.,,
+17.4#12,,17,تحديد مواعيد الالتزامات والإقرارات.,Merged,17.16.1,Track the deadlines and escalate before they pass.,Covered,17.16.1 tracks the deadlines and escalates before they pass.,,Shares 17.16.1 with other source requirements.
+17.4#13,,17,إرسال النتائج لمراجعة المتخصص المؤهل.,Merged,17.16.2,Require professional review of every tax computation.,Covered,17.16.2 requires professional review and 17.16.3 records the reviewer's qualification and the approval.,,Shares 17.16.2 with other source requirements.
+17.4#14,,17,منع التقديم أو التمثيل الرسمي دون التفويض والمؤهلات المطلوبة.,Preserved,17.16.4,Record the boundary: the platform does not file a return or represent the client before an authority.,Covered,"17.16.4 records that the platform does not file a return or represent the client, and 17.16.5 tests that a filing attempt is refused.",,
+17.5#1,,17,ربط قيود الرواتب بالأستاذ العام.,Merged,17.6.2,Prepare the payroll journal with its accounts and cost centres.,Covered,"17.6.2 prepares the payroll journal with its accounts, which is the GL link.",,Shares 17.6.2 with other source requirements.
+17.5#2,,17,ربط التكاليف بمراكز التكلفة.,Preserved,17.8.3,Record the mapping to the Site's dimensions.,Covered,"17.8.3 records the mapping to the Site's dimensions, cost centres included.",,
+17.5#3,,17,ربط الضرائب بالفواتير والمشتريات والمبيعات.,Merged,17.13.2,Configure the tax codes on the Site.,Covered,17.13.2 configures the tax codes the invoices and the purchases carry.,,Shares 17.13.2 with other source requirements.
+17.5#4,,17,ربط نتائج الخدمات بالتقارير المالية.,Merged,17.12.3,Route it through review and delivery.,Covered,17.12.3 routes the service's output through review and delivery to the client's reports.,,Shares 17.12.3 with other source requirements.
+17.5#5,,17,ربط كل خدمة بعقد العميل.,Merged,17.1.1,Record which specialised services each engagement includes.,Covered,"17.1.1 records which services each engagement includes, which is the contract link.",,Shares 17.1.1 with other source requirements.
+17.5#6,,17,منع تشغيل خدمة غير متعاقد عليها.,Preserved,17.1.2,Refuse a specialised workflow for a client that has not contracted it.,Covered,17.1.2 refuses a specialised workflow for a client that has not contracted it.,,
+17.6#1,,17,اختبار حساب الرواتب.,Preserved,17.4.4,"Test a mid-period joiner, a leaver and a salary change.",Covered,"17.4.4 tests a mid-period joiner, a leaver and a salary change.",,
+17.6#2,,17,اختبار التغييرات الشهرية.,Merged,"17.5.1, 17.5.2",Compare the period's payroll against the previous period. Flag an unexplained variance above a threshold.,Covered,17.5.1 compares the period against the previous one and 17.5.2 flags an unexplained variance.,,"Shares 17.5.1, 17.5.2 with other source requirements."
+17.6#3,,17,اختبار توزيع التكاليف.,Preserved,17.10.4,Test an allocation that leaves a residual balance.,Covered,17.10.4 tests an allocation that leaves a residual balance.,,
+17.6#4,,17,اختبار Unit Cost.,Missing,17.11.4,Test a unit cost and a project margin against a hand-computed expectation.,Covered,"17.11.4 tests a unit cost and a project margin against a hand-computed expectation, added for this requirement.",,Absent from the baseline; added by this branch as 17.11.4.
+17.6#5,,17,اختبار التسويات الضريبية.,Preserved,17.15.4,Test a period with a non-deductible expense and a carried-forward loss.,Covered,17.15.4 tests a period with a non-deductible expense and a carried-forward loss.,,
+17.6#6,,17,اختبار مواعيد الالتزامات.,Merged,17.16.1,Track the deadlines and escalate before they pass.,Covered,"17.16.1 tracks the deadlines and escalates before they pass, which is what the test exercises.",,Shares 17.16.1 with other source requirements.
+17.6#7,,17,اختبار الصلاحيات وحماية البيانات.,Preserved,17.7.3,Prove payroll data never appears in a company-scoped context or an unrelated report.,Covered,17.7.3 proves payroll data never appears in a company-scoped context or an unrelated report.,,
+17.6#8,,17,اختبار ربط النتائج بـERPNext.,Preserved,17.6.4,Test the journal against the register total.,Covered,17.6.4 tests the journal against the register total.,,
 18.1#1,,18,مراجعة Risk & Quality Workforce Specification.,Merged,18.2.1,"Define each role's scope, inputs, outputs and authority from the workforce specification.",Unreviewed,,,Shares 18.2.1 with other source requirements.
 18.1#2,,18,تحديد مسؤوليات RC-01.,Merged,18.2.1,"Define each role's scope, inputs, outputs and authority from the workforce specification.",Unreviewed,,,Shares 18.2.1 with other source requirements.
 18.1#3,,18,تحديد مسؤوليات RC-02 إلى RC-08.,Merged,18.2.1,"Define each role's scope, inputs, outputs and authority from the workforce specification.",Unreviewed,,,Shares 18.2.1 with other source requirements.
