@@ -138,6 +138,28 @@ def test_file_copies_match_their_source_of_truth() -> None:
     )
 
 
+def test_the_file_root_is_a_copy_of_the_app_root() -> None:
+    """The gate that picks founder or portal in the File is the app's own root.
+
+    `frontend/file-status/src/root.tsx` decides which surface the published File
+    renders, so a hand-kept twin could send a portal identity to the founder shell
+    with nothing failing. It belongs in the sync's `COPIES`, and this checks both
+    that it stays there and that the copy on disk is what the sync would write.
+    """
+    import sync_file_sources
+
+    assert sync_file_sources.COPIES.get("root.tsx") == "root.tsx", (
+        "root.tsx is not in the sync's COPIES; the File's founder-or-portal gate can "
+        "drift from frontend/src/root.tsx without failing a build"
+    )
+    expected = sync_file_sources.wanted()[BOARD / "root.tsx"]
+    current = (BOARD / "root.tsx").read_text(encoding="utf-8")
+    assert current == expected, (
+        "frontend/file-status/src/root.tsx no longer matches frontend/src/root.tsx; "
+        "run `cd backend && python scripts/sync_file_sources.py`"
+    )
+
+
 def test_the_file_carries_every_live_screen() -> None:
     """A screen missing from the File is a screen the published app does not have."""
     for source in sorted((ROOT / "frontend" / "src" / "live").iterdir()):

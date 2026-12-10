@@ -26,6 +26,9 @@ FILE = ROOT / "frontend" / "file-status" / "src"
 
 # Straight copies: identical in the app and in the File.
 COPIES = {
+    # The founder-or-portal gate. A copy, not a twin: it decides which surface the
+    # File renders, so drift here changes what a visitor sees without failing a build.
+    "root.tsx": "root.tsx",
     "blueprint.ts": "blueprint.ts",
     "commercial.ts": "commercial.ts",
     "commercial-views.tsx": "commercial-views.tsx",
