@@ -3,7 +3,7 @@
 Audited baseline: fc61ad75ac98824427688626786fe0e98567589c
 
 **Repository:** `youssefsamir9449/ai-finance-operations-company`
-**Report revision:** 4. Revision 2 replaced the A–H draft with this 12-section structure; revision 3 applied a reviewer's final correction list; revision 4 reclassifies the 62 logical references by opening their writers and records the executed client-deletion behaviour. Every figure below was re-derived from a live catalog at this commit, not carried over.
+**Report revision:** 4, with a consistency pass. Revision 2 replaced the A–H draft with this 12-section structure; revision 3 applied a reviewer's final correction list; revision 4 reclassifies the 62 logical references by opening their writers and records the executed client-deletion behaviour; the consistency pass reconciles the target subtotals to the 62 detail rows and corrects three statements that disagreed with them. Every figure below was re-derived from a live catalog at this commit, not carried over.
 **Audit date:** 10 December 2026
 **Mode:** report-only. The audit itself was read-only: no application source, model, migration, test or configuration file was changed, and no branch, merge or new pull request was created. Revision 4 edits **this report file only** and pushes it to the existing branch. The database used for every catalog and behaviour fact was a throwaway instance built from the repository's own migration chain in a temporary directory and deleted afterwards.
 
@@ -97,6 +97,10 @@ This revision tested the two claims that were still asserted from reading the sc
 | 11 | Section 4.4: "To `core.clients` (18)" as one category | Three kinds: 4 unchecked duplicates of a `tenant_id` that carries the FK (and 3 of those 4 never write `client_id` at all), 14 genuine unanchored references (8 written, 6 not), 0 enforced through a composite FK. The 18 here and the 18 tables in 8.2 are different sets, overlapping in 14. | Catalog plus writers; 4.4 and 8.2 |
 | 12 | Section 8.5: "deleting a client orphans documents" | Deleting a client **fails** with SQLSTATE `23503` as soon as its document has a version or an extraction. It succeeds only when the document has no children, and then the document is orphaned with `client_id` NULL. | Five executed cases in a disposable database; 4.7 (C1–C5), 8.5 |
 | 13 | Not previously stated | `core.contracts.contract_document_id` is `uuid` in the database and `String(300)` in the model and API schema. A text reference is rejected with SQLSTATE `22P02`; a UUID is accepted with no document behind it. Neither drift checker compares types. | Probe in a disposable database; `models.py:48`, `clients/schemas.py:128`, `0009:39`, `0015:21`; 4.4, 5.4, 9.12 |
+| 14 | Section 4.4 subtotal: `core.clients` 18 relationships, 12 written, 6 never written | The detail rows give **9 written and 9 never written**. Of the four duplicate columns beside an enforced `tenant_id`, only `audit.audit_events.client_id` is written; `ops.approval_requests`, `ops.task_events` and `ops.workflow_steps` never assign `client_id`. Of the 14 unanchored, 8 are written and 6 are not. Every target row was then recalculated from the 62 detail rows, not from the old subtotal table. | The 62 writer rows in 4.4, recounted; `audit/service.py:36`, `approval_engine/service.py:74-101`, `tasks/router.py:116`, `workflow_engine/engine.py:169-175` |
+| 15 | Section 4.4: `ops.tasks` subtotal 4 written / 3 never, and the prose calling `core.agent_session_metadata.task_id` never written | It is written: `modules/sessions/retention.py:96` assigns `task_id=session.task_id` when the row is built. The source is nullable, so the column can hold NULL, but an assignment is a write under this report's rule. Corrected to **7 relationships, 5 written, 2 never** — `finance.reconciliation_runs.task_id` and `ops.approval_requests.task_id` — and the rule ("written" means assigned, not guaranteed non-NULL) is now stated in 4.4. | `sessions/retention.py:96`; `finance/schemas.py:63-70`; `approval_engine/service.py:74-101` |
+| 16 | Section 4.4: "10 taken straight from a request body with no existence check", and "two of the 62 are checked against the target" | Sixteen of the 38 take their value from a request body on at least one path, and **three** are checked against the target: `finance.transaction_staging.document_id`, `ops.tasks.engagement_id` and `public.agent_permissions.approval_request_id`. The thirteen unchecked body-supplied ones are named in 4.4. `ops.tasks.engagement_id` was missing from the checked set: the handler rejects a missing engagement, another client's engagement, and one with no service scope. | `tasks/router.py:80-92`, `finance/router.py:307-308`, `agents/router.py:379-386`, `workflows/router.py:218-219` |
+| 17 | Sections 4.7 and 8.5: "five clients, each with its own document" | Five **independent client fixtures**; C1 has no document, C2–C5 each have one. Every observed SQLSTATE, constraint name and rollback result is unchanged. | 4.7 (C1–C5), 8.5 |
 
 ---
 
@@ -480,7 +484,7 @@ What the solid edges do **not** cover is the finance and monitoring spine above 
 
 Rule for inclusion: a UUID column that holds another table's primary key, where the catalog has no foreign key covering that column.
 
-**How "written" was decided in this revision.** Not by a grep hit. For each of the 62 the writer was opened and the value it assigns read: the constructor call or attribute assignment that inserts the row, not the column name appearing somewhere in a module. A column whose only occurrences are its model declaration, a schema field and an `audit.record(entity_id=...)` call on a different table counts as never written. On that standard **38 of the 62 are written and 24 are not**. Revision 3 said four were unwritten; that was wrong in both directions — `public.agent_permissions.approval_request_id` is written (`agents/router.py:394`, from an approval the service has already validated), and 21 columns it did not name are never written.
+**How "written" was decided in this revision.** Not by a grep hit. For each of the 62 the writer was opened and the value it assigns read: the constructor call or attribute assignment that inserts the row, not the column name appearing somewhere in a module. A column whose only occurrences are its model declaration, a schema field and an `audit.record(entity_id=...)` call on a different table counts as never written. Assigning the column counts as written even when the source value can be NULL; whether the value is guaranteed non-NULL is a separate question, noted where it differs (`core.agent_session_metadata.task_id`). On that standard **38 of the 62 are written and 24 are not**. Revision 3 said four were unwritten; that was wrong in both directions — `public.agent_permissions.approval_request_id` is written (`agents/router.py:394`, from an approval the service has already validated), and 21 columns it did not name are never written.
 
 | Column | Written | Writer, and the value it writes |
 |---|---|---|
@@ -540,8 +544,8 @@ Rule for inclusion: a UUID column that holds another table's primary key, where 
 | `ops.exceptions.assigned_agent_role_id` | yes | `modules/exceptions/router.py:130` — `payload.assigned_agent_role_id` |
 | `ops.task_dependencies.client_id` | **no** | `TaskDependency(...)` (`workflow_engine/engine.py:202-207`) sets the two task ids only |
 | `ops.task_events.client_id` | **no** | `TaskEvent(...)` sets `tenant_id` (`tasks/router.py:115`, `:242`, `:269`, `:308`; `workflow_engine/engine.py:96`) |
-| `ops.tasks.engagement_id` | yes | `modules/tasks/router.py:97` — `payload.engagement_id`; `workflow_engine/engine.py:179` — `engagement_id` |
-| `ops.workflow_runs.engagement_id` | yes | `workflow_engine/engine.py:154` — `engagement_id` |
+| `ops.tasks.engagement_id` | yes | `modules/tasks/router.py:97` — `payload.engagement_id`, checked at `:80-92` (exists, belongs to the client, has a service scope); `workflow_engine/engine.py:179` — the run's `engagement_id` |
+| `ops.workflow_runs.engagement_id` | yes | `workflow_engine/engine.py:154` — the `engagement_id` the run is started with; `modules/workflows/router.py:218-219` takes it from the request body with no check |
 | `ops.workflow_steps.client_id` | **no** | `WorkflowStep(...)` (`workflow_engine/engine.py:169-175`) sets `tenant_id=client_id` only |
 | `ops.workflow_steps.assigned_agent_instance_id` | **no** | not set at `workflow_engine/engine.py:169-175`, and nothing assigns it later |
 | `public.agent_permissions.engagement_scope` | yes | `modules/agents/router.py:394` — `item.engagement_scope` from the request, no check that the engagement exists |
@@ -559,15 +563,19 @@ A never-written column is a declaration, not a maintained relationship. It is st
 
 | Kind | Count | Which |
 |---|---|---|
-| Unchecked duplicate of a `tenant_id` that carries the FK | 4 | `audit.audit_events` (its writer puts the same value in both columns), `ops.approval_requests`, `ops.task_events`, `ops.workflow_steps` (all three set `tenant_id` only, so `client_id` stays NULL) |
+| Unchecked duplicate of a `tenant_id` that carries the FK | 4 | 1 written: `audit.audit_events` (its writer puts the same value in both columns). 3 never written: `ops.approval_requests`, `ops.task_events`, `ops.workflow_steps` (all three set `tenant_id` only, so `client_id` stays NULL) |
 | Genuine unanchored reference | 14 | 8 written: `finance.journal_drafts`, `finance.reconciliation_runs`, `finance.reporting_runs`, `finance.transaction_staging`, `monitoring.cost_records`, `monitoring.usage_records`, `ops.exceptions`, `core.agent_session_metadata`. 6 never written: `finance.closing_periods`, `integrations.external_object_mappings`, `integrations.integration_connections`, `knowledge.knowledge_documents`, `ops.task_dependencies`, `audit.tool_execution_logs` |
 | Enforced indirectly through a composite FK | 0 | none |
 
+So the 18 split 9 written / 9 never written: 1 + 8 written, 3 + 6 never. A duplicate is not counted as written because its `tenant_id` sibling is populated; `ops.approval_requests`, `ops.task_events` and `ops.workflow_steps` never assign `client_id`, so the column is NULL on every row the current code inserts.
+
 The zero is a fact about the counting rule, not a gap in the search. The columns whose client is pinned by a composite foreign key — `docs.document_versions.client_id`, `docs.document_extractions.client_id`, `finance.journal_draft_lines.client_id`, `finance.reconciliation_items.client_id`, `core.service_scopes.client_id`, `finance.client_accounts.client_id` — are themselves FK columns, so they never entered the 62. The consequence is that **the 18 columns here and the 18 tables in 8.2 are two different sets of 18, overlapping in 14**: 8.2's four extra are the composite-FK tables, and this subsection's four extra are the duplicate-tenant tables, which pass 8.2's table-level test because their `tenant_id` does carry the foreign key.
 
-**Where the written values come from.** Of the 38 written references, 10 are taken straight from a request body with no existence check: `core.agent_sessions.task_id`, `.workflow_run_id` (`sessions/router.py:164`; the handler validates the agent version and instance at `:140-161` and not the task or the run), `core.contracts.contract_document_id`, `finance.reporting_runs.entity_id`, `.source_closing_period_id`, `finance.transaction_staging.entity_id`, `.engagement_id`, `.task_id`, `.document_id` (validated on that path), and `public.agent_permissions.engagement_scope`. The other 28 are copied from a row the code already holds: the task, the run, the session, the document, or the row's own `tenant_id`.
+**Where the written values come from.** Sixteen of the 38 take their value from a request body on at least one writer path: `core.agent_sessions.task_id` and `.workflow_run_id` (`sessions/router.py:164`; the handler validates the agent version and instance at `:140-161`, not the task or the run), `core.contracts.contract_document_id`, `finance.reporting_runs.entity_id` and `.source_closing_period_id`, `finance.transaction_staging.entity_id`, `.engagement_id`, `.task_id` and `.document_id`, `ops.tasks.engagement_id`, `ops.workflow_runs.engagement_id` (`workflows/router.py:218-219`, no check), `ops.exceptions.client_id`, `.task_id` and `.assigned_agent_role_id`, and `public.agent_permissions.engagement_scope` and `.approval_request_id`. Three of those sixteen are checked against the target before insert (next paragraph); the other thirteen are not. The remaining 22 are copied from a row the code already holds, from a path parameter the handler has already validated, or from the authenticated principal: the task, the run, the session, the document, the row's own `tenant_id`, or the calling user.
 
-**Two of the 62 are checked against the target before insert.** `finance.transaction_staging.document_id` through `_evidence_document(db, payload.document_id, client_id)` (`finance/router.py:307-308`), and `public.agent_permissions.approval_request_id` through `require_approved(...)` (`agents/router.py:379-386`). Everything else relies on the caller.
+Three questions are kept apart throughout this subsection, because they have different answers for the same column: **where the value comes from** (request body or a row already held), **whether the code assigns the column at all** (38 do, 24 do not), and **whether the target is validated** (3 of the 38 are). A fourth, asked only of the ones written from a request body, is whether the assigned value can be NULL.
+
+**Three of the 62 are checked against the target before insert.** `finance.transaction_staging.document_id` through `_evidence_document(db, payload.document_id, client_id)` (`finance/router.py:307-308`); `ops.tasks.engagement_id` through an explicit lookup that rejects a missing engagement, an engagement of another client, and an engagement with no service scope (`tasks/router.py:80-92`); and `public.agent_permissions.approval_request_id` through `require_approved(...)` (`agents/router.py:379-386`), which checks status, action and target. One more is checked for a different thing: `ops.exceptions.client_id` is rejected when the client is not one the caller can see (`exceptions/router.py:95-96`), which is an authorisation check rather than an existence check on the referenced row. Everything else relies on the caller.
 
 **One written reference cannot hold what its API accepts.** `core.contracts.contract_document_id` is declared `Mapped[str | None] = mapped_column(String(300))` (`modules/engagements/models.py:48`) and accepted as a 300-character string (`clients/schemas.py:128`), while the column is `uuid`: `0009` adds it as `sa.UUID(as_uuid=True)` and `0015` fills it from the old `document_reference` text column (`0009_dbi001_missing_columns.py:39`, `0015_dbi001_core_renames.py:21`). Probed in a disposable database: a text value fails with SQLSTATE `22P02` (`invalid input syntax for type uuid`), and a random UUID is accepted with no document behind it. Neither drift checker compares column types (5.4), so nothing reports this.
 
@@ -575,7 +583,7 @@ The zero is a fact about the counting rule, not a gap in the search. The columns
 
 **To `core.engagements` (5).** `finance.journal_drafts.engagement_id`, `finance.transaction_staging.engagement_id`, `ops.tasks.engagement_id`, `ops.workflow_runs.engagement_id`, `public.agent_permissions.engagement_scope`. All five are written. A task or a workflow run can therefore point at another client's engagement; `tasks.engagement_id` comes from the request and is not checked.
 
-**To `ops.tasks` (7).** `core.agent_sessions.task_id`, `core.agent_session_metadata.task_id`, `finance.journal_drafts.task_id`, `finance.reconciliation_runs.task_id`, `finance.transaction_staging.task_id`, `ops.approval_requests.task_id`, `ops.exceptions.task_id`. Three are never written: `agent_session_metadata`'s is copied from a session whose own `task_id` may be NULL, and the other two are never set.
+**To `ops.tasks` (7).** `core.agent_sessions.task_id`, `core.agent_session_metadata.task_id`, `finance.journal_drafts.task_id`, `finance.reconciliation_runs.task_id`, `finance.transaction_staging.task_id`, `ops.approval_requests.task_id`, `ops.exceptions.task_id`. Five are written, two are not. `core.agent_session_metadata.task_id` is assigned at `modules/sessions/retention.py:96` (`task_id=session.task_id`); the source is nullable, so the column can hold NULL, but the assignment exists and it counts as written under the rule stated above — "written" means the code assigns the column, not that the value is guaranteed non-NULL. Whether a value is guaranteed is a separate question, and this is the one entry where the two answers differ. The two never written are `finance.reconciliation_runs.task_id` (`ReconciliationCreate`, `finance/schemas.py:63-70`, has no `task_id`, so `**payload.model_dump()` cannot supply it) and `ops.approval_requests.task_id` (`ApprovalRequest(...)`, `approval_engine/service.py:74-101`, sets `tenant_id` only).
 
 **To `ops.workflow_runs` (3).** `core.agent_sessions.workflow_run_id`, `core.agent_session_metadata.workflow_run_id`, `monitoring.cost_records.workflow_run_id`. All three are written, all from a value the code already holds.
 
@@ -595,9 +603,9 @@ The zero is a fact about the counting rule, not a gap in the search. The columns
 
 | Target table | Relationships | Written | Never written |
 |---|---|---|---|
-| `core.clients` | 18 | 12 | 6 |
+| `core.clients` | 18 | 9 | 9 |
 | `core.client_entities` | 8 | 3 | 5 |
-| `ops.tasks` | 7 | 4 | 3 |
+| `ops.tasks` | 7 | 5 | 2 |
 | `core.engagements` | 5 | 5 | 0 |
 | `core.agent_roles` | 4 | 3 | 1 |
 | `core.agent_instances` | 4 | 2 | 2 |
@@ -654,7 +662,7 @@ Reading `confdeltype` says what the schema declares. It does not say what happen
 - **C is a real defect, and the most consequential of the four.** The declared composite `CASCADE` never fires, for the same reason: the single-column `SET NULL` nulls `document_id` first, so the composite key stops matching. Deleting a document therefore leaves orphaned `document_versions` and `document_extractions` rows whose `document_id` is NULL. They remain tenant-scoped, so RLS still keeps them apart, but they belong to no document and nothing in the application will find them again. The intent — children removed with their document — is not what the database does.
 - **D behaves as declared**, which is worth recording because it shows these checks could produce a pass.
 
-**Client deletion, checked the same way (revision 4).** The same harness, with fixtures committed first and each delete attempted in its own transaction, rolled back and then re-verified: five clients, each with its own document, in cases C1–C5.
+**Client deletion, checked the same way (revision 4).** The same harness, with fixtures committed first and each delete attempted in its own transaction, rolled back and then re-verified: five independent client fixtures, C1 with no document and C2–C5 each with one, in cases C1–C5.
 
 | # | Client's data | Observed result of `DELETE FROM core.clients` |
 |---|---|---|
@@ -900,7 +908,7 @@ RLS does not read the duplicate: all four policies key on `tenant_id` (`pg_polic
 
 ### 8.5 Gap: `documents.client_id` is `ON DELETE SET NULL`, and deleting a client whose document has children fails
 
-Executed in a disposable database built from the chain, not inferred from the declared actions. Five clients, each with its own document, each delete attempted in its own transaction and rolled back:
+Executed in a disposable database built from the chain, not inferred from the declared actions. Five independent client fixtures — C1 with no document, C2–C5 each with one — each delete attempted in its own transaction and rolled back:
 
 | Case | Client's data | Result of `DELETE FROM core.clients` |
 |---|---|---|
@@ -965,7 +973,7 @@ There is an Odoo adapter that has never run, an empty registry, no transport, no
 
 ### 9.4 62 references have no database-level guard, including every tenant anchor outside the core spine
 
-The 18 tenant columns in 8.2 and the 62 logical references in 4.4 mean the database enforces the commercial, document and workflow spines and leaves the finance, monitoring and session layers to application discipline. The 62 are not 62 live links: 38 are written by code and 24 are declared but never written, and only two of the 38 are checked against their target before insert (4.4). The highest-value individual fixes: a FK from `finance.journal_drafts.client_id` and `finance.transaction_staging.client_id` (they are the roots of the finance spine), and a composite FK from `engagements.entity_id` to `client_entities (client_id, id)` — no code writes that column today, so the exposure is latent, but nothing would stop a writer from doing it.
+The 18 tenant columns in 8.2 and the 62 logical references in 4.4 mean the database enforces the commercial, document and workflow spines and leaves the finance, monitoring and session layers to application discipline. The 62 are not 62 live links: 38 are written by code and 24 are declared but never written, and only three of the 38 are checked against their target before insert (4.4). The highest-value individual fixes: a FK from `finance.journal_drafts.client_id` and `finance.transaction_staging.client_id` (they are the roots of the finance spine), and a composite FK from `engagements.entity_id` to `client_entities (client_id, id)` — no code writes that column today, so the exposure is latent, but nothing would stop a writer from doing it.
 
 ### 9.5 Five modelled tables are dead and ten have no model
 
