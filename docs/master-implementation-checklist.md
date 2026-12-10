@@ -1687,6 +1687,7 @@ Take any document a client sends, in Arabic or English, and produce a structured
 - [ ] 8.3.4 Record which fields came from the client and which from extraction.
 - [ ] 8.3.5 Test a description that contradicts the document and prove the conflict becomes an exception.
 - [ ] 8.3.6 Allow a document to be linked to the supporting documents that belong with it, so a bundle is reviewed and posted as one unit.
+- [ ] 8.3.7 Record the file's original name, MIME type, size and upload time on the document record, and prove they survive a re-upload as a new version.
 
 #### 8.4 Secure object storage
 
@@ -1725,6 +1726,7 @@ Take any document a client sends, in Arabic or English, and produce a structured
 - [ ] 8.8.3 Record the verdict, the scanner version and the time.
 - [ ] 8.8.4 Quarantine an infected file and notify the founder and the client.
 - [ ] 8.8.5 Test the infected-file path with a harmless test file.
+- [ ] 8.8.6 Allow a stored document to be re-scanned on demand, record the new verdict and keep the previous one with its scanner version and time.
 
 #### 8.9 Quarantine
 
@@ -1753,6 +1755,7 @@ Take any document a client sends, in Arabic or English, and produce a structured
 - [ ] 8.12.3 Record the model, the prompt version and the cost per extraction.
 - [ ] 8.12.4 Refuse to produce a field with no evidence.
 - [ ] 8.12.5 Test extraction on ten real documents and record precision per field.
+- [ ] 8.12.6 Record which model or extraction route each document type uses, and the rule for choosing it, so a new type is routed deliberately rather than by default.
 
 #### 8.13 Arabic and English support
 
@@ -1798,6 +1801,7 @@ Take any document a client sends, in Arabic or English, and produce a structured
 - [ ] 8.18.3 Flag a rounding difference and define the tolerance.
 - [ ] 8.18.4 Test a document with an arithmetic error and prove it is refused, not corrected silently.
 - [ ] 8.18.5 Validate that the document's date falls inside the accounting period it is processed in, and route a mismatch to review.
+- [ ] 8.18.6 Validate the document's currency against the client's configured currencies and the rate applied, and route an unknown currency to review.
 
 #### 8.19 Duplicate detection
 
@@ -4241,8 +4245,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1771 |
-| Numbered implementation tasks | 1573 |
+| Tasks written | 1775 |
+| Numbered implementation tasks | 1577 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4253,7 +4257,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
 | Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 683 | 0 | Not started |
-| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 767 | 0 | Not started |
+| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 771 | 0 | Not started |
 | Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
 
 ### Workstream level
@@ -4267,7 +4271,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 5 | Build the ERPNext Integration Adapter | 119 | 0 | Missing | Not started |
 | 6 | Build the ERPNext Provisioning System | 102 | 0 | Missing | Not started |
 | 7 | Build Client Accounting Onboarding | 113 | 0 | Scaffold only | Not started |
-| 8 | Build the Document Intelligence System | 116 | 0 | Partially implemented | Not started |
+| 8 | Build the Document Intelligence System | 120 | 0 | Partially implemented | Not started |
 | 9 | Implement the First Complete General Ledger Workflow (WF-01) | 111 | 0 | Partially implemented | Not started |
 | 10 | Build Accounts Payable | 75 | 0 | Missing | Not started |
 | 11 | Build Accounts Receivable | 68 | 0 | Missing | Not started |
