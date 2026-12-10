@@ -1602,3 +1602,956 @@ The onboarding record with each stage's data, the read-back verification, the cl
 
 - Which onboarding documents are mandatory for the first customer (FD-20).
 - Whether the platform imports historical journals at all, or references them.
+
+---
+
+## Phase 2: Full Finance Operations
+
+**Objective:** turn the finance workforce into a working accounting and finance department for a real client, on a real Site, with real documents and real approvals.
+
+**Entry condition:** Gate B passed. **Exit condition:** Gate D passed.
+
+---
+
+## 8. Build the Document Intelligence System
+
+### Objective
+
+Take any document a client sends, in Arabic or English, and produce a structured, traceable financial record that a downstream agent can use without re-reading the document.
+
+### Existing implementation status
+
+`Partially implemented`. `docs.documents`, `document_versions` and `document_extractions` exist. Upload uses a 15-minute signed ticket, content is stored on a filesystem path (`DOCUMENT_STORAGE_PATH`, default `var/documents`), sha256 checksums are compared on write, versions and a download ticket exist, and the scan gate fails closed: `pending_scan` holds until a scanner verdict, and with no scanner provisioned the scan endpoint answers 503 and extraction is refused. Extraction provider is `none`, so no extraction has ever run. There is no object storage, no OCR, no classification model, no confidence scoring, no field-level traceability, and no retention or deletion policy.
+
+### Detailed checklist
+
+#### 8.1 Supported document types
+
+- [ ] 8.1.1 List the document types the first client sends, with a sample of each.
+- [ ] 8.1.2 Define which types are in scope for v1 and which are refused with a clear message.
+- [ ] 8.1.3 Define the required fields per type and which are mandatory for a posting.
+- [ ] 8.1.4 Record the expected quality range (scanned, photographed, native PDF) per type.
+
+#### 8.2 Client file upload
+
+- [ ] 8.2.1 Confirm the upload ticket flow works from the portal for a client identity.
+- [ ] 8.2.2 Enforce a maximum size and an allowed MIME set per type.
+- [ ] 8.2.3 Support multi-file upload with per-file status.
+- [ ] 8.2.4 Record the uploader, the time, the channel and the client on every document.
+- [ ] 8.2.5 Test an upload that fails midway and prove no partial document is recorded.
+
+#### 8.3 Description and metadata
+
+- [ ] 8.3.1 Capture the client's short description and store it as evidence, not as an instruction to the agent.
+- [ ] 8.3.2 Treat the description as untrusted text in every prompt that includes it.
+- [ ] 8.3.3 Capture optional metadata: supplier, amount, date, period, entity.
+- [ ] 8.3.4 Record which fields came from the client and which from extraction.
+- [ ] 8.3.5 Test a description that contradicts the document and prove the conflict becomes an exception.
+
+#### 8.4 Secure object storage
+
+- [ ] 8.4.1 Implement the storage abstraction with a local implementation and a production object-storage implementation.
+- [ ] 8.4.2 Encrypt at rest and in transit.
+- [ ] 8.4.3 Make every object key tenant-qualified and unguessable.
+- [ ] 8.4.4 Serve downloads only through a short-lived signed URL issued after an authorisation check.
+- [ ] 8.4.5 Test that a URL issued for client A cannot fetch client B's object.
+
+#### 8.5 Tenant isolation for documents
+
+- [ ] 8.5.1 Confirm every document read path is tenant-scoped and returns 404 for another tenant.
+- [ ] 8.5.2 Add an isolation test for list, read, version, download, extract and delete.
+- [ ] 8.5.3 Test the storage layer directly, not only the API.
+- [ ] 8.5.4 Record the test names that prove isolation.
+
+#### 8.6 Document IDs and checksums
+
+- [ ] 8.6.1 Keep the platform document id stable across versions.
+- [ ] 8.6.2 Verify the checksum on every read of stored content, not only on write.
+- [ ] 8.6.3 Detect a duplicate upload by checksum and offer the existing document instead of a second copy.
+- [ ] 8.6.4 Record the checksum in the evidence bundle for every posting.
+
+#### 8.7 Versioning
+
+- [ ] 8.7.1 Define what creates a version (re-upload, correction, rescan).
+- [ ] 8.7.2 Keep every version retrievable, with its own extraction.
+- [ ] 8.7.3 Refuse to attach a posting to a superseded version without an explicit decision.
+- [ ] 8.7.4 Test a correction that changes the amount and prove the journal is re-reviewed.
+
+#### 8.8 Malware scanning
+
+- [ ] 8.8.1 Provision a real scanner in every environment where real documents arrive.
+- [ ] 8.8.2 Keep the gate fail-closed when the scanner is unavailable.
+- [ ] 8.8.3 Record the verdict, the scanner version and the time.
+- [ ] 8.8.4 Quarantine an infected file and notify the founder and the client.
+- [ ] 8.8.5 Test the infected-file path with a harmless test file.
+
+#### 8.9 Quarantine
+
+- [ ] 8.9.1 Define the quarantine state and what is forbidden while in it (no extraction, no preview, no download by the client).
+- [ ] 8.9.2 Provide an operator path to release or delete a quarantined file, audited.
+- [ ] 8.9.3 Test that a quarantined file cannot be extracted.
+
+#### 8.10 PDF, image, spreadsheet and CSV processing
+
+- [ ] 8.10.1 Handle native PDFs, scanned PDFs and photographs.
+- [ ] 8.10.2 Handle spreadsheets and CSV with a defined schema expectation.
+- [ ] 8.10.3 Record the page and coordinates of every extracted field where the format allows.
+- [ ] 8.10.4 Test one document of each format and record the extraction quality.
+
+#### 8.11 OCR
+
+- [ ] 8.11.1 Choose the OCR approach (self-hosted or a provider) and record the decision with its cost and data-residency implication.
+- [ ] 8.11.2 Run OCR for scanned documents and store the text with its page mapping.
+- [ ] 8.11.3 Measure OCR accuracy on a sample of real client documents and record it.
+- [ ] 8.11.4 Handle rotation, skew and low contrast, and record the failure rate.
+
+#### 8.12 AI extraction
+
+- [ ] 8.12.1 Define the extraction contract: the fields, their types and their evidence.
+- [ ] 8.12.2 Implement extraction through the model provider behind the existing runtime, not a side channel.
+- [ ] 8.12.3 Record the model, the prompt version and the cost per extraction.
+- [ ] 8.12.4 Refuse to produce a field with no evidence.
+- [ ] 8.12.5 Test extraction on ten real documents and record precision per field.
+
+#### 8.13 Arabic and English support
+
+- [ ] 8.13.1 Test extraction on Arabic documents, including right-to-left layout and Arabic-Indic numerals.
+- [ ] 8.13.2 Test mixed-language documents.
+- [ ] 8.13.3 Record the accuracy difference between the two languages and set the confidence thresholds accordingly.
+- [ ] 8.13.4 Define the normalisation rules for numerals, dates and names.
+
+#### 8.14 Document classification
+
+- [ ] 8.14.1 Define the classes (invoice, receipt, statement, contract, payroll file, tax document, other).
+- [ ] 8.14.2 Classify every document and record the confidence.
+- [ ] 8.14.3 Route each class to its workflow.
+- [ ] 8.14.4 Record a misclassification as an exception rather than reclassifying silently.
+
+#### 8.15 Financial field extraction
+
+- [ ] 8.15.1 Extract the header fields: supplier, customer, invoice number, date, currency, totals, tax.
+- [ ] 8.15.2 Extract the line items with description, quantity, unit price, amount and tax code.
+- [ ] 8.15.3 Extract payment and bank details where present.
+- [ ] 8.15.4 Record each field's source location as evidence.
+- [ ] 8.15.5 Test a document with a discount, a credit line and a partial tax.
+
+#### 8.16 Extraction confidence
+
+- [ ] 8.16.1 Define confidence per field and per document.
+- [ ] 8.16.2 Set the thresholds that route to human review.
+- [ ] 8.16.3 Record the threshold decisions and their false-positive rate.
+- [ ] 8.16.4 Test the routing at each threshold boundary.
+
+#### 8.17 Source evidence and field-level traceability
+
+- [ ] 8.17.1 Store, per field, the page, the bounding box and the text it came from.
+- [ ] 8.17.2 Show the evidence in the review screen.
+- [ ] 8.17.3 Carry the evidence into the journal's evidence bundle.
+- [ ] 8.17.4 Test that every posted journal line can be traced back to a document region.
+
+#### 8.18 Arithmetic validation
+
+- [ ] 8.18.1 Validate line sums against the stated total.
+- [ ] 8.18.2 Validate tax against the stated tax and the applied rate.
+- [ ] 8.18.3 Flag a rounding difference and define the tolerance.
+- [ ] 8.18.4 Test a document with an arithmetic error and prove it is refused, not corrected silently.
+
+#### 8.19 Duplicate detection
+
+- [ ] 8.19.1 Detect duplicates by checksum, by supplier plus invoice number, and by amount plus date.
+- [ ] 8.19.2 Record the duplicate decision and who made it.
+- [ ] 8.19.3 Refuse a second posting of the same supplier invoice.
+- [ ] 8.19.4 Test a re-sent document and a genuinely similar but distinct invoice.
+
+#### 8.20 Supplier and customer matching
+
+- [ ] 8.20.1 Match the extracted name and tax identifier against the Site's master data.
+- [ ] 8.20.2 Record the match confidence and the alternatives considered.
+- [ ] 8.20.3 Route an ambiguous match to a human decision.
+- [ ] 8.20.4 Test a renamed supplier and a supplier with two tax identifiers.
+
+#### 8.21 Exception queues
+
+- [ ] 8.21.1 Define the exception categories and their severities, using the existing exception module.
+- [ ] 8.21.2 Route every low-confidence, unmatched or contradictory document to a queue.
+- [ ] 8.21.3 Give the queue an owner and an SLA.
+- [ ] 8.21.4 Test that an unresolved exception blocks the posting.
+
+#### 8.22 Human correction
+
+- [ ] 8.22.1 Allow a reviewer to correct any extracted field, with the original preserved.
+- [ ] 8.22.2 Record the corrector, the time and the reason.
+- [ ] 8.22.3 Feed corrections back as evaluation data, not as silent training.
+- [ ] 8.22.4 Test that a correction changes the journal and forces a re-review.
+
+#### 8.23 Structured financial document output
+
+- [ ] 8.23.1 Define the output contract consumed by workstream 9.
+- [ ] 8.23.2 Include the document id, version, checksum, extraction id, fields, evidence and confidence.
+- [ ] 8.23.3 Make the output immutable once validated.
+- [ ] 8.23.4 Test that a downstream agent can complete its work using only this output.
+
+#### 8.24 Testing across formats and quality levels
+
+- [ ] 8.24.1 Assemble a test corpus of at least 30 real documents across the supported types and both languages.
+- [ ] 8.24.2 Record per-document extraction results and the field-level accuracy.
+- [ ] 8.24.3 Record the failure modes found and the fix for each.
+- [ ] 8.24.4 Re-run the corpus after every extraction change and record the delta.
+
+### Dependencies
+
+Workstream 1, workstream 4 (provider credentials for any external OCR or model). Blocks 9, 10, 11, 12 and 7.16.
+
+### Expected deliverables
+
+1. A storage abstraction with local and production implementations.
+2. A working extraction pipeline with confidence and field-level evidence.
+3. An exception and correction workflow.
+4. A structured output contract consumed by the GL workflow.
+5. A measured accuracy report on a real corpus, in both languages.
+
+### Acceptance criteria
+
+- [ ] A real client invoice is uploaded, scanned, extracted, validated and turned into a structured record with no manual data entry.
+- [ ] Every extracted field has a source location a reviewer can see.
+- [ ] A low-confidence document never reaches a posting without a human decision.
+- [ ] Arabic and English documents both extract with recorded accuracy.
+- [ ] An infected file is quarantined and cannot be processed.
+- [ ] Extraction output is immutable once validated.
+
+### Required testing
+
+- [ ] The corpus run from 8.24 with per-field accuracy.
+- [ ] Isolation tests for storage and API.
+- [ ] Malware path test.
+- [ ] Duplicate and arithmetic refusal tests.
+- [ ] Correction-triggers-re-review test.
+
+### Evidence of completion
+
+The corpus report, the extraction records with evidence coordinates, the quarantine record, and the structured output of one real document carried into workstream 9.
+
+### Deferred decisions
+
+- Whether OCR and extraction use a self-hosted model or a provider (data residency and cost, FD-21).
+- Whether client descriptions may ever influence classification (they are evidence today, not instruction).
+
+---
+
+## 9. Implement the First Complete General Ledger Workflow (WF-01)
+
+### Objective
+
+Run one real transaction, from a client document to a confirmed posting in that client's ERPNext Site, through extraction, classification, policy, journal preparation, independent review, approval, posting and confirmation, with the whole chain traceable.
+
+This is the mandatory acceptance gate before the accounting department scales. Nothing else in Phase 2 may be claimed as operational before this passes.
+
+### Existing implementation status
+
+`Partially implemented`. `finance.transaction_staging` and `finance.journal_drafts` with lines exist; balance is enforced in `finance/service.py`; mapping rules v2 exist; promotion of a staged transaction to a journal draft requires an approved request; `tests/test_promotion.py`, `test_transaction_drafts.py` and `test_mapping_rules.py` cover the draft path. Missing: a chart of accounts, any posting path, a business executor (`EXECUTORS` is empty, so a workflow step fails closed rather than doing work), a classification provider (`none`), and any connection to a Site. The 13 gateway tools include `save_journal_draft` (controlled write) and `post_journal` (restricted, refuses unconditionally).
+
+### Detailed checklist
+
+#### 9.1 WF-01 definition
+
+- [ ] 9.1.1 Transcribe WF-01 from `docs/service-delivery-blueprint.md` Part 3 into an executable workflow definition with its steps and owners.
+- [ ] 9.1.2 Map each step to the role that owns it (FO-04, FO-06, FO-05, FO-03, FO-19, RC-02).
+- [ ] 9.1.3 Record the trigger, the inputs and the SLA per step.
+- [ ] 9.1.4 Record the exception paths and who resolves each.
+- [ ] 9.1.5 Record the workflow's definition version and activation state.
+
+#### 9.2 Supported transaction types
+
+- [ ] 9.2.1 Define the transaction types in scope for the first cycle (for example supplier invoice, expense receipt, customer invoice, bank charge).
+- [ ] 9.2.2 Record the required fields per type.
+- [ ] 9.2.3 Record which types are out of scope and how they are refused.
+- [ ] 9.2.4 Test one transaction of each in-scope type.
+
+#### 9.3 Workflow orchestration
+
+- [ ] 9.3.1 Register a real executor for the WF-01 task types so a step does work instead of failing closed.
+- [ ] 9.3.2 Make each step idempotent: a retry does not duplicate a document, a draft or a posting.
+- [ ] 9.3.3 Record every transition as a task event and an outbox row in one transaction.
+- [ ] 9.3.4 Prove a worker crash mid-step resumes without a duplicate.
+- [ ] 9.3.5 Record the run's trace: steps, agent runs, tool calls, approvals, postings.
+
+#### 9.4 Document Intelligence Agent (FO-04)
+
+- [ ] 9.4.1 Configure FO-04 to consume the structured extraction output from workstream 8.
+- [ ] 9.4.2 Define its output contract and validate it against a schema.
+- [ ] 9.4.3 Prove it never re-extracts a validated document.
+- [ ] 9.4.4 Record its run cost and duration per document.
+
+#### 9.5 Transaction Exception Agent (FO-06)
+
+- [ ] 9.5.1 Define the exception conditions it raises (missing field, mismatch, duplicate, unmatched supplier).
+- [ ] 9.5.2 Prove it raises an exception instead of guessing a value.
+- [ ] 9.5.3 Record the exception's severity and routing.
+- [ ] 9.5.4 Test the case where the client never responds and the transaction ages.
+
+#### 9.6 Transaction Classification Agent (FO-05)
+
+- [ ] 9.6.1 Replace the `none` classification provider with a real one.
+- [ ] 9.6.2 Define the classification taxonomy and its mapping to accounts.
+- [ ] 9.6.3 Record the confidence and route low confidence to review.
+- [ ] 9.6.4 Test the classification of each in-scope transaction type.
+
+#### 9.7 Accounting Policy Agent (FO-03)
+
+- [ ] 9.7.1 Give FO-03 the client's approved policy set from onboarding (7.9).
+- [ ] 9.7.2 Prove it applies a policy deterministically and cites which one.
+- [ ] 9.7.3 Prove it refuses when no policy covers the case.
+- [ ] 9.7.4 Test a transaction that two policies could cover and prove the tie-break is recorded.
+
+#### 9.8 Journal Entry Agent (FO-19)
+
+- [ ] 9.8.1 Define the journal the agent produces: lines, accounts, dimensions, currency, date, description.
+- [ ] 9.8.2 Prove it uses only accounts from the client's chart of accounts.
+- [ ] 9.8.3 Prove it cites the document, extraction and policy for every line.
+- [ ] 9.8.4 Record its output as a draft, never as a posting.
+
+#### 9.9 Account mapping
+
+- [ ] 9.9.1 Use the client's approved mapping (7.17) for every account code.
+- [ ] 9.9.2 Refuse an unmapped account and raise an exception.
+- [ ] 9.9.3 Record the mapping version used by each journal.
+- [ ] 9.9.4 Test the unmapped-account refusal.
+
+#### 9.10 Taxes and currency
+
+- [ ] 9.10.1 Apply the client's tax codes from the Site, not a hard-coded rate.
+- [ ] 9.10.2 Record the tax computation and its evidence.
+- [ ] 9.10.3 Handle a foreign-currency document with the Site's rate policy.
+- [ ] 9.10.4 Test a zero-rated and an exempt line.
+
+#### 9.11 Cost centres and projects
+
+- [ ] 9.11.1 Apply the dimension the document or the client rule requires.
+- [ ] 9.11.2 Refuse a posting that needs a dimension and has none.
+- [ ] 9.11.3 Record the dimension on every line that carries one.
+
+#### 9.12 Journal draft creation
+
+- [ ] 9.12.1 Create the draft through the existing draft path, with the balance check.
+- [ ] 9.12.2 Attach the evidence bundle: document, extraction, policy, mapping version.
+- [ ] 9.12.3 Record the draft's provenance and the agent run that produced it.
+- [ ] 9.12.4 Test a draft with a rounding difference and record the tolerance applied.
+
+#### 9.13 Debit and credit validation
+
+- [ ] 9.13.1 Enforce balance in the platform and record the check's result.
+- [ ] 9.13.2 Enforce a valid account for every line.
+- [ ] 9.13.3 Refuse a line with both debit and credit, or neither.
+- [ ] 9.13.4 Test each refusal.
+
+#### 9.14 Source document linking
+
+- [ ] 9.14.1 Link the draft to the document version and its checksum.
+- [ ] 9.14.2 Make the link immutable after review.
+- [ ] 9.14.3 Prove the link survives to the posted document on the Site.
+
+#### 9.15 Independent review by RC-02
+
+- [ ] 9.15.1 Define RC-02's review checklist for a journal: evidence, accounts, tax, dimensions, balance.
+- [ ] 9.15.2 Prove the reviewer cannot be the producing agent.
+- [ ] 9.15.3 Record the review decision with its evidence and the reviewer's identity.
+- [ ] 9.15.4 Prove a failed review returns the work to preparation with a reason.
+- [ ] 9.15.5 Test that a review by the producer is refused.
+
+#### 9.16 Approval workflow
+
+- [ ] 9.16.1 Route the reviewed journal to the approver the client's matrix names (7.19).
+- [ ] 9.16.2 Bind the approval to the exact payload with a hash.
+- [ ] 9.16.3 Refuse execution when the payload changed after approval.
+- [ ] 9.16.4 Record the approval decision, its reason and its time.
+- [ ] 9.16.5 Test an expired approval and a withdrawn one.
+
+#### 9.17 ERPNext draft creation
+
+- [ ] 9.17.1 Create the corresponding draft journal entry on the client's Site through the adapter.
+- [ ] 9.17.2 Record the external reference and the Site's document name.
+- [ ] 9.17.3 Prove the Site's draft matches the platform's draft field by field.
+- [ ] 9.17.4 Test the refusal when the Site is unhealthy.
+
+#### 9.18 Controlled posting
+
+- [ ] 9.18.1 Implement `post_journal` for real, gated by an approved request and the posting kill switch.
+- [ ] 9.18.2 Refuse a posting without an approval reference, in code and in test.
+- [ ] 9.18.3 Refuse a posting into a closed period.
+- [ ] 9.18.4 Prove the posting is a single Site operation, not a loop of partial writes.
+- [ ] 9.18.5 Record the actor, the approval, the Site and the document in the audit trail.
+
+#### 9.19 Posting confirmation
+
+- [ ] 9.19.1 Retrieve the posted document from the Site and store its name, date and status as evidence.
+- [ ] 9.19.2 Refuse to mark a transaction posted without that retrieval.
+- [ ] 9.19.3 Handle the lost-response case through status retrieval, not a blind retry.
+- [ ] 9.19.4 Test the confirmation failure path and prove the transaction stays unposted.
+
+#### 9.20 External journal reference
+
+- [ ] 9.20.1 Store the external reference on the platform transaction and on the Site document.
+- [ ] 9.20.2 Make the reference searchable from both directions.
+- [ ] 9.20.3 Test a reference lookup for a posted and a cancelled document.
+
+#### 9.21 Idempotent execution
+
+- [ ] 9.21.1 Give every step an idempotency key derived from the transaction and the step.
+- [ ] 9.21.2 Prove a replayed step produces no duplicate draft and no duplicate posting.
+- [ ] 9.21.3 Prove a retry after a partial failure resolves to the existing Site document.
+
+#### 9.22 Failure recovery
+
+- [ ] 9.22.1 Define the recovery action for each failure point in the chain.
+- [ ] 9.22.2 Prove a failed posting can be retried without manual database edits.
+- [ ] 9.22.3 Prove a failure leaves the transaction in a state an operator can understand from the console.
+- [ ] 9.22.4 Record the operator runbook for a stuck transaction.
+
+#### 9.23 Audit trail
+
+- [ ] 9.23.1 Emit an event for every step: extraction, classification, preparation, review, approval, posting, confirmation.
+- [ ] 9.23.2 Make the chain reconstructable from the audit events alone.
+- [ ] 9.23.3 Prove the trail is append-only.
+- [ ] 9.23.4 Test a reconstruction of one transaction from its events.
+
+#### 9.24 Full end-to-end pilot
+
+- [ ] 9.24.1 Run one real document from a real client through the whole chain, with real approvals.
+- [ ] 9.24.2 Record every artefact: document, extraction, draft, review, approval, Site document, confirmation, audit trail.
+- [ ] 9.24.3 Record the elapsed time per stage and the human interventions required.
+- [ ] 9.24.4 Have the founder and the client's approver sign the pilot result.
+- [ ] 9.24.5 Record what the pilot did not prove.
+
+### Dependencies
+
+Workstreams 2, 3 (scoped instances), 5 and 7 (Site and onboarding), 8 (extraction). Blocks 10 to 17, 18, 19.
+
+### Expected deliverables
+
+1. An executable WF-01 with registered executors.
+2. A working chain from document to confirmed posting.
+3. An approval gate that cannot be bypassed.
+4. A reconstructable audit trail per transaction.
+5. A signed pilot record.
+
+### Acceptance criteria
+
+- [ ] One real transaction is posted to a real Site and confirmed from that Site.
+- [ ] No step in the chain can be skipped without failing a test.
+- [ ] The producing agent cannot approve its own journal.
+- [ ] A posting without an approval is impossible.
+- [ ] A retried step creates no duplicate.
+- [ ] The full chain is reconstructable from audit events.
+- [ ] The pilot's human interventions are listed, and each one is either automated or accepted.
+
+### Required testing
+
+- [ ] Unit tests per agent contract and per validation rule.
+- [ ] Integration tests from extraction to Site confirmation against a real Site.
+- [ ] Idempotency and failure-recovery tests.
+- [ ] Segregation-of-duties tests.
+- [ ] The pilot itself, with its evidence bundle.
+
+### Evidence of completion
+
+The pilot record with the Site's document name, the approval reference, the confirmation retrieved from the Site, and the audit reconstruction. Without a Site document name, this workstream is not complete.
+
+### Deferred decisions
+
+- Which transaction types the first client actually sends (FD-18), which narrows 9.2.
+- Whether the client's approver or the founder approves routine postings in the pilot (FD-22).
+
+---
+
+## 10. Build Accounts Payable
+
+### Objective
+
+Run the procure-to-pay side of a client's books: ingest invoices, match them, prepare them, review them, get approval, post them, and report what is owed and when.
+
+### Existing implementation status
+
+`Missing`. There is no invoice object, no supplier matching beyond extraction, no purchase order or goods receipt matching, no aging, no payment proposal and no AP workflow. The AP unit's roles exist in the workforce specification (FO-07 onwards); nothing executes them.
+
+### Detailed checklist
+
+#### 10.1 AP workflow
+
+- [ ] 10.1.1 Transcribe WF-02 from `docs/service-delivery-blueprint.md` Part 4 into a workflow definition with steps and owners.
+- [ ] 10.1.2 Define the trigger, the inputs and the SLA.
+- [ ] 10.1.3 Map each step to its role and to the existing task types.
+- [ ] 10.1.4 Register the executors.
+- [ ] 10.1.5 Record the exception paths and the escalation.
+
+#### 10.2 AP invoice data model
+
+- [ ] 10.2.1 Define the AP invoice record: supplier, reference, dates, currency, lines, tax, totals, status.
+- [ ] 10.2.2 Link it to the document version, extraction and validation.
+- [ ] 10.2.3 Link it to the Site's purchase invoice once created.
+- [ ] 10.2.4 Define the status machine from received to paid.
+- [ ] 10.2.5 Record the model and its migration.
+
+#### 10.3 Supplier matching
+
+- [ ] 10.3.1 Match by tax identifier first, then by exact name, then by fuzzy name with review.
+- [ ] 10.3.2 Record the match and its confidence.
+- [ ] 10.3.3 Route an unmatched supplier to a human decision with a proposal, never an automatic creation.
+- [ ] 10.3.4 Test a supplier with a changed name and a supplier with a shared tax identifier.
+
+#### 10.4 Invoice extraction and validation
+
+- [ ] 10.4.1 Use the workstream 8 pipeline, not a second extractor.
+- [ ] 10.4.2 Validate the invoice number, date, totals and tax arithmetic.
+- [ ] 10.4.3 Validate the invoice against the client's approved supplier list.
+- [ ] 10.4.4 Record every validation result as evidence.
+
+#### 10.5 Duplicate detection
+
+- [ ] 10.5.1 Detect duplicates by supplier plus reference, by checksum and by amount plus date.
+- [ ] 10.5.2 Refuse a duplicate posting and record the decision.
+- [ ] 10.5.3 Test the re-sent invoice and the credit note that looks like one.
+
+#### 10.6 Purchase order matching
+
+- [ ] 10.6.1 Capture or retrieve purchase orders where the client uses them.
+- [ ] 10.6.2 Match invoice lines to order lines.
+- [ ] 10.6.3 Record the match state (matched, partial, unmatched).
+- [ ] 10.6.4 Refuse a three-way match failure without an approved exception.
+
+#### 10.7 Goods receipt matching
+
+- [ ] 10.7.1 Capture or retrieve goods receipts where the client uses them.
+- [ ] 10.7.2 Match received quantities to invoiced quantities.
+- [ ] 10.7.3 Record the difference and its resolution.
+- [ ] 10.7.4 Test a partial receipt and an over-invoice.
+
+#### 10.8 Price and quantity variances
+
+- [ ] 10.8.1 Define the tolerance per client and per category.
+- [ ] 10.8.2 Compute the variance and route it for approval when outside tolerance.
+- [ ] 10.8.3 Record the approver and the reason.
+- [ ] 10.8.4 Test inside and outside tolerance.
+
+#### 10.9 AP accounting preparation
+
+- [ ] 10.9.1 Prepare the journal for the invoice using the client's accounts, tax and dimensions.
+- [ ] 10.9.2 Route it through the WF-01 review and approval path rather than a parallel one.
+- [ ] 10.9.3 Record the draft and its evidence.
+- [ ] 10.9.4 Test an invoice with a discount, a withholding tax and a foreign currency.
+
+#### 10.10 Vendor reconciliation
+
+- [ ] 10.10.1 Compare the client's supplier statement against the Site's ledger.
+- [ ] 10.10.2 Record the differences and their causes.
+- [ ] 10.10.3 Produce a reconciliation statement for review.
+- [ ] 10.10.4 Test a statement with a missing invoice and a duplicate payment.
+
+#### 10.11 AP aging
+
+- [ ] 10.11.1 Compute aging buckets from the Site's data, not from platform records.
+- [ ] 10.11.2 Record the retrieval time and the source.
+- [ ] 10.11.3 Produce the aging report for the client.
+- [ ] 10.11.4 Test the aging boundary cases (due today, overdue by one day).
+
+#### 10.12 Upcoming obligations
+
+- [ ] 10.12.1 Produce the list of amounts due in the next period, by supplier and date.
+- [ ] 10.12.2 Distinguish approved, unapproved and disputed items.
+- [ ] 10.12.3 Record the source and the as-of time.
+
+#### 10.13 Payment proposals
+
+- [ ] 10.13.1 Propose a payment run from approved, due items.
+- [ ] 10.13.2 Record the proposal, its approver and its constraints (cash position, terms).
+- [ ] 10.13.3 Refuse a proposal that includes an unapproved item.
+- [ ] 10.13.4 Test a proposal that exceeds available cash.
+
+#### 10.14 Independent review
+
+- [ ] 10.14.1 Define RC-02's AP review checklist.
+- [ ] 10.14.2 Prove the reviewer is independent of the preparer.
+- [ ] 10.14.3 Record the review decision and its evidence.
+
+#### 10.15 Payment approval restrictions
+
+- [ ] 10.15.1 Prove the platform cannot execute a payment, and that `execute_payment` remains a refusal.
+- [ ] 10.15.2 Prove a payment entry on the Site requires a human-approved instruction.
+- [ ] 10.15.3 Record the boundary: the platform records and prepares, the client's bank executes.
+- [ ] 10.15.4 Test an attempt to change a supplier's bank details and prove it needs an approval.
+
+#### 10.16 ERPNext integration
+
+- [ ] 10.16.1 Create the purchase invoice draft on the Site through the adapter.
+- [ ] 10.16.2 Post it only through the approved path.
+- [ ] 10.16.3 Retrieve its status and store the confirmation.
+- [ ] 10.16.4 Test the full AP cycle against a real Site.
+
+#### 10.17 Functional tests
+
+- [ ] 10.17.1 Build a test set of AP scenarios: simple, with tax, with discount, duplicate, unmatched, disputed.
+- [ ] 10.17.2 Run each against a real Site and record the result.
+- [ ] 10.17.3 Record the exceptions raised and their resolution.
+
+### Dependencies
+
+Workstream 9 (the posting path and approvals). Blocks 12, 13, 15.
+
+### Expected deliverables
+
+1. An executable WF-02.
+2. An AP invoice model with matching, duplication and variance handling.
+3. Aging, obligations and payment proposals from Site data.
+4. A vendor reconciliation output.
+5. A tested AP cycle against a real Site.
+
+### Acceptance criteria
+
+- [ ] A supplier invoice goes from document to posted purchase invoice without manual data entry.
+- [ ] A duplicate invoice cannot be posted twice.
+- [ ] A three-way match failure blocks the posting until approved.
+- [ ] Aging and obligations come from the Site with a recorded retrieval time.
+- [ ] No payment is executed by the platform, proven by test.
+
+### Required testing
+
+- [ ] The scenario set in 10.17.
+- [ ] Matching and tolerance tests.
+- [ ] Duplicate refusal test.
+- [ ] Approval and segregation tests.
+
+### Evidence of completion
+
+The posted purchase invoice on the Site, the aging report with its source timestamp, and the scenario results.
+
+### Deferred decisions
+
+- Whether purchase orders and goods receipts are in scope for the first client (FD-23).
+- Whether payment proposals ever become payment instructions (a founder decision, and a regulatory one).
+
+---
+
+## 11. Build Accounts Receivable
+
+### Objective
+
+Run the order-to-cash side: prepare customer invoices, recognise revenue correctly, apply cash, chase what is overdue, and report what is owed to the client.
+
+### Existing implementation status
+
+`Missing`. No invoice object, no revenue recognition, no cash application, no aging, no collections workflow.
+
+### Detailed checklist
+
+#### 11.1 AR workflow
+
+- [ ] 11.1.1 Transcribe WF-03 from `docs/service-delivery-blueprint.md` Part 5 into a workflow definition.
+- [ ] 11.1.2 Define trigger, inputs, SLA and owners.
+- [ ] 11.1.3 Register the executors.
+- [ ] 11.1.4 Record the exception paths.
+
+#### 11.2 Customer invoice preparation
+
+- [ ] 11.2.1 Define the sales invoice record and its evidence.
+- [ ] 11.2.2 Prepare the invoice from the client's contract, sales data or instruction.
+- [ ] 11.2.3 Validate the customer, currency, tax and payment terms.
+- [ ] 11.2.4 Record the preparation as a draft with its source.
+
+#### 11.3 Customer matching
+
+- [ ] 11.3.1 Match by tax identifier, then name, with review on ambiguity.
+- [ ] 11.3.2 Refuse to create a customer automatically without an approval.
+- [ ] 11.3.3 Test a customer with multiple billing entities.
+
+#### 11.4 Contract and sales data
+
+- [ ] 11.4.1 Capture the contract terms that drive billing: amount, frequency, milestones, escalation.
+- [ ] 11.4.2 Capture the sales data source where the client provides one.
+- [ ] 11.4.3 Record which source drives each invoice.
+- [ ] 11.4.4 Test a milestone invoice and a recurring invoice.
+
+#### 11.5 Revenue accounting
+
+- [ ] 11.5.1 Apply the client's revenue recognition policy per invoice line.
+- [ ] 11.5.2 Record the recognised and deferred amounts.
+- [ ] 11.5.3 Test a service delivered over time and a one-off delivery.
+
+#### 11.6 Deferred revenue
+
+- [ ] 11.6.1 Compute the deferred balance per invoice.
+- [ ] 11.6.2 Post the recognition entries through the approved path.
+- [ ] 11.6.3 Reconcile the deferred balance to the Site's ledger.
+- [ ] 11.6.4 Test a partial-period recognition.
+
+#### 11.7 Cash application
+
+- [ ] 11.7.1 Match receipts to invoices by reference, amount and date.
+- [ ] 11.7.2 Record the match confidence and the applied amount.
+- [ ] 11.7.3 Route an unmatched receipt to a human decision.
+- [ ] 11.7.4 Test a single receipt against several invoices.
+
+#### 11.8 Receipt matching
+
+- [ ] 11.8.1 Use the bank statement data from workstream 12 rather than a separate feed.
+- [ ] 11.8.2 Record the matched pair and the evidence.
+- [ ] 11.8.3 Test a receipt that arrives before the invoice.
+
+#### 11.9 Unapplied cash
+
+- [ ] 11.9.1 Track receipts that match nothing.
+- [ ] 11.9.2 Age them and escalate at a defined threshold.
+- [ ] 11.9.3 Record the resolution when one is found.
+
+#### 11.10 Short payments
+
+- [ ] 11.10.1 Detect a receipt below the invoice amount.
+- [ ] 11.10.2 Classify the shortfall (discount, withholding, dispute, error).
+- [ ] 11.10.3 Route it for a decision and record it.
+- [ ] 11.10.4 Test each classification.
+
+#### 11.11 Customer reconciliation
+
+- [ ] 11.11.1 Compare the customer's statement against the Site's ledger.
+- [ ] 11.11.2 Record the differences and their causes.
+- [ ] 11.11.3 Produce the reconciliation for review.
+
+#### 11.12 AR aging
+
+- [ ] 11.12.1 Compute aging from the Site's data with a recorded retrieval time.
+- [ ] 11.12.2 Produce the aging report for the client.
+- [ ] 11.12.3 Test the boundary cases.
+
+#### 11.13 Collection follow-up
+
+- [ ] 11.13.1 Define the follow-up sequence and its triggers.
+- [ ] 11.13.2 Draft the communication for approval; never send without one.
+- [ ] 11.13.3 Record the follow-up and its outcome.
+- [ ] 11.13.4 Test the sequence on an overdue invoice.
+
+#### 11.14 Authorised customer communications
+
+- [ ] 11.14.1 Define who may authorise a message to a client's customer, and in what tone and language.
+- [ ] 11.14.2 Require the client's approval of the words before any send.
+- [ ] 11.14.3 Record every send with its approval reference.
+- [ ] 11.14.4 Test that an unapproved draft cannot be sent.
+
+#### 11.15 Invoice review and approval
+
+- [ ] 11.15.1 Route every invoice through independent review.
+- [ ] 11.15.2 Route it through the client's approval matrix.
+- [ ] 11.15.3 Record both decisions.
+
+#### 11.16 ERPNext integration
+
+- [ ] 11.16.1 Create the sales invoice draft on the Site.
+- [ ] 11.16.2 Post it through the approved path.
+- [ ] 11.16.3 Record the payment entries from cash application.
+- [ ] 11.16.4 Test the full cycle against a real Site.
+
+#### 11.17 Functional tests
+
+- [ ] 11.17.1 Build the AR scenario set: recurring, milestone, credit note, short payment, unapplied cash.
+- [ ] 11.17.2 Run each against a real Site and record the result.
+
+### Dependencies
+
+Workstream 9. Blocks 12, 13, 15.
+
+### Expected deliverables
+
+1. An executable WF-03.
+2. A sales invoice model with revenue recognition and deferred revenue.
+3. Cash application and aging from Site data.
+4. An approved-communication path for collections.
+5. A tested AR cycle.
+
+### Acceptance criteria
+
+- [ ] A customer invoice is prepared, reviewed, approved and posted with no manual data entry.
+- [ ] Cash application matches a receipt to an invoice or records why it could not.
+- [ ] Deferred revenue reconciles to the ledger.
+- [ ] No customer communication is sent without the client's approval.
+- [ ] Aging comes from the Site with a recorded retrieval time.
+
+### Required testing
+
+- [ ] The scenario set in 11.17.
+- [ ] Revenue recognition tests including partial periods.
+- [ ] Cash application and short-payment tests.
+- [ ] Communication-approval test.
+
+### Evidence of completion
+
+The posted sales invoice, the cash application record, the aging report with its source time, and the approved communication record.
+
+### Deferred decisions
+
+- Whether the platform ever sends customer correspondence directly (FD-24).
+- Which revenue recognition standard applies per client (an onboarding input, not a platform default).
+
+---
+
+## 12. Build Bank Reconciliation and GL Operations
+
+### Objective
+
+Bring bank activity into the books accurately, reconcile it, and run the routine GL operations that keep the ledger correct between closes.
+
+### Existing implementation status
+
+`Partially implemented`. `finance.reconciliation_runs` and `reconciliation_items` exist with unmatched items kept and a completion endpoint; `integrations/banking/statements.py` parses CSV statements; `tests/test_banking_statements.py` covers the API. Missing: any feed, a matching engine, confidence, difference analysis, independent reconciliation review, accruals, prepayments, fixed assets, depreciation, intercompany, trial balance retrieval and adjusting journals.
+
+### Detailed checklist
+
+#### 12.1 Bank statement import
+
+- [ ] 12.1.1 Define the supported statement formats and a parser per format.
+- [ ] 12.1.2 Import through the existing statement module rather than a second path.
+- [ ] 12.1.3 Record the file, its checksum, the account and the period imported.
+- [ ] 12.1.4 Detect a re-imported statement and refuse to double-count.
+- [ ] 12.1.5 Test a malformed file and a file with a different column order.
+
+#### 12.2 CSV and Excel support
+
+- [ ] 12.2.1 Define the column mapping per client and per bank.
+- [ ] 12.2.2 Support Excel in addition to CSV.
+- [ ] 12.2.3 Handle locale number and date formats, including Arabic-Indic digits.
+- [ ] 12.2.4 Test each bank format the first client uses.
+
+#### 12.3 Data normalisation
+
+- [ ] 12.3.1 Normalise dates, amounts, signs, currencies and descriptions.
+- [ ] 12.3.2 De-duplicate lines within a statement and across statements.
+- [ ] 12.3.3 Record the normalisation applied to each line.
+- [ ] 12.3.4 Test a statement with credit and debit columns swapped.
+
+#### 12.4 Transaction matching
+
+- [ ] 12.4.1 Match bank lines to ledger entries by amount, date window, reference and counterparty.
+- [ ] 12.4.2 Support one-to-many and many-to-one matching.
+- [ ] 12.4.3 Record the match and its evidence.
+- [ ] 12.4.4 Test a batch payment covering several invoices.
+
+#### 12.5 Match confidence
+
+- [ ] 12.5.1 Score each candidate match.
+- [ ] 12.5.2 Route low-confidence matches to review.
+- [ ] 12.5.3 Record the threshold and its effect.
+- [ ] 12.5.4 Test the boundary cases.
+
+#### 12.6 Unmatched transactions
+
+- [ ] 12.6.1 Keep unmatched lines visible with their age.
+- [ ] 12.6.2 Require a decision for each: create an entry, match later, or escalate.
+- [ ] 12.6.3 Record the decision and its owner.
+- [ ] 12.6.4 Test an aged unmatched line and its escalation.
+
+#### 12.7 Difference analysis
+
+- [ ] 12.7.1 Compare the statement's closing balance with the ledger's bank balance.
+- [ ] 12.7.2 Explain the difference by category (timing, error, missing entry, bank charge).
+- [ ] 12.7.3 Produce the reconciliation statement.
+- [ ] 12.7.4 Test a reconciliation that does not balance and prove it cannot be closed.
+
+#### 12.8 Bank reconciliation preparation
+
+- [ ] 12.8.1 Prepare the reconciliation for a period and account.
+- [ ] 12.8.2 Attach the evidence: statement, matches, decisions.
+- [ ] 12.8.3 Record the preparer and the time.
+
+#### 12.9 Independent reconciliation review
+
+- [ ] 12.9.1 Define RC-03's review checklist.
+- [ ] 12.9.2 Prove the reviewer is independent.
+- [ ] 12.9.3 Record the decision and the evidence.
+- [ ] 12.9.4 Test that an unreviewed reconciliation cannot be closed.
+
+#### 12.10 Accruals
+
+- [ ] 12.10.1 Capture accruals from the client's policy and the period's activity.
+- [ ] 12.10.2 Prepare and post the accrual journals through the approved path.
+- [ ] 12.10.3 Reverse them in the correct period.
+- [ ] 12.10.4 Test an accrual that is partially invoiced next period.
+
+#### 12.11 Prepayments
+
+- [ ] 12.11.1 Capture prepayments and their amortisation schedule.
+- [ ] 12.11.2 Post the amortisation entries.
+- [ ] 12.11.3 Reconcile the prepayment balance.
+- [ ] 12.11.4 Test a prepayment that spans a year end.
+
+#### 12.12 Fixed assets and depreciation
+
+- [ ] 12.12.1 Capture the asset register (7.13) and the depreciation policy.
+- [ ] 12.12.2 Compute the period's depreciation.
+- [ ] 12.12.3 Post the depreciation journal.
+- [ ] 12.12.4 Handle an addition, a disposal and a revaluation.
+- [ ] 12.12.5 Reconcile the net book value to the ledger.
+
+#### 12.13 Intercompany reconciliation
+
+- [ ] 12.13.1 Identify intercompany balances across the client's entities.
+- [ ] 12.13.2 Reconcile them and record the difference.
+- [ ] 12.13.3 Post the elimination or adjustment through the approved path.
+- [ ] 12.13.4 Test a one-sided intercompany entry.
+
+#### 12.14 Trial balance retrieval and analysis
+
+- [ ] 12.14.1 Retrieve the trial balance from the Site for a period.
+- [ ] 12.14.2 Record the retrieval time and the period.
+- [ ] 12.14.3 Analyse it for unusual balances and zero-activity accounts.
+- [ ] 12.14.4 Refuse to present a platform-computed trial balance as the client's.
+
+#### 12.15 Adjusting journals
+
+- [ ] 12.15.1 Prepare an adjusting journal from an identified issue.
+- [ ] 12.15.2 Route it through review and approval.
+- [ ] 12.15.3 Post it and confirm.
+- [ ] 12.15.4 Record the issue it corrects.
+
+#### 12.16 ERPNext integration
+
+- [ ] 12.16.1 Create and post the journals this workstream produces through the adapter.
+- [ ] 12.16.2 Retrieve bank balances and ledger balances from the Site.
+- [ ] 12.16.3 Record every external reference.
+
+#### 12.17 End-to-end tests
+
+- [ ] 12.17.1 Build the reconciliation scenario set: exact match, timing difference, missing entry, bank charge, foreign currency.
+- [ ] 12.17.2 Run each against a real Site and record the result.
+- [ ] 12.17.3 Record the reconciliation statements produced.
+
+### Dependencies
+
+Workstreams 9, 10, 11. Blocks 13, 14.
+
+### Expected deliverables
+
+1. Statement import with normalisation and de-duplication.
+2. A matching engine with confidence and an unmatched queue.
+3. Reconciliation preparation and independent review.
+4. Accruals, prepayments, fixed assets and intercompany operations.
+5. Trial balance retrieval with a recorded source.
+
+### Acceptance criteria
+
+- [ ] A month's bank statement is imported, matched and reconciled without manual entry for the matched majority.
+- [ ] A reconciliation cannot close with an unexplained difference.
+- [ ] Depreciation and amortisation post correctly and reconcile.
+- [ ] Every balance shown to a client has a Site retrieval timestamp.
+- [ ] An unmatched line is visible, aged and owned.
+
+### Required testing
+
+- [ ] The scenario set in 12.17.
+- [ ] Balance and reconciliation tests.
+- [ ] Intercompany one-sided test.
+- [ ] Re-import refusal test.
+
+### Evidence of completion
+
+The reconciliation statement, the matched and unmatched records, the posted journals with Site references, and the trial balance retrieval record.
+
+### Deferred decisions
+
+- Whether bank feeds are added before file import is proven (FD-25).
+- Which accrual and depreciation policies are defaults versus client-specific.
