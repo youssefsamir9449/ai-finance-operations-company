@@ -82,7 +82,7 @@ That is the correct reading of the code. A screen exists for the general ledger,
 
 ### 1.6 Recommended next milestone
 
-**Milestone 10: Accounting Integration Foundation, one real per-client connection behind a secret store.** Named once, with its reasoning, in section 8.1.
+**Milestone 10: Accounting Integration Foundation, one real per-client connection behind a secret store.** Named once, with its reasoning, in section 8.5. One safety fix should land before it and is not a milestone: R1, the missing-executor fail-closed guard in section 8.1, because the engine currently reports success for a step that did no work.
 
 It comes first because the product's core promise is that the agency operates a client's books, and today there is no path from a client record to any accounting system. Everything downstream in the target architecture (accounts payable, close, reporting with real numbers, agent workflows over real ledgers) is blocked behind it, and it is the only milestone that both creates a new capability and closes the two P1 security gaps (no secret store, no per-tenant integration identity) that the capability would otherwise create.
 
@@ -123,7 +123,7 @@ flowchart TB
 | --- | --- | --- | --- | --- |
 | Company Admin (`frontend/`) | `vite build`, output `frontend/dist` | `frontend/index.html` to `src/main.tsx` to `src/root.tsx` | the API mounts it at `/app` (`backend/app/main.py`) | Implemented, in use |
 | Client Portal | none of its own | `frontend/src/live/portal.tsx`, selected by `root.tsx` | inside the Company Admin bundle | Partially implemented: 9 wired tabs, not a separate application |
-| Status Dashboard (`frontend/file-status/`) | Files platform renderer | `src/App.tsx` | `https://files.instinct.com/9b29z7hceo6b` | Implemented and published, with the FIT-1 deviation |
+| Status Dashboard (`frontend/file-status/`) | Files platform renderer | `src/App.tsx` | `https://files.instinct.com/9b29z7hceo6b` | Implemented and published, with the deviation ADR-001 section 6.2 records; FIT-1 is the approved remedy, not an open question |
 
 ### 2.2 Backend structure
 
@@ -299,7 +299,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | Company Admin | internal operating system: founder dashboard, client management, agent registry, tasks, workflows, approvals, commercial operations, audit | `frontend/`, 16 tabs, 15 wired to the API and the blueprint deck static | current, in the right place by responsibility |
 | Client Portal | separate application with its own build and deployment | `frontend/src/live/portal.tsx`, 9 tabs, inside the admin bundle | current but wrongly bundled |
-| Status Dashboard | engineering status from generated figures, plus a synthetic demonstration through a Demo Stub | published File, board generated, app view calls a live API host | current with a recorded deviation (FIT-1) |
+| Status Dashboard | engineering status from generated figures, plus a synthetic demonstration through a Demo Stub | published File, board generated, app view calls a live API host | current with a recorded deviation; FIT-1 is the approved, unimplemented remedy (R2) |
 | Central backend | control plane: identity, tenant registry, agents, workflows, approvals, audit | exists, minus provisioning and credentials | partial |
 | Tenant registry | customer, legal entities, memberships, lifecycle | `core.clients`, `core.client_entities`, `identity.client_memberships` | partial: data model yes, lifecycle automation no |
 | Identity and permissions | OIDC in staging and production, RBAC, tenant context per request | local JWT plus OIDC seam, 40 permission codes, per-request scope | partial: mechanism built, no tenant exists |
@@ -362,7 +362,7 @@ Status vocabulary and confidence are as defined at the top. "Evidence" names the
 | Backup and recovery | dump, restore, digest comparison, RLS and grant checks proven | PITR, WAL, drills, off-site | no PITR, no script, no bucket | Partially implemented | P1 | `tests/test_dump_restore.py`, `docs/operations/runbook.md` section 2 | High |
 | Environments and deployment | local only; compose with postgres 16 and the API | staging and production on a chosen platform | never deployed; no service definition | Missing | P1 | `docker-compose.yml`, `docs/deployment-config.md` | High |
 | CI | five jobs: backend suite and two figure checks, frontend typecheck and build, migration chain from an empty database, credential scan, image build | same plus a deployment job | no registry push, no frontend image, no deploy job | Implemented | P3 | `.github/workflows/ci.yml`; whether it is green on the reviewed head is unmeasured here, because this environment has no CI access | Medium |
-| Status Dashboard | board generated and published PRIVATE; app view calls an external host that is down | generated board plus synthetic demonstration | deviation from ADR-001 section 6.2, and the host is unavailable | Inconsistent | P1 | `frontend/file-status/src/api/config.ts`, section 11.2 of this document | High |
+| Status Dashboard | board generated and published, platform reporting access PRIVATE; app view calls an external host that was down when checked | generated board plus synthetic demonstration | deviation from ADR-001 section 6.2, and the host is unavailable | Inconsistent | P1 | `frontend/file-status/src/api/config.ts`, section 11.2 of this document | High |
 | Documentation accuracy | five statements contradict the tree | documents describe the tree | see F-01 to F-05 | Inconsistent | P2 | section 5 | High |
 
 ---
@@ -382,7 +382,7 @@ ADR-001 section 2.6 is the historical register. Its status is verified below fir
 | D5 | Resolved by PR #2 | Resolved | `docs/milestone-9-client-portal.md` lists nine wired tabs |
 | D6 | Resolved by PR #2 | Resolved | `docs/milestone-7-frontend.md` lists 16 tabs with the backend behind each |
 | U1 | Resolved by PR #2 | Resolved | `root.tsx` is in the sync list; `--check` prints "all 21 File copies match frontend/src"; `test_the_file_root_is_a_copy_of_the_app_root` exists |
-| FIT-1 | Deferred, Demo Stub not implemented | Deferred and not implemented | no `src/stub/`, `api/config.ts` still names an external host |
+| FIT-1 | Deferred, Demo Stub not implemented | Approved requirement, implementation deferred, not implemented | ADR-001 sections 6.2 and 13 decide the demonstration; no `src/stub/` exists and `api/config.ts` still names an external host |
 | P1 | External configuration dependency | Open, and now failing | the host answers 502 (section 11.2) |
 | P2 | `Origin: null` deployment dependency | Open | `docs/deployment-config.md` "Cross-origin access"; repository default stays closed |
 | P3 | API types hand-maintained | Open | `frontend/src/api/types.ts`; `shared-contracts/` placeholders |
@@ -401,13 +401,13 @@ ADR-001 section 2.6 is the historical register. Its status is verified below fir
 | F-03 | `docs/api-contracts.md` contradicts itself on the reporting field name: the table says the API exposes `delivery_status`, a later section says `publication_status`. The code exposes `publication_status` (`ReportingRunOut`), and a test forbids the column names in responses. | Defect (documentation) | `docs/api-contracts.md` first table versus "Reporting runs: the two names"; `backend/app/modules/reporting/router.py` line 86 | A client built to the table sends or reads a field that does not exist | P2 | Correct the table to `publication_status` and keep the single translation note | none |
 | F-04 | `README.md` still says there is no client data isolation and no multi-tenancy (lines 611 and 625) and that 12 tables carry RLS (line 481). RLS is forced on every `client_id` table and the catalog walk enforces it; migration 0002 alone covered 12 tables and later migrations added more. | Defect (documentation) | `README.md` lines 481, 611, 625 against `backend/tests/test_rls_coverage.py` and migrations 0002 to 0037 | The founder-facing document understates the platform's strongest control and describes the tenant model backwards | P1 | Correct those three statements, or scope them explicitly to the frontend prototype section they belong to | none |
 | F-05 | ADR-001 section 1.3 lists 20 File copies and U1 records `root.tsx` as uncovered. PR #2 added it, so the count is 21. The ADR is a dated record and is right for its commit; nothing in it says the number is live. | Risk (documentation staleness) | `sync_file_sources.py --check` prints 21; ADR-001 section 1.3 and U1 | A reader treats 20 as current and misses that the gate file is now covered | P3 | No change to the ADR; this document records the current number. If the ADR is ever revised, update section 1.3 | none |
-| F-06 | The published Status Dashboard's application view depends on `https://preview-chat-...space-z.ai/api/v1`, which answered HTTP 502 on both the health path and the root on 2026-12-10 at 12:25 EET. Nothing in CI can detect this. | Architectural risk (realised) | `frontend/file-status/src/api/config.ts`; live check in section 11.2 | The published page's app tab cannot sign in; a reader of the board would conclude the app is broken, not that a tunnel moved | P1 | Either restore the host and record it as a deployment fact, or implement FIT-1 so the demonstration needs no host at all | FD-7 |
+| F-06 | The published Status Dashboard's application view depends on `https://preview-chat-...space-z.ai/api/v1`. Observed 2026-12-10 at 12:25 EET: HTTP 502 on both the health path and the root. That is a time-stamped observation, not a standing availability claim, and nothing in CI can detect either state. | Architectural risk | `frontend/file-status/src/api/config.ts`; live check in section 11.2 | While the host is unavailable the app tab cannot sign in, and a reader of the board would conclude the app is broken rather than that a tunnel moved | P1 | Implement FIT-1 (R2, section 8.2), which removes the dependency; until then the host is a deployment fact with no owner in the repository | R2, which needs no founder decision |
 | F-07 | No audit read surface: `backend/app/modules/audit/` contains `models.py` and `service.py` only, no router. Audit events are written and cannot be read through the API by anyone, founder included. | Missing capability | `ls backend/app/modules/audit`; `backend/app/api.py` includes no audit router | "Audit and operational monitoring" cannot be evidenced to a client, an auditor or the founder from the product | P1 | Add a tenant-scoped, permission-gated read endpoint with pagination and filters, and a test that a client identity sees only its own events | none |
-| F-08 | Workflow steps execute no business logic: `EXECUTORS` is empty and `executor_for()` falls back to `_default_executor`, which returns `{"status": "ok", "task_code": ...}`. | Missing capability | `backend/app/workflow_engine/engine.py` lines 57 to 69 | A workflow run reports success having done nothing. Screens and the run record both look correct | P1 | Register executors per task type and fail a run whose step type has none, rather than succeeding by default | M10 for the first real executor |
+| F-08 | Workflow steps execute no business logic, and the engine reports success anyway: `EXECUTORS` is empty, `executor_for()` falls back to `_default_executor`, and that returns `{"status": "ok", "task_code": ...}`, so `advance()` marks the step and the run completed. | Defect (correctness), and a missing capability behind it | `backend/app/workflow_engine/engine.py` lines 57 to 69 | A workflow run reports success having done nothing. Screens and the run record both look correct, which is worse than a visible failure | P1 | Two separate things. R1: refuse an unregistered task type with an explicit non-retryable failure, with a regression test that it cannot produce a completed step or successful run, before M10. M12: register the first real business executor. R1 is a safety fix and must not wait for M12 | none for R1; M12 for the business executor |
 | F-09 | Client accounting binding is client-level, not entity-level: `core.client_accounting_configurations.external_entity_reference` sits on the client row while `core.client_entities` has no external reference. | Architectural risk | `backend/app/modules/engagements/models.py` lines 104 to 116; `backend/app/modules/clients/models.py` lines 131 to 146 | With one Site holding several legal entities, two entities cannot be told apart in the external system | P1 | Move or duplicate the external reference onto `core.client_entities`, with a uniqueness constraint per client | FD-4 |
 | F-10 | `core.client_accounting_configurations.accounting_system` is free text with no provider vocabulary, and nothing consumes the row. | Missing capability | same file, line 111 | The registry, the adapter and the binding cannot be checked against each other; a typo is a silent misconfiguration | P1 | Constrain the column to the provider codes the registry accepts, and resolve the binding at connection time | M10 |
 | F-11 | No secret storage of any kind; configuration is environment variables, and a per-tenant credential has nowhere to live. | Missing capability (security) | `backend/app/core/config.py`; `docs/operations/runbook.md` line 97 | The first real ERPNext key would go into an env file or a database column | P1 | Build a secret store seam with a local development implementation and a production provider, credentials referenced by name | FD-2 |
-| F-12 | The knowledge module is an empty package: `backend/app/modules/knowledge/` contains only `__init__.py`, while `knowledge.knowledge_versions` exists in the schema and in the search path. The test named for knowledge retrieval (`test_client_a_agent_cannot_retrieve_client_b_knowledge`) does not touch that table: it drives `gateway.execute("read_document")` against another tenant's document. | Inconsistent | `ls backend/app/modules/knowledge`; `backend/tests/test_tenant_isolation.py` lines 84 to 107; `backend/app/core/database.py` search path | A table with a tenant policy exists with no owning code, and the test that reads as its coverage covers a different path | P3 | Either implement the module or record the table as reserved, and rename the test to what it proves | none |
+| F-12 | The knowledge module is an empty package: `backend/app/modules/knowledge/` contains only `__init__.py`, while `knowledge.knowledge_versions` exists in the schema and in the search path. The test named for knowledge retrieval (`test_client_a_agent_cannot_retrieve_client_b_knowledge`) does not touch that table: it drives `gateway.execute("read_document")` against another tenant's document, so it proves cross-tenant document-tool isolation and nothing about knowledge rows. Behavioural isolation of `knowledge.knowledge_versions` is therefore unproven; only its structural RLS coverage is. | Inconsistent | `ls backend/app/modules/knowledge`; `backend/tests/test_tenant_isolation.py` lines 84 to 107; `backend/app/core/database.py` search path | A table with a tenant policy exists with no owning code, and the test that reads as its coverage covers a different path, so a knowledge retrieval path would look covered when it is not | P3 | R3 (section 8.3): rename the test to what it proves, and either add a real cross-tenant knowledge test or record the table as reserved | none |
 | F-13 | No client-facing delivery of anything: a released report is never rendered or sent, and email integration does not exist. | Missing capability | `docs/milestone-9-client-portal.md` "Not built"; no mail provider in `backend/requirements.txt` | "Review deliverables" works only inside the product; nothing reaches a client | P2 | Rendering and delivery as their own milestone, after the ledger is real | M10 |
 
 ---
@@ -432,7 +432,12 @@ Predicates are hand-written in migrations. Two shapes exist: `corporate_scope OR
 
 `backend/tests/test_tenant_isolation.py` implements the eight checks of TIS-001 Part 5.4 one test each: cross-client read, cross-client modify, cross-client document access, cross-client knowledge retrieval, cross-client task access, rejected cross-client relationships, rejected unauthorized tenant changes, and no tenant context leaking through connection pooling. `test_rls_coverage.py::test_a_dependency_row_is_invisible_to_another_tenant` adds a direct probe of the table that had no policy before migration 0037.
 
-**Gap.** These are samples of endpoints and tables, not a matrix, and nothing adds a case when a new endpoint arrives. The compensating control is `test_permission_matrix.py`, which does walk every GET route without a path parameter, but it tests permission refusal rather than cross-tenant row visibility.
+One of those eight names overstates what it proves, and the distinction matters. `test_client_a_agent_cannot_retrieve_client_b_knowledge` drives `gateway.execute("read_document")` against a document owned by another tenant and asserts a `tenant_violation`. It is a cross-tenant **document tool** isolation test. It never queries `knowledge.knowledge_versions`, and no test in the suite does. So:
+
+- the tool-level isolation it proves is real and valuable: an agent scoped to one tenant cannot read another tenant's document through the tool gateway;
+- the behavioural isolation of `knowledge.knowledge_versions` is **unproven**. The table has a forced policy from migration 0037 and passes the structural walk, and nothing exercises it at runtime.
+
+**Gap.** These are samples of endpoints and tables, not a matrix, and nothing adds a case when a new endpoint arrives. The compensating control is `test_permission_matrix.py`, which does walk every GET route without a path parameter, but it tests permission refusal rather than cross-tenant row visibility. Finding F-12 carries the naming and coverage correction.
 
 ### 6.4 Application-level authorisation
 
@@ -468,7 +473,7 @@ The runtime role `acos_app` owns nothing, has no `BYPASSRLS` and no DDL; migrati
 
 `frontend/file-status/src/api/config.ts` names one host. `test_the_api_base_url_lives_in_one_constant` keeps the host out of every other file; it cannot keep the host correct or available. On 2026-12-10 at 12:25 EET the host answered HTTP 502 for both `/api/v1/health` and `/`, so the File's app view cannot sign in today.
 
-This is not asserted to be a data exposure, and nothing here claims the host held production data. What is asserted is narrower and fully evidenced: the published page's demonstration depends on a host outside the repository, that host is not serving, and no check anywhere notices.
+This is not asserted to be a data exposure, and nothing here claims the host held production data. What is asserted is narrower and fully evidenced: the published page's demonstration depends on a host outside the repository, that host was not serving when checked on 2026-12-10 at 12:25 EET, and no check anywhere notices either state.
 
 ### 6.9 What must be true before real client data is used
 
@@ -525,34 +530,116 @@ Absent: point-in-time recovery, WAL archiving, an off-site bucket, a scheduled j
 | Object storage | document content | none; filesystem path |
 | Redis | workflow queue | transport written, never run |
 | Auth0 | OIDC identity | no tenant |
-| Files platform | the published status board | in use, PRIVATE (section 11.2) |
+| Files platform | the published status board | in use; the platform reports access PRIVATE (section 11.2) |
 
 ---
 
 ## 8. Implementation Roadmap
 
-Each milestone is written so it can be handed to a future agent as its whole prompt: objective, scope, gaps resolved, dependencies, files likely affected, deliverables, acceptance criteria, tests required, risks, and what is out of scope. The first is the recommendation; the rest are ordered by dependency, not by preference.
+The work is organised in three tracks, because the items differ in kind and must not be sequenced as if they were one chain.
 
-### 8.1 Milestone 10 (recommended next): Accounting Integration Foundation
+| Track | Items | When | Why it sits here |
+| --- | --- | --- | --- |
+| Immediate safety remediation | R1 missing-executor guard, R2 FIT-1, R3 knowledge isolation coverage, R4 documentation corrections | before or alongside M10 | each removes a way the system can mislead, and none depends on a founder decision or on the accounting work |
+| Critical-path accounting foundation | M10, M11, M12, M13 | in order | the product's core capability, and each step needs the one before it |
+| Parallel engineering | M14 audit read and monitoring | alongside M10 | independent, cheap, and it makes every later verification possible |
+| Deferred frontend restructuring | M15 client portal application | last | real work with a deployment cost that blocks nothing today |
 
-**Objective.** Make it possible for the platform to hold one client's accounting system connection safely: a per-tenant binding to an external Site, a credential that lives in a secret store and never in a row, and a first provider adapter that can be verified without pretending a connection exists.
+Each item below is written so it can be handed to a future agent as its whole prompt.
 
-**Why this one first.** Three independent lines of evidence converge on it. The business operates client books, and no code path reaches any accounting system (C-01, section 3.3). The binding data that exists is client-level and free text, so it cannot survive a second legal entity or a provider change (F-09, F-10). And the first credential creates a security requirement that does not exist yet (F-11). Every later milestone in this roadmap reads or writes a client's ledger, so this one is on the critical path of all of them, while it can be built and proven without a live ERPNext instance.
+### 8.1 R1 (immediate, before M10): fail closed when a workflow executor is missing
+
+**Objective.** A workflow step whose task type has no registered executor must fail explicitly and non-retryably. It must never complete.
+
+**Why it is a safety fix and not a feature.** `EXECUTORS` is empty and `executor_for()` returns `_default_executor`, which answers `{"status": "ok", "task_code": ...}` (`backend/app/workflow_engine/engine.py` lines 57 to 69). `advance()` therefore marks the step completed and the run completed. A run that did no work reports success, and the screen and the run record both agree with it. That is a correctness defect today, independent of which business executors exist, and it is finding F-08.
 
 **Scope.**
-1. A secret store seam: one interface, a local development implementation, and a named production provider left as a founder decision (FD-2). Credentials are referenced by name; no secret is stored in a database column, a log line or a prompt.
-2. Entity-level external binding: an external company reference on `core.client_entities` (or a new table keyed by entity), a provider code constrained to the registry's vocabulary, and a Site reference on the client's accounting configuration.
-3. A provider adapter behind the existing `AccountingAdapter` protocol and `Transport`, with declared capabilities, following the pattern `odoo.py` already sets. Which provider is FD-1.
-4. A real `verify_connection` path: `POST /integrations/accounting/{provider}/verify` returns a typed result for a configured binding and a typed refusal for an unconfigured one, and the refusal names what is missing.
-5. A connection health record per client, so the founder's dashboard can answer "which clients are connected".
+1. `executor_for()` (or its caller) raises a typed error naming the unregistered task type instead of returning a default executor.
+2. The error maps to a non-retryable failure category in `workflow_engine/retry.py`, so the run does not spin.
+3. The step is recorded failed, the run is recorded failed, and the task event carries the task type and the reason.
+4. The default success path is deleted, not left behind a flag.
+
+**Files likely affected.** `backend/app/workflow_engine/engine.py`, `backend/app/workflow_engine/retry.py`, `backend/tests/test_workflow_engine.py`, `backend/tests/test_workflow_worker.py`.
+
+**Deliverables.** The guard, and a regression test that proves it.
+
+**Acceptance criteria.**
+1. A run whose step type has no registered executor ends with the step failed and the run not completed.
+2. The failure is non-retryable: the run is not requeued and the attempt count does not increase indefinitely.
+3. The recorded failure names the task type.
+4. A step type with a registered executor still completes, so the guard does not break the engine.
+
+**Tests required.** The regression test above (unregistered executor cannot produce a completed step or a successful run); a positive test with an explicitly registered stub executor; a test that the failure reason reaches `ops.task_events`.
+
+**Risks.** Tests that quietly relied on the default executor will fail once it is gone. That is the intended outcome, and each such test should register a stub executor rather than have the default restored.
+
+**Out of scope.** Registering any business executor, which is M12. No change to leases, the outbox or the retry categories beyond the new non-retryable mapping. Nothing is implemented in this document change.
+
+### 8.2 R2: FIT-1, the Status Dashboard demonstration on synthetic data
+
+**Status: an approved architectural requirement whose implementation is deferred.** ADR-001 section 6.2 decides that the dashboard's demonstration uses synthetic data through an isolated Demo Stub, must not connect to real client production data, and must be identified as synthetic. Section 13 carries restoring it as FIT-1. This is not an open question and this document does not reopen it: the current live-API arrangement is a recorded deviation from a decision already taken.
+
+**Objective.** The File's application view renders from a Demo Stub, makes no network call, and is labelled as synthetic data.
+
+**Technical prerequisites, verified in the tree.** These are the real dependencies, and none of them is a founder decision:
+1. `frontend/file-status/src/api/client.ts` is written by `backend/scripts/sync_file_sources.py` (`COPIES` plus a `PATCHES` entry). A stub therefore has to arrive through the sync mechanism, or the File's client has to stop being a generated copy. That is a design choice inside the implementation, not a decision for the founder.
+2. `frontend/file-status/src/api/config.ts` loses the host it exists for, and `test_the_api_base_url_lives_in_one_constant` has to be replaced by a check that the File carries no external host at all.
+3. `test_the_file_carries_every_live_screen` must keep passing: the screens stay, only their data source changes.
+4. The board and the demonstration stay separate, and the File must not become a second source of truth for application screens (ADR-001 section 6.4).
+
+**Acceptance criteria.** The published page makes no network call; the demonstration renders from synthetic data; a label identifying synthetic data appears on every screen of the demonstration; a test fails if any external host returns to the File's sources; the File is republished with a new generation.
+
+**Out of scope.** Any change to the operational frontend, and any change to the Demo Stub's data beyond what the demonstration needs.
+
+**Why it is sequenced here rather than last.** It removes finding F-06 (a published page whose app tab depends on a host outside the repository, currently answering 502), and it is small compared with any milestone. The external environment behind that host (A-1) stops mattering the moment the stub lands, which is the point.
+
+### 8.3 R3: knowledge isolation coverage
+
+**Objective.** Make the claim match the evidence. Either `knowledge.knowledge_versions` gets a behavioural cross-tenant test, or it is recorded as unproven and the test that reads as its coverage is renamed to what it proves.
+
+**Scope.** Rename `test_client_a_agent_cannot_retrieve_client_b_knowledge` to describe cross-tenant document-tool isolation; if a knowledge read path is implemented, add a test that a tenant cannot read another tenant's knowledge rows; if it is not implemented, record the table as reserved in the module that would own it.
+
+**Acceptance criteria.** No test name claims knowledge retrieval it does not exercise; section 6.3 of this document and finding F-12 agree with the tests; if a knowledge path exists, it has a cross-tenant test.
+
+**Dependencies.** none.
+
+**Out of scope.** Building a knowledge retrieval feature.
+
+### 8.4 R4: documentation corrections F-01 to F-04
+
+**Objective.** Four statements in four documents contradict the tree. Correct them in one documentation change, citing the code that decides each one.
+
+| Finding | File | Correction |
+| --- | --- | --- |
+| F-01 | `docs/tis-001-coverage.md` Part 13, `docs/milestone-9-client-portal.md` "Not built" | Say the Odoo adapter exists and is unregistered, instead of saying no adapter is written |
+| F-02 | `docs/deployment-config.md`, `docs/tis-001-coverage.md` Part 19 | Say the local stack and CI pin `postgres:16` because that is what the suite runs on, and that 19 is the target and unverified |
+| F-03 | `docs/api-contracts.md` | Correct the reporting field table to `publication_status`, matching `ReportingRunOut` |
+| F-04 | `README.md` lines 481, 611, 625 | Correct the claims that there is no client isolation and no multi-tenancy, and the count of 12 RLS tables |
+
+**Acceptance criteria.** Each corrected sentence is traceable to a path in this document; no other statement in those files changes.
+
+**Out of scope.** Rewriting any of the four documents.
+
+### 8.5 M10 (recommended next milestone on the accounting critical path): Accounting Integration Foundation
+
+**Objective.** Make it possible for the platform to hold one client's accounting system connection safely: a per-tenant binding to an external Site, a credential that lives behind a secret store interface and never in a row, and a first provider adapter that can be verified without pretending a connection exists.
+
+**Why this one first.** Three independent lines of evidence converge on it. The business operates client books, and no code path reaches any accounting system (C-01, section 3.3). The binding data that exists is client-level and free text, so it cannot survive a second legal entity or a provider change (F-09, F-10). And the first credential creates a security requirement that does not exist yet (F-11). Every later milestone reads or writes a client's ledger, so this one is on the critical path of all of them, while it can be built and proven without a live ERPNext instance.
+
+**Scope.**
+1. **Secret store interface, with no provider assumption.** One interface; a local development provider; credentials referenced by name, never by value; and a startup refusal, outside development, when no production provider is configured. That refusal mirrors `Settings.assert_runtime_safe`, which already refuses to boot with local auth outside development. Selecting the concrete production provider is deliberately not part of this milestone: the provider choice follows the hosting decision FD-3 and is recorded as FD-2, because a managed secret manager is usually chosen from the hosting platform.
+2. **Entity-level external binding.** An external company reference on `core.client_entities` (or a new table keyed by entity), a provider code constrained to the registry's vocabulary, and a Site reference on the client's accounting configuration.
+3. **A provider adapter** behind the existing `AccountingAdapter` protocol and `Transport`, with declared capabilities, following the pattern `odoo.py` already sets. Which provider is FD-1.
+4. **A real `verify_connection` path.** `POST /integrations/accounting/{provider}/verify` returns a typed result for a configured binding and a typed refusal for an unconfigured one, and the refusal names what is missing.
+5. **A connection health record per client**, so the founder's dashboard can answer which clients are connected.
 
 **Gaps resolved.** F-09, F-10, F-11, and the adapter half of C-01.
 
-**Dependencies.** FD-1 (which provider) and FD-2 (where secrets live). No dependency on a live external instance for acceptance, because the adapter is proven against a stub transport exactly as `tests/test_odoo_adapter.py` proves the Odoo one.
+**Dependencies.** FD-1 for the adapter. The secret store interface and the binding need no founder decision. The production secret provider waits on FD-3 and is not a prerequisite for this milestone's acceptance.
 
-**Files likely affected.** `backend/app/integrations/accounting/` (adapter, registry), `backend/app/integrations/transport.py` (first real implementation), `backend/app/core/` (secret store seam), `backend/app/modules/engagements/models.py`, `backend/app/modules/clients/models.py`, one migration, `backend/app/modules/integrations/router.py`, `backend/app/modules/dashboard/router.py`, `frontend/src/live/views-foundation.tsx` or `views-finance.tsx` for the health surface, `backend/scripts/sync_file_sources.py` if a File copy changes.
+**Files likely affected.** `backend/app/integrations/accounting/` (adapter, registry), `backend/app/integrations/transport.py` (first real implementation), a new secret store module under `backend/app/core/`, `backend/app/core/config.py` for the startup guard, `backend/app/modules/engagements/models.py`, `backend/app/modules/clients/models.py`, one migration, `backend/app/modules/integrations/router.py`, `backend/app/modules/dashboard/router.py`, `frontend/src/live/views-foundation.tsx` or `views-finance.tsx` for the health surface, `backend/scripts/sync_file_sources.py` if a File copy changes.
 
-**Deliverables.** One migration; the secret store seam with its local implementation; the entity binding; the adapter; the verify endpoint returning real typed results; a health row per client; tests listed below; documentation updated in `docs/deployment-config.md` and `docs/tis-001-coverage.md` (which also resolves F-01).
+**Deliverables.** One migration; the secret store interface with its local provider and the startup guard; the entity binding; the adapter; the verify endpoint returning real typed results; a health row per client; the tests below; documentation updated in `docs/deployment-config.md` and `docs/tis-001-coverage.md`, which also resolves F-01.
 
 **Acceptance criteria.**
 1. A client with a configured binding and a stored credential verifies successfully against a stub transport, and the same call against an unconfigured client answers 503 naming the missing pieces.
@@ -560,22 +647,23 @@ Each milestone is written so it can be handed to a future agent as its whole pro
 3. A cross-tenant read of a binding answers 404, and the tenant isolation test file gains a case for the new table.
 4. Two legal entities of the same client can resolve to two different external companies.
 5. A provider code outside the registry's vocabulary is refused at write time, not at connect time.
+6. Outside development, the application refuses to start when no production secret provider is configured, and a test proves it.
 
-**Tests required.** Adapter against a stub transport for every declared capability, including the refusal path for an unsupported operation; secret store round trip and refusal when a credential is absent; entity binding uniqueness and tenant isolation; verify endpoint success and refusal; sentinel-credential absence test; migration chain from empty to head with the new revision.
+**Tests required.** Adapter against a stub transport for every declared capability, including the refusal path for an unsupported operation; secret store round trip and refusal when a credential is absent; startup refusal with no production provider outside development; entity binding uniqueness and tenant isolation; verify endpoint success and refusal; sentinel-credential absence test; migration chain from empty to head with the new revision.
 
-**Risks.** A secret store with no production provider invites a development implementation in production; mitigate by making the production provider explicit in configuration and refusing to boot without it outside development, the way `assert_runtime_safe` already does for auth. A provider adapter written against documentation that has moved is a real risk, which is why the capability declaration and the typed refusal matter more than the happy path.
+**Risks.** A local provider reaching production is the obvious failure mode, which is why the startup guard is an acceptance criterion rather than a note. A provider adapter written against documentation that has moved is a real risk, which is why the capability declaration and the typed refusal matter more than the happy path.
 
-**Out of scope.** Creating a Site or a database (M11). Any posting of journals to an external system. Any client-facing delivery. Any change to the agent runtime.
+**Out of scope.** Selecting or provisioning a production secret manager (after FD-3). Creating a Site or a database (M11). Any posting of journals to an external system. Any client-facing delivery. Any change to the agent runtime.
 
-### 8.2 Milestone 11: Tenant provisioning and lifecycle
+### 8.6 M11: Tenant provisioning and lifecycle
 
 **Objective.** Create, configure and retire a customer's isolated Site and database from the platform, with the binding M10 introduced.
 
-**Scope.** A provisioning service with an idempotent create, a Site and database reference recorded per client, per-tenant credentials issued through the M10 secret store, health checks, and an offboarding path that revokes credentials and schedules data deletion under a stated retention rule. Readiness checks (`core.client_readiness_checks`) become the gate on activation instead of a record.
+**Scope.** A provisioning service with an idempotent create, a Site and database reference recorded per client, per-tenant credentials issued through the M10 secret store interface and stored with the production provider chosen after FD-3, health checks, and an offboarding path that revokes credentials and schedules data deletion under a stated retention rule. Readiness checks (`core.client_readiness_checks`) become the gate on activation instead of a record.
 
 **Gaps resolved.** C-01, C-03, the provisioning half of section 7.1, and TIS-001 Part 18 scenario 12 (offboarding).
 
-**Dependencies.** M10; FD-3 (where Sites are hosted and who creates them); FD-4 (entity mapping) already settled in M10.
+**Dependencies.** M10; FD-3 (where Sites are hosted, who creates them, and therefore which production secret provider is available).
 
 **Files likely affected.** a new `backend/app/modules/provisioning/`, `core.clients` lifecycle transitions, `core.client_readiness_checks`, `identity.client_memberships` for activation, `docs/operations/runbook.md`.
 
@@ -587,15 +675,15 @@ Each milestone is written so it can be handed to a future agent as its whole pro
 
 **Out of scope.** Data migration from an existing system for a customer. Billing.
 
-### 8.3 Milestone 12: Real ledger operations for one client
+### 8.7 M12: Real ledger operations for one client
 
 **Objective.** Make the general ledger real for one pilot client: a chart of accounts read from the client's Site, transaction preparation that maps to it, and posting that reaches the external system through an approval.
 
-**Scope.** Chart of accounts retrieval and storage; the mapping rules the founder supplies (the five questions in `docs/milestone-8-reporting-documents.md` section 4); a posting executor registered in the workflow engine (F-08's first real executor); posting confirmation tied to the external reference; reconciliation against the imported statements.
+**Scope.** Chart of accounts retrieval and storage; the mapping rules the founder supplies (the five questions in `docs/milestone-8-reporting-documents.md` section 4); **the first real business executor registered in the workflow engine**, which is the capability the R1 guard deliberately left unbuilt; posting confirmation tied to the external reference; reconciliation against the imported statements.
 
-**Gaps resolved.** F-08, the general ledger row of section 4, and the "no posting path" gap behind TIS-001 Part 21 F.
+**Gaps resolved.** The business-executor half of F-08, the general ledger row of section 4, and the "no posting path" gap behind TIS-001 Part 21 F.
 
-**Dependencies.** M10 and M11; FD-6 (mapping rules); a pilot client with a Site.
+**Dependencies.** M10 and M11; FD-6 (mapping rules); a pilot client with a Site; R1 already landed, so an unregistered executor can no longer complete a step.
 
 **Acceptance criteria.** A prepared transaction becomes a balanced journal draft using the client's own chart of accounts, an approval authorises posting, the posting reaches the Site and returns an external reference, and the confirmation hash still verifies afterwards.
 
@@ -603,7 +691,7 @@ Each milestone is written so it can be handed to a future agent as its whole pro
 
 **Out of scope.** Accounts payable and receivable (M13).
 
-### 8.4 Milestone 13: Accounts payable and receivable
+### 8.8 M13: Accounts payable and receivable
 
 **Objective.** Invoice ingestion, duplicate detection, vendor and customer matching, and aging.
 
@@ -615,104 +703,112 @@ Each milestone is written so it can be handed to a future agent as its whole pro
 
 **Out of scope.** Payment execution, which stays a refusing tool by design.
 
-### 8.5 Milestone 14: Audit read surface and operational monitoring
+### 8.9 M14: Audit read surface and operational monitoring (parallel)
 
 **Objective.** Make the audit trail readable and the system observable: a tenant-scoped audit endpoint, metrics, and alerting on the conditions that matter (failed runs, budget stops, kill switch engagement, backup age).
 
 **Gaps resolved.** F-07, the observability row of section 4.
 
-**Dependencies.** none technically; sequenced here because it is cheap and unlocks every later verification.
+**Dependencies.** none. It can run in parallel with M10 and does not touch the accounting chain.
 
 **Acceptance criteria.** The founder can read audit events filtered by tenant, actor and type; a client identity sees only its own; a metric endpoint reports the counts the dashboard already computes; an alert fires on a stopped agent run.
 
 **Out of scope.** A full observability stack. Log shipping without a host to ship to.
 
-### 8.6 Milestone 15: Client portal as its own application
+### 8.10 M15: Client portal as its own application (deferred)
 
 **Objective.** Execute stage 1 of ADR-001 section 10: the portal becomes a separately built and deployed application, and the admin bundle stops carrying it.
 
 **Gaps resolved.** The frontend boundaries row of section 4 and ADR open decision 1.
 
-**Dependencies.** ADR-001 section 10 prerequisites: a second build, an authentication decision for a second origin, extraction or duplication of the shared client and UI modules, and an update to the sync script.
+**Dependencies.** ADR-001 section 10 prerequisites: a second build, an authentication decision for a second origin, extraction or duplication of the shared client and UI modules, and an update to the sync script. Nothing in the accounting chain waits on this, which is why it is last.
 
 **Acceptance criteria.** Two builds in CI; a client identity downloads no founder code; the File's copies still pass `sync_file_sources.py --check`.
 
 **Out of scope.** `packages/` and `apps/` unless this milestone demonstrates the need (ADR-001 section 5.5).
 
-### 8.7 Milestone 16: Status Dashboard demonstration on synthetic data (FIT-1)
-
-**Objective.** Close the deviation ADR-001 section 6.2 records, and remove the external host dependency (F-06).
-
-**Scope.** A stub client and seed data inside the File, generated by or checked against the sync mechanism, the host removed from `api/config.ts`, the one-constant test replaced by a check that the File carries no external host at all, and a visible label that the data is synthetic.
-
-**Dependencies.** FD-7.
-
-**Acceptance criteria.** The published page makes no network call, the demonstration renders from synthetic data, the label is present on every screen of the demonstration, and `test_the_file_carries_every_live_screen` still passes.
-
-**Out of scope.** Anything that would make the dashboard a second source of truth for application screens.
-
----
-
 ## 9. Priority and Critical Path
 
 ### 9.1 Distribution
 
-| Priority | Count | Findings and domains |
-| --- | --- | --- |
-| P0 | 0 | Nothing in the evidence supports P0. The isolation controls that would normally carry it are present and tested, the real-data guard is on, and no deployment holds client data |
-| P1 | 14 | C-01, C-03, C-06, F-04, F-06, F-07, F-08, F-09, F-10, F-11; plus the identity, tenant model, agent runtime, accounting, audit and deployment rows of section 4 |
-| P2 | 8 | F-01, F-02, F-03, F-13; plus frontend boundaries, API contracts, documents, observability |
-| P3 | 4 | F-05, F-12; plus tasks and approvals (already implemented), fixed assets, tax, client budgeting |
+Counts are exact: findings and conflicts first, then the domain rows of section 4.
 
-A P0 is not assigned for the absent ERPNext integration: absence of a capability is not, by itself, a safety failure. It becomes P0 the moment a real client's books are claimed to be under management, which is exactly why FD-5 (the data-protection gate) stays closed.
+| Priority | Findings and conflicts | Domain rows | Total |
+| --- | --- | --- | --- |
+| P0 | 0 | 0 | 0 |
+| P1 | 10: C-01, C-03, C-06, F-04, F-06, F-07, F-08, F-09, F-10, F-11 | 16: identity, tenant model, RLS policy correctness, organisation and client management, ERPNext integration, accounting adapter framework, tenant provisioning, secrets management, agent runtime, workflow execution, general ledger, AP and AR, audit, backup and recovery, environments and deployment, Status Dashboard | 26 |
+| P2 | 4: F-01, F-02, F-03, F-13 | 11: frontend boundaries, API contracts, RLS structural coverage, application authorisation, agent registry, bank reconciliation, financial close, financial reporting, documents, observability, documentation accuracy | 15 |
+| P3 | 2: F-05, F-12 | 4: tasks, approvals, fixed assets and tax and client budgeting, CI | 6 |
+
+**Not counted above.** C-02 and C-04 carry no priority in this table: C-02 is a founder decision (FD-1) rather than a finding, and C-04 is scoped inside M10. C-05 is recorded as a strength. Every other row of section 4 and every finding of section 5 appears in exactly one row of the table above, so the totals reconcile: 47 rows, 0 at P0.
+
+**Why there is no P0, and what that rests on.** The controls that would normally carry a P0 are present and tested: forced row level security with a catalog walk in CI, application authorisation checked by three static or live tests, a real-data guard that refuses any client record not marked synthetic, and no confirmed evidence that any deployment holds real client data. That last clause is deliberately narrow. The external preview API's backing environment is unknown (A-1), so this document draws no conclusion about what that environment holds, in either direction: it is not claimed to hold real client data, and it is not claimed to hold only synthetic data. If A-1 resolves to an environment holding real client data with the current controls, this distribution changes before anything else in it does.
 
 ### 9.2 Dependency table
 
 | Task | Depends on | Why |
 | --- | --- | --- |
-| M10 binding and secret store | FD-1, FD-2 | provider choice and secret location decide the design |
-| M11 provisioning | M10, FD-3 | a Site needs somewhere to be created and a credential to be held |
-| M12 real ledger | M10, M11, FD-6 | a chart of accounts comes from the Site; mapping rules are the founder's |
+| R1 missing-executor guard | none | a correctness fix inside the engine; no decision, no external system |
+| R2 FIT-1 | none (approved in ADR-001 section 6.2) | the prerequisites are technical and internal to the File and the sync script |
+| R3 knowledge isolation coverage | none | a test and naming correction |
+| R4 documentation corrections | none | four sentences |
+| M10 binding, adapter and secret store interface | FD-1 (provider); no founder decision for the interface or the binding | the adapter needs to know which system it speaks to; the secret store interface and the startup guard do not |
+| Production secret provider | FD-3, recorded as FD-2 | a managed provider is usually chosen from the hosting platform, so the host decides it |
+| M11 provisioning | M10, FD-3, and the production secret provider chosen after FD-3 (FD-2) | a Site needs somewhere to be created and a credential to be held for real |
+| M12 real ledger | M10, M11, FD-6, R1 landed | a chart of accounts comes from the Site; mapping rules are the founder's; and the first real executor must not be able to "succeed" through a default |
 | M13 AP and AR | M12 | invoices resolve against a real chart of accounts |
-| M14 audit read and monitoring | none | independent; can run in parallel with M10 |
+| M14 audit read and monitoring | none | independent, and may run in parallel with M10 |
 | M15 portal application | ADR-001 section 10 prerequisites | second build, second origin authentication, shared module extraction |
-| M16 FIT-1 demonstration | FD-7 | the founder decides whether the demonstration stays |
 | Client-facing delivery (F-13) | M12 | there is nothing worth delivering before the ledger is real |
-| PITR and off-site backup | a hosting decision (FD-3) | depends on what the platform offers |
-| Object storage and scanning | a hosting decision | same |
+| PITR and off-site backup | FD-3 | depends on what the platform offers |
+| Object storage and scanning | FD-3 | same |
 
 ```mermaid
 flowchart LR
-  FD1[FD-1 provider] --> M10
-  FD2[FD-2 secrets] --> M10
-  M10 --> M11
-  FD3[FD-3 hosting] --> M11
-  M11 --> M12
-  FD6[FD-6 mapping rules] --> M12
-  M12 --> M13
-  M12 --> DEL[client delivery]
-  M14[audit read + monitoring] --> M12
-  M14 --> M11
-  M15[portal application] -.-> M12
-  FD7[FD-7 dashboard demo] --> M16[FIT-1]
+  subgraph REM["Immediate safety remediation"]
+    R1[R1 executor guard]
+    R2[R2 FIT-1 demo]
+    R3[R3 knowledge coverage]
+    R4[R4 doc corrections]
+  end
+  subgraph ACC["Accounting critical path"]
+    FD1[FD-1 provider] --> M10
+    M10 --> M11
+    FD3[FD-3 hosting] --> M11
+    FD3 --> SP[production secret provider]
+    SP --> M11
+    M11 --> M12
+    FD6[FD-6 mapping rules] --> M12
+    R1 --> M12
+    M12 --> M13
+    M12 --> DEL[client delivery]
+  end
+  subgraph PAR["Parallel"]
+    M14[audit read + monitoring]
+  end
+  subgraph DEF["Deferred frontend"]
+    M15[portal application]
+  end
   FD5[FD-5 real data gate] --> PROD[any real client data]
-  M12 --> PROD
   M11 --> PROD
+  M12 --> PROD
+  M14 -.-> M12
+  M15 -.-> M12
 ```
 
 ### 9.3 The critical path, stated plainly
 
-The longest chain is **FD-1 and FD-2, then M10, then M11, then M12**. Everything that makes the product a finance operations agency rather than an operations CRM sits behind it. Two decisions gate the whole chain, which is why they lead section 10.
+The accounting chain is **FD-1, then M10, then M11 (which also needs FD-3 and the production secret provider), then M12 (which also needs FD-6)**. Everything that makes the product a finance operations agency rather than an operations CRM sits behind it. One founder decision, FD-1, gates the first step of it; FD-3 gates provisioning and the production secret provider, and FD-6 gates the first real posting.
 
-Work that can proceed in parallel and should: M14 (audit read and monitoring), the documentation corrections F-01 to F-04, and the predicate-correctness test that section 6.2 identifies. None of them touches the ERPNext chain and each removes a risk that would otherwise be discovered late.
+Before M10 begins, R1 should land: it is small, it removes a way the engine reports success without doing work, and leaving it until M12 would mean every workflow written in between inherits the false success.
 
-Work that should not begin yet: `apps/` and `packages/` (no second consumer and no answer to the Files renderer constraint), a build orchestrator, microservices, and any payment execution. Each is deferred by ADR-001 or by TIS-001 Part 22, not by preference.
+Work that runs in parallel and should: R2, R3 and R4 (safety and accuracy, none of them touching the accounting chain), M14 (audit read and monitoring), and the predicate-correctness test that section 6.2 identifies.
 
----
+Work that should not begin yet: `apps/` and `packages/` (no second consumer and no answer to the Files renderer constraint), a build orchestrator, microservices, and any payment execution. Each is deferred by ADR-001 or by TIS-001 Part 22, not by preference. M15 is deferred by sequencing rather than by decision: nothing blocks it except its own cost.
 
 ## 10. Founder Decisions Required
 
-Only decisions that need the founder are listed. Each one is a choice between defensible options that the repository cannot make for him, and each names the work it blocks. Technical questions that repository evidence can settle are answered in the body of this document instead, not here.
+Only decisions that need the founder are listed. Each one is a choice between defensible options that the repository cannot make for him, and each names the work it blocks. Technical questions that repository evidence can settle are answered in the body of this document instead, not here. FIT-1 is not in this list: ADR-001 section 6.2 already decided it, and section 13 of that record carries the implementation.
 
 ### FD-1. Which accounting system holds a client's books?
 
@@ -722,21 +818,23 @@ Only decisions that need the founder are listed. Each one is a choice between de
 - **Evidence and trade-offs.** `grep -ri erpnext` over the whole repository returns nothing, including every specification document, so the target is not reflected in any code or design document yet. The Odoo adapter (507 lines, 28 tests) is real work that either becomes a second provider or is retired. ERPNext's own API, Site model and multi-company behaviour have not been examined in this repository at all, so choosing it starts from zero knowledge of its API.
 - **Blocked until decided.** M10 (the adapter), M11 (provisioning), M12 (posting).
 
-### FD-2. Where do per-tenant credentials live?
+### FD-2. Which secret store holds per-tenant credentials in production?
 
-- **Question.** Which secret store holds per-customer accounting credentials, and who can rotate them?
-- **Alternatives.** (a) A managed secret manager from the hosting provider. (b) An encrypted column in the platform database with a key held outside it. (c) Environment variables per deployment, one deployment per tenant.
-- **Recommended option.** (a), a managed secret manager, with the store accessed only by the backend and credentials referenced by name. (b) is acceptable as a fallback if the hosting provider offers nothing; (c) does not scale past a handful of clients and makes rotation a redeploy.
-- **Evidence and trade-offs.** Today every secret is an environment variable and there is no store (`backend/app/core/config.py`, `docs/operations/runbook.md` line 97). The session encryption design already reached the same conclusion for a different secret: the founder's 2026-12-09 decision recorded that a session key must live somewhere a database backup does not reach, which is why `SESSION_KEY_PROVIDER` defaults to `none` rather than to a column (`backend/app/core/config.py`). The same reasoning applies to accounting credentials.
-- **Blocked until decided.** M10 (credential half), and any real client connection.
+- **Question.** Once the platform has a real host, which secret store holds per-customer accounting credentials, and who can rotate them?
+- **Alternatives.** (a) A managed secret manager from the hosting platform. (b) An encrypted column in the platform database with a key held outside it. (c) Environment variables per deployment, one deployment per tenant.
+- **Recommended option.** (a), a managed secret manager, chosen once FD-3 settles the host. (b) is the fallback if the host offers nothing; (c) does not scale past a handful of clients and makes rotation a redeploy.
+- **What does not wait for this decision.** M10 builds the interface, a local development provider, credential references rather than values, and a startup refusal outside development when no production provider is configured. That work is deliberately decision-free, so the accounting path does not stall on hosting.
+- **What this decision adds.** The concrete provider, and the verification of rotation, access control, auditing and recovery behaviour against it.
+- **Evidence and trade-offs.** Today every secret is an environment variable and there is no store (`backend/app/core/config.py`, `docs/operations/runbook.md` line 97). The session encryption design already reached the same conclusion for a different secret: the founder's 2026-12-09 decision recorded that a session key must live somewhere a database backup does not reach, which is why `SESSION_KEY_PROVIDER` defaults to `none` rather than to a column. The same reasoning applies to accounting credentials.
+- **Blocked until decided.** Storing a real per-tenant credential with a production provider, and therefore any real client connection.
 
 ### FD-3. Where does a customer's Site live, and who creates it?
 
 - **Question.** Are customer Sites hosted by the agency, by a managed ERPNext host, or on the customer's own infrastructure, and does the platform create them or does a person?
 - **Alternatives.** (a) Agency-hosted, one Site per customer, created by the platform. (b) Managed ERPNext hosting, created by the platform through the provider's API. (c) Customer-hosted, connected but not created by the platform.
 - **Recommended option.** (a) for the first pilot clients, with the platform creating the Site, because it is the only option where the platform can guarantee configuration, backups and isolation. (c) should stay supported as a connection mode, since some clients will insist on it.
-- **Evidence and trade-offs.** No hosting decision exists in the repository: `docs/deployment-config.md` records a Railway topology for the platform itself and says plainly that nothing is provisioned. Provisioning introduces cost per Site and an operational burden (upgrades, backups, monitoring) that does not exist today. Option (c) moves that burden to the client but weakens the isolation and backup guarantees the business sells.
-- **Blocked until decided.** M11, and the backup and recovery work that depends on where the data lives.
+- **Evidence and trade-offs.** No hosting decision exists in the repository: `docs/deployment-config.md` records a Railway topology for the platform itself and says plainly that nothing is provisioned. Provisioning introduces cost per Site and an operational burden (upgrades, backups, monitoring) that does not exist today. Option (c) moves that burden to the client but weakens the isolation and backup guarantees the business sells. This decision also settles the production secret provider in FD-2, and it is the reason the secret provider is not a prerequisite for M10.
+- **Blocked until decided.** M11, the production secret provider, PITR and off-site backup, and object storage.
 
 ### FD-4. How does a legal entity map to an external company?
 
@@ -762,15 +860,7 @@ Only decisions that need the founder are listed. Each one is a choice between de
 - **Evidence and trade-offs.** `finance.account_code_mappings` ships empty and the promotion refuses until rules exist (`docs/milestone-8-reporting-documents.md` section 4). A fallback account would make the ledger look complete while hiding unmapped work, which is the failure mode a finance operation cannot afford.
 - **Blocked until decided.** M12, and any real transaction preparation.
 
-### FD-7. Does the Status Dashboard keep a live application demonstration?
-
-- **Question.** Does the published dashboard's app view become a synthetic demonstration through a Demo Stub (FIT-1, as ADR-001 section 6.2 requires), or does it keep pointing at a real environment?
-- **Alternatives.** (a) Implement FIT-1 and remove the external host. (b) Keep the live connection and treat the host as a deployment asset with an owner and a health check. (c) Remove the app view entirely.
-- **Recommended option.** (a). ADR-001 already decides it, the host is currently down (F-06), and the demonstration's purpose is to show the screens, which synthetic data does better than a tunnel.
-- **Evidence and trade-offs.** `frontend/file-status/src/api/config.ts` names one host; that host answered 502 on 2026-12-10. FIT-1 is larger than it looks: the client is written by the sync script, so a stub has to come out of that mechanism, and the test that keeps the host in one constant has to be replaced by a test that there is no host at all (ADR-001 section 13).
-- **Blocked until decided.** M16, and the removal of finding F-06.
-
-### FD-8. When does the client portal become its own application?
+### FD-7. When does the client portal become its own application?
 
 - **Question.** Is the portal split into its own build and deployment now, or after the ledger work?
 - **Alternatives.** (a) Now, as ADR-001 stage 1. (b) After M12. (c) Never, and the portal stays a surface inside the admin bundle.
@@ -778,15 +868,13 @@ Only decisions that need the founder are listed. Each one is a choice between de
 - **Evidence and trade-offs.** ADR-001 section 10 lists the prerequisites, including a decision on authentication for a second origin, because `AuthProvider` and the login screen are shared today. Doing it now also touches `sync_file_sources.py`, since the File carries `portal.tsx` and its screens as copies.
 - **Blocked until decided.** M15.
 
----
-
 ## 11. Deferred Work
 
 ### 11.1 Deferred implementation
 
 | Item | What it is | Why deferred | Where it is recorded |
 | --- | --- | --- | --- |
-| FIT-1 | Restore the Status Dashboard's isolated demonstration on synthetic data through a Demo Stub | ADR-001 section 6.2 records the deviation; the decision stands and the implementation is a separate change | ADR-001 section 13, and M16 here |
+| FIT-1 | Restore the Status Dashboard's isolated demonstration on synthetic data through a Demo Stub | Approved by ADR-001 section 6.2; the implementation is a separate change, sequenced as R2 here | ADR-001 sections 6.2 and 13, and R2 in section 8.2 |
 | `apps/` and `packages/` | The target directory layout and the four candidate packages | No second consumer exists; the Files renderer cannot resolve an import outside its project directory, and none of the three routes in ADR-001 section 7 is chosen | ADR-001 sections 5 and 7 |
 | Build orchestrator | Turborepo, Nx or similar | Two applications with two build systems do not demonstrate the need | ADR-001 section 5.5 |
 | API type generation | Generating `frontend/src/api/types.ts` from the OpenAPI document | Needs a decision on where generation runs; today the types are hand-maintained (P3) | ADR-001 open decision 5 |
@@ -800,13 +888,13 @@ Only decisions that need the founder are listed. Each one is a choice between de
 The seven assumptions the task named, each with what this analysis could establish and the exact check that would settle the rest. Nothing below is inferred to be fine.
 
 **A-1. What environment backs the external preview API host in `frontend/file-status/src/api/config.ts`?**
-**UNVERIFIED.** The repository records the host and nothing else: no owner, no deployment description, no infrastructure file. It is not claimed to be production and not claimed to be synthetic. **How to check:** ask the founder which environment the tunnel exposes, or read the platform project that serves that subdomain; the repository cannot answer it.
+**UNVERIFIED.** The repository records the host and nothing else: no owner, no deployment description, no infrastructure file. It is not claimed to be production and not claimed to be synthetic, and no conclusion about the data classification of that environment can be drawn until this is resolved. **How to check:** ask the founder which environment the tunnel exposes, or read the platform project that serves that subdomain; the repository cannot answer it.
 
 **A-2. Does the preview host currently answer?**
 **VERIFIED: no.** Two requests on 2026-12-10 at 12:25 EET, `GET /api/v1/health` and `GET /`, both answered HTTP 502 with the hosting platform's error page (6.6 s and 7.3 s). The domain resolves and the platform answers; the upstream behind it is not serving. This is recorded as finding F-06.
 
 **A-3. What access controls protect the external Files publication?**
-**PARTLY VERIFIED.** The publication's access is `PRIVATE` (owner only), read from the Files API for `https://files.instinct.com/9b29z7hceo6b` at generation 28, published revision `filerevision-01M9E914K3AM6G1GNC9VV1SFKT`. That confirms the README's claim at the level the platform exposes as a setting. **Not verified:** who can read the link after the owner shares it, whether reads are logged, and whether the platform has any other access path. **How to check:** the platform's own access log for that File, which the repository cannot reach.
+**PARTLY VERIFIED, and only to the extent of one reported setting.** For `https://files.instinct.com/9b29z7hceo6b` the hosting platform returned `access: PRIVATE` at generation 28, published revision `filerevision-01M9E914K3AM6G1GNC9VV1SFKT`. That value is recorded exactly as the platform returned it. It is not an independently verified owner-only guarantee: how the platform enforces it, what a shared link permits, whether reads are logged, and whether any other access path exists are all **unverified**. **How to check:** the platform's access log and its documentation for the `PRIVATE` setting, neither of which the repository can reach.
 
 **A-4. Can the Files platform build from a path such as `apps/status-dashboard`?**
 **UNVERIFIED.** Nothing in the repository or the platform evidence answers it. **How to check:** create a scratch File, point it at a copy of the project placed at that path, and build. This is a platform experiment, not a repository change, and it should not be run against the published File.
@@ -828,7 +916,7 @@ Not deferred implementations but decisions that will have to be taken later, rec
 
 ## 12. Acceptance Criteria for the Next Milestone
 
-Milestone 10 is complete when all of the following hold. This is the definition a future agent should be handed with the milestone.
+Milestone 10 (section 8.5) is complete when all of the following hold. This is the definition a future agent should be handed with the milestone. It assumes R1 (section 8.1) has landed first: M10 adds capability on top of a workflow engine that must no longer report success for a step it did not execute.
 
 **Capability**
 1. A client's accounting configuration resolves to one provider, one Site reference and one credential reference, and two legal entities of that client can resolve to two different external companies.
@@ -836,23 +924,25 @@ Milestone 10 is complete when all of the following hold. This is the definition 
 3. `GET /integrations/accounting/adapters` lists the provider the registry actually holds, and the registry refuses an unknown provider with 503 rather than an empty success.
 4. A client whose connection fails is visible as failed on the founder dashboard, with the failure reason, and the reason contains no secret material.
 
+**Secret store**
+5. Credentials are stored and read only by name through one interface; a local development provider implements it, and no credential value is ever written to a database column or a configuration file by the new code.
+6. Outside development, the application refuses to start when no production secret provider is configured, and a test proves that refusal. Which production provider to use is FD-2 and is not part of this milestone.
+
 **Security**
-5. No credential value appears in any response body, log line, audit payload, prompt or database column; a sentinel-credential test asserts all five.
-6. A cross-tenant read of a binding answers 404, and `backend/tests/test_tenant_isolation.py` gains a case for the new table.
-7. The provider code is constrained at write time to the registry's vocabulary.
-8. The new table carries `client_id`, forced row level security and a policy, and `test_rls_coverage.py` passes without modification.
+7. No credential value appears in any response body, log line, audit payload, prompt or database column; a sentinel-credential test asserts all five.
+8. A cross-tenant read of a binding answers 404, and `backend/tests/test_tenant_isolation.py` gains a case for the new table.
+9. The provider code is constrained at write time to the registry's vocabulary.
+10. The new table carries `client_id`, forced row level security and a policy, and `test_rls_coverage.py` passes without modification.
 
 **Correctness and delivery**
-9. The migration upgrades from an empty database to head and downgrades cleanly; CI's migration job passes.
-10. The backend suite passes with no new skips, and `build_status.py --check` passes because `frontend/file-status/src/status.generated.json` was regenerated from the same run.
-11. `sync_file_sources.py --check` passes if any File copy changed.
-12. `docs/tis-001-coverage.md` and `docs/deployment-config.md` describe the new capability and no longer contain the statements behind F-01 and F-02.
-13. Nothing outside the milestone's scope is modified: no `apps/`, no `packages/`, no CI workflow change beyond what the milestone needs, no change to the agent runtime, no posting path.
+11. The migration upgrades from an empty database to head and downgrades cleanly; CI's migration job passes.
+12. The backend suite passes with no new skips, and `build_status.py --check` passes because `frontend/file-status/src/status.generated.json` was regenerated from the same run.
+13. `sync_file_sources.py --check` passes if any File copy changed.
+14. `docs/tis-001-coverage.md` and `docs/deployment-config.md` describe the new capability and no longer contain the statements behind F-01 and F-02.
+15. Nothing outside the milestone's scope is modified: no `apps/`, no `packages/`, no CI workflow change beyond what the milestone needs, no change to the agent runtime, no posting path.
 
 **Evidence**
-14. The pull request body states which acceptance criteria are proven by which test, and names anything unproven. A criterion without a test is reported as unproven, not as done.
-
----
+16. The pull request body states which acceptance criteria are proven by which test, and names anything unproven. A criterion without a test is reported as unproven, not as done.
 
 ## 13. Evidence and Verification
 
@@ -911,12 +1001,12 @@ Milestone 10 is complete when all of the following hold. This is the definition 
 | Test inventory | `grep -rh "^def test_" backend/tests` | 461 declared test functions in 64 files |
 | Frontend navigation | read `frontend/src/live/shell.tsx` and `portal.tsx` | 16 founder tabs, 9 portal tabs |
 | Preview host availability | `curl` to `https://preview-chat-29dc44b7-7813-4a6d-af4d-ad1d5e294ac3.space-z.ai/api/v1/health` and `/` | HTTP 502 both, 2026-12-10 12:25 EET |
-| Files publication access | read the File's publication metadata from the hosting platform for https://files.instinct.com/9b29z7hceo6b | `access: PRIVATE`, generation 28, revision `filerevision-01M9E914K3AM6G1GNC9VV1SFKT` |
+| Files publication access | read the File's publication metadata from the hosting platform for https://files.instinct.com/9b29z7hceo6b | platform returned `access: PRIVATE`, generation 28, revision `filerevision-01M9E914K3AM6G1GNC9VV1SFKT` (a reported setting, not an enforced guarantee) |
 | Line counts | `wc -l` over `backend/app` and `frontend/src` | 17,855 and 12,358 |
 
 ### 13.4 What was not run, and why
 
-- **The backend test suite.** Its dependencies are not installed in this analysis environment, and section 11 of the task prohibits installing dependencies. No test result is claimed here; the 486 passed, 1 skipped, 0 failed figure is quoted from `frontend/file-status/src/status.generated.json`, which records the run at `50d3ad7`. A future agent should treat the suite's state at the reviewed head as unmeasured until CI runs on this branch.
+- **The backend test suite, locally.** Its dependencies are not installed in this analysis environment, and section 11 of the task prohibits installing dependencies, so no test was run here. The 486 passed, 1 skipped, 0 failed figure is quoted from `frontend/file-status/src/status.generated.json`, which records the run at `50d3ad7`. CI on this branch's first head did run the suite and reported 486 passed and 1 skipped across five jobs, all successful; that CI result is the only executed test evidence for the document itself, and it measures the repository at that commit, not the claims in this document.
 - **`build_status.py --check`.** It requires a junit file from a pytest run, so it could not be executed without the suite.
 - **The frontend build and typecheck.** `npm ci` installs dependencies, which the task prohibits.
 - **Anything against a live ERPNext, Odoo, Auth0 or bank.** None exists, and none is authorized.
@@ -925,3 +1015,5 @@ Milestone 10 is complete when all of the following hold. This is the definition 
 ### 13.5 Files created or modified by this change
 
 One file: `docs/architecture/architecture-gap-analysis.md`. No source, test, migration, CI or deployment file is touched, and no other documentation file is edited. The findings that ask for documentation corrections (F-01 to F-04) are recorded here rather than applied, because the task limits this change to one document.
+
+Two commits, both on `docs/architecture-gap-analysis`, both in the same pull request: the analysis itself, then a consistency pass that corrects the F-08 sequencing, the FIT-1 framing, the knowledge-isolation claim, the P0 and publication-access wording, the secret store split, and the milestone order into tracks. Both commits touch this file only.
