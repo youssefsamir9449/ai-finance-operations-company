@@ -3,11 +3,11 @@
 Audited baseline: fc61ad75ac98824427688626786fe0e98567589c
 
 **Repository:** `youssefsamir9449/ai-finance-operations-company`
-**Report revision:** 2 (supersedes the A–H draft). Every figure below was re-derived from a live catalog at this commit, not carried over.
+**Report revision:** 3. Revision 2 replaced the A–H draft with this 12-section structure; revision 3 applies a reviewer's final correction list without rewriting the report. Every figure below was re-derived from a live catalog at this commit, not carried over.
 **Audit date:** 10 December 2026
-**Mode:** read-only. No branch, commit, push, PR, merge or code change was made; no file in the repository was edited. The database used for every catalog fact was a throwaway instance built from the repository's own migration chain in a temporary directory and deleted afterwards.
+**Mode:** report-only. The audit itself was read-only: no application source, model, migration, test or configuration file was changed, and no branch, merge or new pull request was created. Revision 3 edits **this report file only** and pushes it to the existing branch. The database used for every catalog and behaviour fact was a throwaway instance built from the repository's own migration chain in a temporary directory and deleted afterwards.
 
-**What changed in this revision, and why.** The previous draft was structured A–H. This revision uses the required 12-section structure, opens on the confirmed baseline, adds a complete constraint and index inventory (section 12), rebuilds the ER diagram from the catalog rather than from the models, and corrects four things. Section 1.6 is the corrections register: each reviewer-supplied figure is listed with its verdict, the counting rule used, and the evidence. Nothing was changed silently; nothing was added to make a total come out even.
+**What changed in this revision, and why.** Revision 2 replaced the A–H draft with the required 12-section structure, opened on the confirmed baseline, added the complete constraint and index inventory (section 12), and rebuilt the ER diagram from the catalog rather than from the models. Revision 3 keeps all of that and corrects eight things a reviewer identified: the database-administrator DSN statement, three composite foreign-key delete actions (and the whole composite table behind them), the logical-reference count, the `get_chart_of_accounts` finding, the Odoo and Redis classifications, the outbound-network statement, and one unrendered schema qualification in Appendix A. Section 1.6 is the original corrections register; section 1.7 is the register for this revision. Nothing was changed silently, and no entry was added to make a total come out even.
 
 ---
 
@@ -54,7 +54,9 @@ The reviewer's corrections were treated as **claims to verify, not edits to appl
 
 ### 1.5 Read-only compliance
 
-No branches, commits, pushes, PRs, merges or implementation work. No edits to source, models, migrations, tests or configuration. The helper scripts used to dump the catalog and count relationships live outside the repository, in a temporary working directory, and were not added to it. The database and all temporary artifacts are disposable and were not left behind in the repository.
+No implementation work: no edits to application source, models, migrations, tests, configuration or infrastructure, and no fix for any finding in section 9 — including the two schema behaviour defects in 4.7, which are documented rather than repaired. The helper scripts that dumped the catalog, counted relationships and exercised the delete actions live outside the repository, in a temporary working directory, and were not added to it. The databases and all temporary artifacts are disposable and were not left behind in the repository.
+
+The only file this audit has ever changed in the repository is this report, and the only write to the remote is the commit that carries it onto the existing branch `docs/db-integrations-baseline-audit-fc61ad75`. The audited baseline is untouched: `main` is still `fc61ad75`.
 
 ### 1.6 Corrections register
 
@@ -69,6 +71,21 @@ No branches, commits, pushes, PRs, merges or implementation work. No edits to so
 | 7 | "The app enforces role separation" | **Corrected** | The application does not enforce it. `backend/app/core/database.py:130` and `backend/migrations/env.py:28` both fall back to `database_url` when `database_admin_url` is absent, and no check anywhere compares the two DSNs. Separation exists because `docker-compose.yml:38-39` supplies two different DSNs. Section 2.3. |
 | 8 | ERPNext versus Odoo as the ledger decision | **Not reopened** | Recorded as accepted target architecture in section 10, kept strictly separate from current implementation (section 6) and from gaps (section 9). |
 
+### 1.7 Corrections applied in revision 3
+
+Each row states the wrong claim, the correction, and the evidence that settles it. Section references point at the corrected text.
+
+| # | Previous claim | Correction | Evidence |
+|---|---|---|---|
+| 1 | Section 2.1: "Two DSNs, both required, neither defaulted in code" | The settings fields default to empty strings; `get_engine()` requires `DATABASE_URL`; `get_admin_engine()` uses `DATABASE_ADMIN_URL` when supplied and otherwise **falls back** to `DATABASE_URL`; Alembic uses the same fallback. A separate administrator DSN is not mandatory in every configuration, and role separation is a property of the deployment's configuration, not an application invariant. | `backend/app/core/config.py:39-41`, `backend/app/core/database.py:113-140`, `backend/migrations/env.py:28`, `docker-compose.yml:38-39` |
+| 2 | Section 4.3: all nine composite foreign keys listed as `CASCADE` | Three are not: `core.engagements → core.contracts` is `SET NULL`, `finance.account_code_mappings → core.client_entities` is `RESTRICT`, `ops.tasks → ops.workflow_runs` is `SET NULL`. The whole table was re-derived from `pg_constraint`, not just those three rows. | `pg_constraint.confdeltype` on a database built from the chain; `0003_tis001_conformance.py`, `0004_task_workflow_engine.py`, `0019_dbi001_finance_document_keys.py`, `0031_mapping_rules_v2.py` |
+| 3 | Section 4.4: "62 logical references across 29 tables", against a diagram that drew 60 | 62 is correct as a count of (child column → target table) relationships across 29 child tables, and the diagram now draws all 62. The previous draft's category subtotals summed to 60 because two `client_id` references were missing from the prose and one drawn edge (`audit_events.actor_id`) belonged in the excluded polymorphic set. Subtotals in 4.4 now sum to 62. | Catalog scan plus a line-by-line comparison of the diagram against it; see 4.4 and 4.7 |
+| 4 | Section 9.1: two unmapped attributes | Three: `accounting_framework`, `chart_of_accounts_reference` **and** `functional_currency`. The failure requires the handler to execute and return at least one row. | `backend/app/agent_runtime/gateway.py:171-189`; `backend/app/modules/engagements/models.py:104-116` |
+| 5 | Section 6: Odoo as "(4) mocked", Redis as "(5) configured, not implemented" | Both are **partially implemented**: real code, incomplete transport or dependency, no observed live use. | `odoo.py`, `transport.py:1-9`, `registry.py:20`; `queue.py:42-68`, `consumer.py:139-149` |
+| 6 | Section 7.5: the optional OpenAI call is the only possible outbound HTTP request | Also possible: OIDC JWKS retrieval when the OIDC verification path runs with the real key resolver. No live identity-provider connection was observed. | `backend/app/modules/identity/provider.py:114-140` |
+| 7 | Appendix A: `fk_agent_roles_position` → `None.positions` | `public.positions`. The extractor rendered an unqualified target; resolved from `pg_constraint` and `pg_namespace` rather than from SQLAlchemy's string. It was the only such artifact. | Disposable-database query on `pg_constraint`/`pg_namespace`; see 5.7 |
+| 8 | Implicit: "the delete actions behave as declared" | They do not in two cases. Deleting a contract with an engagement **fails**; deleting a document leaves its versions and extractions behind with `document_id` NULL. Both are recorded as findings in 4.7 and 9.12, not fixed. | Disposable-database behaviour checks, 4.7 |
+
 ---
 
 ## 2. Database Configuration and Infrastructure
@@ -77,7 +94,7 @@ No branches, commits, pushes, PRs, merges or implementation work. No edits to so
 
 PostgreSQL, one database, one cluster. No document store, no search engine, no cache used as a system of record. `backend/requirements.txt` pins `SQLAlchemy==2.0.58`, `alembic==1.20.1`, `psycopg2-binary==2.9.13`.
 
-- **Two DSNs, both required, neither defaulted in code:** `database_url` (runtime role) and `database_admin_url` (owner role) at `backend/app/core/config.py:39-41`. A missing value is a startup error, not a guessed host.
+- **Two DSN settings, one of them optional:** `database_url` (runtime role) and `database_admin_url` (owner role) at `backend/app/core/config.py:39-41`. Both fields default to the empty string, despite the comment above them saying "No defaults"; the enforcement lives in the engine factories, not in the settings object. `get_engine()` refuses to build without `DATABASE_URL` (`backend/app/core/database.py:113-121`). `get_admin_engine()` uses `database_admin_url` **when it is set and otherwise falls back to `database_url`** (`database.py:124-134`), and Alembic uses the same fallback (`backend/migrations/env.py:28`). So a single-DSN configuration is valid and starts; it simply means the owner and runtime roles are the same role. A separate administrator DSN is not mandatory, and role separation is a property of the deployment's configuration rather than something the application requires (2.3).
 - **Two engines**, `backend/app/core/database.py:113-140`. Both pin the same `search_path` through `connect_args` at lines 122 and 136: `public,core,identity,security,ops,docs,knowledge,finance,integrations,audit,monitoring,app`. This is load-bearing: it is what lets the 14 tables that were never moved out of `public` resolve at all (section 5.2), and what makes any connection string that omits it resolve different tables.
 - **One transaction per request**, commit on success, rollback on error: `get_db()` at `backend/app/core/database.py:145-158`.
 - **Initialization order** in `docker-compose.yml:45-48`: `alembic upgrade head`, then `python -m app.shared.seed.bootstrap`, then uvicorn. The seed is idempotent by construction and covers the corporate registry only — permissions, roles, organization, departments, agent roles, department heads, positions, reporting lines, approval policies, the founder account, agent versions, service packages, catalogue, budgets (`backend/app/shared/seed/bootstrap.py:379-418`). No client rows are seeded.
@@ -192,8 +209,8 @@ This is the commercial spine: client → contract → engagement → service sco
 | Table | Purpose | Defined in | FK / UQ | Tenant column | Usage |
 |---|---|---|---|---|---|
 | `docs.documents` | The record of a file | `0008_dbi001_missing_tables` | 1 FK→`core.clients` (SET NULL); UQ (client_id, id) | client_id, tenant_id, entity_id | verified use |
-| `docs.document_versions` | Immutable versions | `0008`, `0019` | composite FK (client_id, document_id)→`documents` CASCADE, ×2 | client_id (via composite FK) | verified use |
-| `docs.document_extractions` | What a reading of the document produced | `0008`, `0019` | composite FK to `documents`, ×2 | client_id (via composite FK) | verified use |
+| `docs.document_versions` | Immutable versions | `0008`, `0019` | composite FK (client_id, document_id)→`documents` CASCADE **plus** a single-column FK (document_id)→`documents` SET NULL, which is what actually fires (4.7) | client_id (via composite FK) | verified use |
+| `docs.document_extractions` | What a reading of the document produced | `0008`, `0019` | composite FK (client_id, document_id)→`documents` CASCADE **plus** a single-column FK (document_id)→`documents` SET NULL, which is what actually fires (4.7) | client_id (via composite FK) | verified use |
 
 Content bytes are outside the database (2.6). `documents.entity_id` is a logical reference with no foreign key (4.4).
 
@@ -283,11 +300,11 @@ Every edge in the diagram below was re-derived from the **catalog** (`pg_constra
 | Line | Meaning | Count |
 |---|---|---|
 | **Solid** `\|\|--o{` | A real foreign key constraint exists in the database, with the stated ON DELETE action. | 120 constraints over 101 distinct child→parent table pairs |
-| **Dashed** `\|\|..o{` | A column holds another table's identifier, and **no foreign key exists**. The application is the only thing maintaining it. | 62 logical references across 29 tables (4.4) |
+| **Dashed** `\|\|..o{` | A column holds another table's identifier, and **no foreign key exists**. The application is the only thing maintaining it. | 62 logical references across 29 child tables (4.4) |
 
 Two further kinds of reference are not drawn at all, because they are polymorphic rather than relational: text `entity_id` / `target_id` / `actor_id` columns and free-form UUID pointers (4.5).
 
-The diagram shows the principal spine and the most consequential logical references. It is deliberately not a complete graph: Appendix A lists every constraint per table, and 4.3 and 4.4 give the complete solid and dashed inventories.
+The diagram draws **all 62** dashed relationships and the principal solid ones; it is not a complete graph of the 120 foreign keys, because the corporate-registry edges would swamp the tenant spine. Appendix A lists every constraint per table, and 4.3 and 4.4 give the complete solid and dashed inventories. Where a pair has both a solid and a dashed edge — `clients`→`audit_events` on `tenant_id` and `client_id`, for instance — both are drawn, because they are two different facts.
 
 ### 4.2 ER diagram
 
@@ -374,6 +391,9 @@ erDiagram
     CLIENTS ||..o{ AGENT_SESSION_METADATA : "client_id (no FK)"
     CLIENTS ||..o{ TASK_DEPENDENCIES : "client_id (no FK)"
     CLIENTS ||..o{ APPROVAL_REQUESTS : "client_id (unchecked copy)"
+    CLIENTS ||..o{ AUDIT_EVENTS : "client_id (no FK)"
+    CLIENTS ||..o{ TASK_EVENTS : "client_id (no FK)"
+    CLIENTS ||..o{ WORKFLOW_STEPS : "client_id (no FK)"
     CLIENT_ENTITIES ||..o{ ENGAGEMENTS : entity_id
     CLIENT_ENTITIES ||..o{ DOCUMENTS : entity_id
     CLIENT_ENTITIES ||..o{ CLIENT_ACCOUNTING_CONFIGURATIONS : entity_id
@@ -417,7 +437,6 @@ erDiagram
     AGENT_ROLES ||..o{ AGENT_SESSION_METADATA : agent_role_id
     AGENT_VERSIONS ||..o{ AGENT_SESSION_METADATA : agent_version_id
     USAGE_RECORDS ||..o{ COST_RECORDS : usage_record_id
-    USERS ||..o{ AUDIT_EVENTS : "actor_id"
     USERS ||..o{ APPROVAL_DECISIONS : approver_user_id
 ```
 
@@ -427,25 +446,27 @@ erDiagram
 
 | Child | Composite key | Target | ON DELETE |
 |---|---|---|---|
-| `core.engagements` | (client_id, contract_id) | `core.contracts` (client_id, id) | CASCADE |
+| `core.engagements` | (client_id, contract_id) | `core.contracts` (client_id, id) | **SET NULL** |
 | `core.service_scopes` | (client_id, engagement_id) | `core.engagements` (client_id, id) | CASCADE |
 | `docs.document_versions` | (client_id, document_id) | `docs.documents` (client_id, id) | CASCADE |
 | `docs.document_extractions` | (client_id, document_id) | `docs.documents` (client_id, id) | CASCADE |
 | `finance.journal_draft_lines` | (client_id, journal_draft_id) | `finance.journal_drafts` (client_id, id) | CASCADE |
 | `finance.reconciliation_items` | (client_id, reconciliation_run_id) | `finance.reconciliation_runs` (client_id, id) | CASCADE |
 | `finance.client_accounts` | (client_id, entity_id) | `core.client_entities` (client_id, id) | CASCADE |
-| `finance.account_code_mappings` | (client_id, entity_id) | `core.client_entities` (client_id, id) | CASCADE |
-| `ops.tasks` | (client_id, workflow_run_id) | `ops.workflow_runs` (client_id, id) | CASCADE |
+| `finance.account_code_mappings` | (client_id, entity_id) | `core.client_entities` (client_id, id) | **RESTRICT** |
+| `ops.tasks` | (client_id, workflow_run_id) | `ops.workflow_runs` (client_id, id) | **SET NULL** |
 
 Each of these requires a matching unique key on the parent, which is why `contracts`, `engagements`, `documents`, `journal_drafts`, `reconciliation_runs` and `workflow_runs` each carry a `(client_id, id)` unique constraint (`0019_dbi001_finance_document_keys.py:17-82`, `0004_task_workflow_engine.py:60-72`). This is the strongest integrity mechanism in the schema, and it covers the commercial spine and the document and workflow spines.
 
+The nine composite keys do not share one delete action: **six are `CASCADE`** (`service_scopes`, both document children, both finance children, `client_accounts`), **two are `SET NULL`** (`engagements`→`contracts`, `tasks`→`workflow_runs`) and **one is `RESTRICT`** (`account_code_mappings`→`client_entities`). Revision 2 listed all nine as `CASCADE`; that was wrong for three of them. The values here come from `pg_constraint.confdeltype` on a database built from this commit's chain, and they agree with the migrations that create them (`0003_tis001_conformance.py`, `0004_task_workflow_engine.py`, `0019_dbi001_finance_document_keys.py`, `0031_mapping_rules_v2.py`). What those actions actually do when a parent is deleted is a separate question, and the answer is not what the schema intends — 4.7.
+
 What the solid edges do **not** cover is the finance and monitoring spine above the draft, the engagement link on tasks and workflow runs, and every entity-level reference. Those are dashed.
 
-### 4.4 The logical references: 62 dashed edges the application maintains
+### 4.4 The logical references: 62 relationships across 29 child tables
 
 Rule for inclusion: a UUID column that holds another table's primary key, where the catalog has no foreign key covering that column. Each row gives the evidence that something in the application writes it — because a logical reference nothing writes is not a relationship at all, it is a column.
 
-**To `core.clients` (14) — the tenant anchors with no referential check.** `audit.tool_execution_logs.client_id`, `core.agent_session_metadata.client_id`, `finance.closing_periods.client_id`, `finance.journal_drafts.client_id`, `finance.reconciliation_runs.client_id`, `finance.reporting_runs.client_id`, `finance.transaction_staging.client_id`, `integrations.external_object_mappings.client_id`, `integrations.integration_connections.client_id`, `knowledge.knowledge_documents.client_id`, `monitoring.cost_records.client_id`, `monitoring.usage_records.client_id`, `ops.exceptions.client_id`, `ops.task_dependencies.client_id`. Evidence of writes: `modules/finance/router.py:310-316` (staging), `modules/finance/service.py:29-91` (drafts), `modules/finance/promotion.py:160-231` (promotion), `agent_runtime/cost.py:65-75` (usage and cost records), `modules/finance/extraction.py:214` (staging rows from a document). Plus `ops.approval_requests.client_id`, which is the second, unchecked copy of a fact its `tenant_id` already carries with a foreign key.
+**To `core.clients` (18) — the tenant anchors with no referential check.** `audit.audit_events.client_id`, `audit.tool_execution_logs.client_id`, `core.agent_session_metadata.client_id`, `finance.closing_periods.client_id`, `finance.journal_drafts.client_id`, `finance.reconciliation_runs.client_id`, `finance.reporting_runs.client_id`, `finance.transaction_staging.client_id`, `integrations.external_object_mappings.client_id`, `integrations.integration_connections.client_id`, `knowledge.knowledge_documents.client_id`, `monitoring.cost_records.client_id`, `monitoring.usage_records.client_id`, `ops.approval_requests.client_id`, `ops.exceptions.client_id`, `ops.task_dependencies.client_id`, `ops.task_events.client_id`, `ops.workflow_steps.client_id`. Evidence of writes: `modules/finance/router.py:310-316` (staging), `modules/finance/service.py:29-91` (drafts), `modules/finance/promotion.py:160-231` (promotion), `agent_runtime/cost.py:65-75` (usage and cost records), `modules/finance/extraction.py:214` (staging rows from a document), and the audit and task-event writers that stamp `client_id` alongside the `tenant_id` that does have a foreign key. `ops.approval_requests.client_id`, `audit.audit_events.client_id` and the two ops columns are each a second, unchecked copy of a fact the row's `tenant_id` already carries with a foreign key (8.3).
 
 **To `core.client_entities` (8).** `core.client_accounting_configurations.entity_id`, `core.engagements.entity_id`, `docs.documents.entity_id`, `finance.closing_periods.entity_id`, `finance.journal_drafts.entity_id`, `finance.reconciliation_runs.entity_id`, `finance.reporting_runs.entity_id`, `finance.transaction_staging.entity_id`. Consequence worth stating plainly: an **engagement can name an entity belonging to another client**, because `engagements.entity_id` has no foreign key while `engagements.client_id` does. Nothing in the code validates the pair.
 
@@ -465,7 +486,33 @@ Rule for inclusion: a UUID column that holds another table's primary key, where 
 
 **To `ops.agent_runs` (3).** `audit.tool_execution_logs.agent_run_id`, `docs.document_extractions.agent_run_id`, `monitoring.usage_records.agent_run_id`.
 
-**To `monitoring.usage_records` (1), `finance.closing_periods` (1), `identity.users` (2).** `monitoring.cost_records.usage_record_id`; `finance.reporting_runs.source_closing_period_id`; `audit.audit_events.actor_id` and `ops.approval_decisions.approver_user_id`.
+**To `monitoring.usage_records` (1), `finance.closing_periods` (1), `identity.users` (1).** `monitoring.cost_records.usage_record_id`; `finance.reporting_runs.source_closing_period_id`; `ops.approval_decisions.approver_user_id`.
+
+**The subtotals, and why they add to 62:**
+
+| Target table | Relationships |
+|---|---|
+| `core.clients` | 18 |
+| `core.client_entities` | 8 |
+| `ops.tasks` | 7 |
+| `core.engagements` | 5 |
+| `core.agent_roles` | 4 |
+| `core.agent_instances` | 4 |
+| `ops.workflow_runs` | 3 |
+| `ops.approval_requests` | 3 |
+| `docs.documents` | 3 |
+| `ops.agent_runs` | 3 |
+| `core.agent_versions` | 1 |
+| `monitoring.usage_records` | 1 |
+| `finance.closing_periods` | 1 |
+| `identity.users` | 1 |
+| **Total** | **62** |
+
+The counting rule, stated so it can be checked: **one relationship is one (child column → target table) pair**, on a column of UUID type whose name is `*_id`, `*_scope` or `entity_id`, that no foreign key in the catalog covers, and that is not a polymorphic identifier (4.5). Distinct child tables: 29. Distinct columns: 62, because no two of these columns point at the same target from the same table.
+
+Revision 2's prose listed only 60 of the 62 (`ops.task_events.client_id` and `ops.workflow_steps.client_id` were missing from the enumeration), and its diagram drew 60 edges of which one — `audit.audit_events.actor_id` — is an actor identifier that the rule excludes. Both are now reconciled: the diagram draws the 62, the prose enumerates the 62, and the excluded identifiers are named in 4.5. The count was not moved to 60 to match the picture, and the picture was not left at 60 to avoid editing it.
+
+**A column is not automatically a relationship.** Four of the 62 are written by nothing at this commit and are counted as *declared* references rather than maintained ones: `finance.journal_drafts.approval_request_id` (only the inverse `ApprovalDecision.approval_request_id` is ever set), `public.agent_permissions.approval_request_id`, and the two `finance.closing_periods` columns (that table has no code path at all, 3.10). They are counted because the column names a specific row in a specific table and a writer that used it would be correct to do so; they are flagged here so the 62 is not read as "62 references the application keeps true".
 
 ### 4.5 Polymorphic and text references (not edges)
 
@@ -474,7 +521,7 @@ These columns hold identifiers of no single table, so they cannot be foreign key
 - `audit.audit_events.entity_type` + `entity_id` (VARCHAR 120): a type-tagged pointer to any row.
 - `ops.approval_requests.target_id` (VARCHAR 120) with `scope_type`: the object an approval authorises.
 - `ops.outbox_events.aggregate_id` and `ops.consumed_events.aggregate_id` (UUID): the aggregate a domain event refers to.
-- `ops.task_events.actor_id` (VARCHAR 64), `ops.idempotency_records.actor_id`, `public.idempotency_keys.actor_id`: an actor that may be a user or an agent.
+- `audit.audit_events.actor_id` (UUID) with `actor_type`, and `ops.task_events.actor_id` (VARCHAR 64), `ops.idempotency_records.actor_id`, `public.idempotency_keys.actor_id`: an actor that may be a user or an agent, so no single table owns it. `audit_events.actor_id` was drawn as a dashed edge in revision 2 and counted nowhere, which is how the diagram and the total came apart; it is excluded from the 62 for this reason.
 - `finance.journal_draft_lines.source_reference` (UUID) and `finance.reconciliation_items.evidence_reference` (UUID): pointers to whatever produced a line or justified a match.
 - `integrations.external_object_mappings.local_record_id` (UUID) with `external_record_id` (VARCHAR 200): the whole point of the table.
 - `finance.journal_drafts.external_posting_id` and `finance.transaction_staging.external_system_id` (VARCHAR): identifiers typed by a human or copied from an external system, not verified against one (section 7.1).
@@ -486,6 +533,29 @@ These columns hold identifiers of no single table, so they cannot be foreign key
 - **Workflow run → step → task** is the execution spine, with `tasks.workflow_run_id` carrying a composite FK so a task cannot point at another client's run. The `engagement_id` alongside it is unenforced.
 - **Approval request → decision** is one-to-many, and the request carries `payload_hash`, so an approval authorises one exact action rather than a class of action.
 - **Tenant ownership is not uniform**: 18 tables carry a tenant column with no foreign key to `core.clients` (8.2), and 62 references in total have no database-level guard.
+
+### 4.7 What the composite delete actions actually do (disposable-database checks)
+
+Reading `confdeltype` says what the schema declares. It does not say what happens, and for three of the nine composite relationships the two differ. I built a throwaway PostgreSQL from this commit's migration chain, inserted the minimum synthetic rows for one client, contract, engagement, workflow definition, version, run, task, document, document version, document extraction and client entity, and deleted each parent inside a savepoint, recording the outcome. The database was disposed of afterwards and nothing was written into the repository.
+
+| # | Delete attempted | Declared action | Observed result |
+|---|---|---|---|
+| A | a `core.contracts` row that an `core.engagements` row points at | composite `SET NULL` on (client_id, contract_id) | **Failed.** `NotNullViolation: null value in column "client_id" of relation "engagements"`. The engagement row was unchanged. |
+| B | an `ops.workflow_runs` row that an `ops.tasks` row points at | composite `SET NULL` on (client_id, workflow_run_id), plus a single-column `SET NULL` on `workflow_run_id` | **Succeeded.** The run was deleted; the task kept its `client_id` and its `workflow_run_id` became NULL. |
+| C | a `docs.documents` row that a `docs.document_versions` row and a `docs.document_extractions` row point at | composite `CASCADE` on (client_id, document_id), plus a single-column `SET NULL` on `document_id`, on both children | **Succeeded, and both children survived.** The document was deleted; the version and the extraction remain with `document_id` NULL and `client_id` intact. |
+| D | a `core.client_entities` row that a `finance.account_code_mappings` row points at | composite `RESTRICT` | **Failed, as declared:** `ForeignKeyViolation` on `fk_account_mapping_entity`. Deletion blocked. |
+| E | namespace of the `fk_agent_roles_position` target | — | Resolved to **`public.positions`**; Appendix A corrected (5.7). |
+
+**What this means, in the schema's own terms.**
+
+- **A is a real defect.** `engagements.client_id` is `NOT NULL` and `contract_id` is nullable, so the composite `SET NULL` tries to null both columns and PostgreSQL rejects the delete. A contract can never be deleted while any engagement references it, even though the declared action says "set null". The intent that a nullable `contract_id` expresses — an engagement without a contract — is unreachable through the composite key.
+- **B is a quiet defect of a different kind.** The redundant single-column foreign key `tasks_workflow_run_id_fkey` nulls `workflow_run_id` first; under `MATCH SIMPLE` a row with a NULL key column no longer matches the composite key, so the composite action never applies and `client_id` survives. Preserving the tenant column is the good outcome, but it happens by accident of constraint ordering rather than by design, and the same structure produced the opposite outcome in A. The mechanism is inferred from the observation; the observation is what the table records.
+- **C is a real defect, and the most consequential of the four.** The declared composite `CASCADE` never fires, for the same reason: the single-column `SET NULL` nulls `document_id` first, so the composite key stops matching. Deleting a document therefore leaves orphaned `document_versions` and `document_extractions` rows whose `document_id` is NULL. They remain tenant-scoped, so RLS still keeps them apart, but they belong to no document and nothing in the application will find them again. The intent — children removed with their document — is not what the database does.
+- **D behaves as declared**, which is worth recording because it shows these checks could produce a pass.
+
+**These are documented, not fixed.** No migration, model or test was changed (section 11). The remediation space belongs to whoever owns the schema: drop the redundant single-column foreign keys so the composite action is the only one, or make the composite columns nullable so `SET NULL` can complete, or replace the two `SET NULL` composites with `RESTRICT` and state the intent honestly. Finding 9.12 records the same facts as a defect.
+
+**One code comment contradicts the catalog.** `backend/app/workflow_engine/consumer.py:100-103` says "A run cannot disappear: `ops.workflow_runs` is referenced by RESTRICT from everything downstream." The catalog says `SET NULL` from `ops.tasks` and `CASCADE` from the run's own children; nothing downstream of a run uses `RESTRICT`. Check B shows a run can be deleted while a task points at it. The comment describes an invariant the schema does not enforce.
 
 ---
 
@@ -553,22 +623,28 @@ This is the distinction the reviewer asked to be spelled out. There are two chec
 
 29 unique constraints in the catalog. Exactly **one partial unique index** exists: `uq_account_mapping_active_key` on `finance.account_code_mappings (client_id, entity_id, transaction_type, proposed_account_code, currency_code) NULLS NOT DISTINCT WHERE status IN ('draft','approved')`. It is what stops two live mapping rules for the same key while letting superseded rows accumulate. Every other unique index is unconditional.
 
+### 5.7 One extraction artifact in Appendix A, corrected
+
+Appendix A is generated from the catalog through SQLAlchemy's inspector. For one foreign key the inspector returned the target relation without its namespace, which rendered as `None.positions`; the catalog itself is unambiguous. Queried directly against `pg_constraint` and `pg_namespace`, `fk_agent_roles_position` targets **`public.positions` (id)**, `ON DELETE SET NULL`. The appendix now says so. A sweep for every other foreign key whose target schema the inspector left unqualified found exactly one — this one — so no other row in Appendix A carries the artifact.
+
 ---
 
 ## 6. Integration Inventory
 
-Status vocabulary, applied strictly: **(1)** implemented and demonstrably invoked; **(2)** implemented, not demonstrably invoked; **(3)** partially implemented; **(4)** mocked or simulated only; **(5)** configured or documented only; **(6)** not found. "Demonstrably invoked" means a call path exists **and** something exercised it against real code — not a stub.
+Status vocabulary, applied strictly: **(1)** implemented and demonstrably invoked; **(2)** implemented, not demonstrably invoked; **(3) partially implemented** — real code exists, but a transport, dependency or call path is missing, and it has been exercised only against stubs; **(4)** mocked or simulated only, with no implementation behind the mock; **(5)** configured or documented only, with no code; **(6)** not found. "Demonstrably invoked" means a call path exists **and** something exercised it against a real external system.
+
+Revision 2 used (4) for Odoo and (5) for Redis. Both were too low: each has a real implementation, and each is short of a working transport for a stated reason. Both are now (3), with the reason named in the row. Nothing in this audit observed a live external connection of any kind.
 
 | # | External system | Purpose | Code location | Auth | Status | Evidence |
 |---|---|---|---|---|---|---|
-| 1 | **Odoo** (accounting) | connect, verify, company profile, chart of accounts, suppliers, customers, transactions, bank statement lines, create **draft** journal, transaction status | `backend/app/integrations/accounting/odoo.py` (507 lines) | Per-user API key; `json2` bearer plus `X-Odoo-Database`, or `jsonrpc` login (`odoo.py:94-157`, `connect` at `219-259`) | **(4) mocked** — real adapter, no transport, never called | 28 tests in `tests/test_odoo_adapter.py` all drive a `RecordingTransport` stub (`:20-41`). No `Transport` implementation exists anywhere (`transport.py:1-9` says so), `registry._ADAPTERS = {}` (`registry.py:20`), and the only registration happens inside a test (`test_odoo_adapter.py:254`). |
+| 1 | **Odoo** (accounting) | connect, verify, company profile, chart of accounts, suppliers, customers, transactions, bank statement lines, create **draft** journal, transaction status | `backend/app/integrations/accounting/odoo.py` (507 lines) | Per-user API key; `json2` bearer plus `X-Odoo-Database`, or `jsonrpc` login (`odoo.py:94-157`, `connect` at `219-259`) | **(3) partially implemented** — adapter logic complete, transport mocked, never called live | 28 tests in `tests/test_odoo_adapter.py` all drive a `RecordingTransport` stub (`:20-41`). No `Transport` implementation exists anywhere (`transport.py:1-9` says so), `registry._ADAPTERS = {}` (`registry.py:20`), and the only registration happens inside a test (`test_odoo_adapter.py:254`). |
 | 2 | **QuickBooks Online, Xero, Zoho Books** | Named candidates for the same interface | `backend/app/integrations/accounting/base.py:20-32`, `backend/app/integrations/__init__.py:1-13`, `integrations/accounting/README.md` | n/a | **(6) not found** beyond the operation list | No adapter class, no client, no configuration key. |
 | 3 | **ERPNext** | Accepted target system of record per customer (section 10) | — | — | **(6) not found in this codebase** | `grep -ri erpnext` over the whole tree returns only `docs/architecture/architecture-gap-analysis.md` discussing its absence. No code, no configuration, no table, no provisioning, no credential, no call path. The target is decided; the implementation does not exist. |
 | 4 | **Bank feeds / Open Banking** | Statement ingestion | `backend/app/integrations/banking/statements.py` (135 lines) | none | **(3) partial, offline only** | A CSV normaliser with a caller-supplied column map, imported only by `tests/test_banking_statements.py`. No route, no adapter, no provider, no credentials. The Odoo adapter's own docstring notes Odoo offers no third-party bank feed (`odoo.py:20-22`). |
 | 5 | **OpenAI (chat completions)** | Agent model calls | `backend/app/agent_runtime/client.py:53-132`; wired into the run at `runner.py:166`; exposed at `POST /tasks/{id}/run` (`modules/tasks/run_router.py:68-77`) | `OPENAI_API_KEY` from the environment, `Authorization: Bearer` | **(2) implemented, not demonstrably invoked** | Real `httpx.post`, 90s timeout, status and token parsing. No key is configured anywhere; the one live test is skipped without a key (`tests/test_agent_runtime_live.py:22-25`); every other runtime test injects a scripted client. No retry or backoff in the client; `agent_max_retries` bounds the agent loop, not the HTTP call. |
 | 6 | **OpenAI Agents SDK** (`openai-agents==0.26.2`) | Would run the agent loop with every tool routed through the gateway | `backend/app/agent_runtime/sdk.py:1-30` | inherits #5 | **(2) implemented, not demonstrably invoked — and not on the production path** | `CosModel` adapts the SDK to the repository's own client so cost accounting stays single-path. The module is imported **only** by `backend/tests/test_agents_sdk.py`; the production runner uses `agent_runtime/runner.py` with `agent_runtime/client.py`. |
 | 7 | **OIDC identity provider** (Auth0 named for staging and production) | Bearer-token verification against JWKS, issuer and audience | `backend/app/modules/identity/provider.py:114-167` | JWKS via `PyJWKClient`, RS256/ES256 | **(2) implemented, not demonstrably invoked** | Real verification code plus a hard guard that staging and production must use it (`core/config.py:147-176`, `assert_runtime_safe`). The default provider is `local`; no test verifies a token (tests assert the config guard only, `tests/test_deployment_guards.py:30-50`). `identity.users.external_subject` links a local user to a subject. |
-| 8 | **Redis / Celery** (job transport) | Queue wake-ups between the outbox and the consumer | `backend/app/workflow_engine/queue.py:42-68` | URL only | **(5) configured, not implemented** | `redis` is in neither requirements file, so the lazy import always fails and `get_queue()` falls back to `InlineQueue`, swallowing the error into a warning. Beyond that, `RedisQueue` implements only `publish`; the consumer subscribes through `getattr`, which it lacks (9.8). |
+| 8 | **Redis / Celery** (job transport) | Queue wake-ups between the outbox and the consumer | `backend/app/workflow_engine/queue.py:42-68` | URL only | **(3) partially implemented** — queue class exists, dependency missing, no consumption path | `redis` is in neither requirements file, so the lazy import always fails and `get_queue()` falls back to `InlineQueue`, swallowing the error into a warning. Beyond that, `RedisQueue` implements only `publish`; the consumer subscribes through `getattr`, which it lacks (9.8). |
 | 9 | **Object storage (Backblaze B2 named)** | Document content | `backend/app/core/config.py:45-49`; `modules/documents/uploads.py:79-110` | none | **(5) configured seam only** | Content goes to the local filesystem under a literal `local://` key. The config comment calls moving to B2 "a configuration change"; no B2 client, SDK or credential exists. |
 | 10 | **Webhooks / callbacks / event ingress** | Push from any provider | — | — | **(6) not found** | No route, no signature verification, no receiver. The only occurrence of the word is `odoo.py:18`, stating Odoo offers none. All integration-shaped sync would be pull-only, and no pull loop exists either. |
 | 11 | **Secret store / KMS** | Holding per-client credentials | — | — | **(6) not found** | Configuration is environment variables only (`core/config.py`). No vault client, no KMS, no encrypted credential column. `modules/sessions/crypto.py` describes a key-provider seam whose only implementations are `none` and a test-only `memory`. |
@@ -641,7 +717,7 @@ POST /tasks/{id}/run → runner.run_task → client_from_environment()
         → usage_records + cost_records written from the same response (agent_runtime/cost.py:65-75)
 ```
 
-**Stops at `OPENAI_API_KEY`.** Without a key the run fails cleanly at the first model call; with a key the path is complete. No key exists in the repository and the live test is skipped. This is the only outbound HTTP call the running service can make with the shipped configuration.
+**Stops at `OPENAI_API_KEY`.** Without a key the run fails cleanly at the first model call; with a key the path is complete. No key exists in the repository and the live test is skipped. This is one of two outbound HTTP paths in the code; the other is OIDC JWKS retrieval, and neither was observed making a live request (7.5).
 
 ### 7.4 Workflow execution
 
@@ -652,11 +728,19 @@ task/workflow change + ops.outbox_events written in one transaction (outbox.emit
     (workflow_runs.locked_by, lease_expires_at)
 ```
 
-**Stops at the queue.** With no Redis installed, `InlineQueue` delivers synchronously in-process (`queue.py:25-39`). The worker exists (`workflow_engine/worker.py`, `--once` and `--loop`) but there is no cross-process transport, and a configured `REDIS_URL` would not fix that on its own (9.8). Nothing external is contacted; this is internal plumbing, listed here because it is the seam a real queue would occupy.
+**Stops at the queue, and it is also not started for you.** With no `redis` package installed, `InlineQueue` delivers synchronously in-process (`queue.py:25-39`). The worker exists (`workflow_engine/worker.py`, `--once` and `--loop`), but `docker-compose.yml` defines only `db` and `api` — no worker service — so in the default deployment nothing runs the publish-and-consume pass at all; the repository's own gap analysis says as much (`docs/architecture/architecture-gap-analysis.md:198`: "The worker is a process someone starts ... not a daemon"). **Installing the `redis` package would not fix this, and neither would setting `REDIS_URL`:** the class publishes with `rpush` and has no consumption method, so the two together still give a queue that accepts messages and never delivers them (9.8). Nothing external is contacted; this is internal plumbing, listed here because it is the seam a real queue would occupy.
 
-### 7.5 What no flow does
+### 7.5 Outbound network calls: what is possible, what was observed
 
-No inbound webhook, no polling loop, no scheduled sync, no outbound call to any accounting, banking or identity system, and no credential for any of them. Apart from the optional OpenAI call in 7.3, the system as shipped makes no external network request at all. Every "integration" in section 6 is a seam, a stub, or a schema.
+Revision 2 said the optional OpenAI call in 7.3 was the only outbound HTTP request the running service could make. That was wrong: **OIDC token verification can fetch a JWKS document over the network.**
+
+- **OpenAI (7.3).** A real `httpx.post` to the chat-completions endpoint, taken only when `OPENAI_API_KEY` is set. **Code path: yes. Observed live call: none** (no key exists in the repository; the one live test is skipped).
+- **OIDC JWKS.** `backend/app/modules/identity/provider.py:114-140`: when no `key_resolver` is injected, the provider builds `jwt.PyJWKClient(settings.oidc_jwks_url)` and resolves the signing key per token, which fetches the JWKS document from that URL. It is reached only when `AUTH_PROVIDER=oidc` and a bearer token is verified. **Code path: yes. Test: no test exercises it** — tests inject a resolver or assert the configuration guard (`backend/tests/test_deployment_guards.py`), and the provider's own docstring says `key_resolver` exists so tests need not fetch a JWKS document. **Observed live call: none**, because no OIDC provider is configured and none was contacted during this audit.
+- **Accounting, banking, storage.** No outbound call is implemented at all: no ERPNext adapter, no Odoo transport, no bank provider, no object-store client (section 6).
+
+So the accurate statement is: **two outbound paths exist in code — OpenAI chat completions and OIDC JWKS retrieval — and neither was observed making a live external request during this audit.** The distinction between a code path, a test that substitutes for the network, and an observed live call is kept deliberately, because only the last one would be evidence of a working integration.
+
+**What no flow does:** no inbound webhook, no polling loop, no scheduled sync, and no credential for any accounting, banking or identity system. Every "integration" in section 6 is a seam, a stub, or a schema.
 
 ---
 
@@ -692,9 +776,11 @@ Rule: a table counts if none of its tenant columns carries a foreign key to `cor
 
 74 CHECK constraints exist, so this is uneven rather than absent. Constrained: `transaction_status`, `support_requests.status`, `agent_sessions.status`, `system_controls`, the mapping-rule lifecycle. Free text: `ops.exceptions.status`, `journal_drafts.journal_status`, `reporting_runs.release_status`, `documents.processing_status`. `journal_drafts.journal_status` matters most: it is the column that carries the word "posted".
 
-### 8.5 Gap: `documents.client_id` is `ON DELETE SET NULL` while its children cascade from the document
+### 8.5 Gap: `documents.client_id` is `ON DELETE SET NULL`, and the document's children do not actually cascade
 
 Deleting a client orphans documents (tenant unknown, `client_id` NULL) rather than removing them. RLS then evaluates `client_id = tenant` against NULL, so those rows are invisible to every tenant and visible only under corporate scope. Whether that is deliberate, it is a decision worth stating out loud.
+
+The same table is on the other side of a defect: deleting a **document** is declared to cascade to `docs.document_versions` and `docs.document_extractions`, but the single-column `SET NULL` foreign key on each child fires first and the composite `CASCADE` never runs, so the children survive with `document_id` NULL (4.7, 9.12). A client-offboarding routine that removes documents therefore leaves version and extraction rows behind, tenant-scoped but attached to nothing.
 
 ### 8.6 Gap: there is no access log in the database
 
@@ -712,18 +798,25 @@ The 51 soft findings include model-declared indexes the database lacks. Those ar
 
 ## 9. Architectural Findings and Risks
 
-Ordered by what would bite first. Each states what is wrong, what it affects, and what would settle it.
+Ordered by what would bite first. Each states what is wrong, what it affects, and what would settle it. One entry is out of severity order because it was added by revision 3: **9.12**, a schema defect proved by execution, ranks with 9.1 in practical consequence.
 
-### 9.1 Bug, latent and untested: `get_chart_of_accounts` will raise `AttributeError` the first time an agent is permitted to call it
+### 9.1 Bug, latent and untested: `get_chart_of_accounts` will raise `AttributeError` the first time it executes and returns a row
 
-`backend/app/agent_runtime/gateway.py:171-189` reads two attributes from a `ClientAccountingConfiguration` row: **`row.accounting_framework`** and **`row.chart_of_accounts_reference`**.
+`backend/app/agent_runtime/gateway.py:171-189` builds its result by reading **three** attributes from each `ClientAccountingConfiguration` row: **`row.accounting_framework`**, **`row.chart_of_accounts_reference`** and **`row.functional_currency`**. Revision 2 named only the first two.
 
-- **Both columns exist in the database.** They are part of the 11 unmapped columns on that table (5.3).
-- **Neither is mapped by the model.** `ClientAccountingConfiguration` (`backend/app/modules/engagements/models.py:104-116`) maps `accounting_system` and `external_entity_reference`; it has no `accounting_framework` and no `chart_of_accounts_reference`.
-- **The failure is not contained.** `AttributeError` is not a `ToolError` or a `DomainError`, so `gateway.execute` (`gateway.py:438-451`) does not catch it: the agent run dies rather than returning a structured failure to the model.
-- **No test exercises the handler.** The only test that names the tool asserts it is blocked by permissions before the handler runs (`backend/tests/test_agent_runtime.py:160-171`), so the suite is green over a code path that cannot execute.
+- **All three columns exist in the database.** They are part of the 11 unmapped columns on `core.client_accounting_configurations` (5.3).
+- **None of the three is mapped by the model.** `ClientAccountingConfiguration` (`backend/app/modules/engagements/models.py:104-116`) maps `accounting_system`, `external_entity_reference`, `base_currency`, `fiscal_year_start_month` and `status`. `base_currency` is the closest thing to `functional_currency` and is not the same attribute, so the tool would fail on the first row even for a client whose configuration is complete.
+- **The exact condition for the failure.** The handler must actually execute (it must pass the permission, kill-switch, schema and approval gates in `gateway.execute`, `gateway.py:353-451`) **and** its query must return at least one `ClientAccountingConfiguration` row for the client. The query is `select(...).where(client_id == ctx.client_id)`; with no rows the list comprehension never evaluates an attribute and the tool returns an empty `configurations` list successfully. So the tool is not always broken — it is broken for every client that has an accounting configuration, which is the case that matters.
+- **The exception escapes.** `gateway.execute` catches `ToolError` and `DomainError` (`gateway.py:438-451`) and nothing else. `AttributeError` is neither, so it propagates out of the tool call and kills the run instead of returning a structured failure to the model. The audit event for the tool is written only on the success path (`gateway.py:425-436`), so a failed call also leaves no `tool.<name>.failed` record.
+- **No test reaches the success path.** The only test that names the tool asserts it is blocked by permissions before the handler runs (`backend/tests/test_agent_runtime.py:160-171`). `get_chart_of_accounts` also appears in the Odoo adapter and its tests (`app/integrations/accounting/odoo.py:297`, `tests/test_integration_adapters.py:21-33`), which exercise a different method with the same name and never touch the gateway handler. The suite is therefore green over a code path that cannot execute.
 
-**Fix:** either map the two columns (they are the ones the tool wants) or read `accounting_system` and `external_entity_reference`, which is what the model actually has. The first is more likely correct, since the database was built from the blueprint and the model was not.
+**Remediation directions, without choosing one** (each is defensible and the repository does not settle which is intended):
+
+1. **Map the three columns in the model.** They exist in the database, so the schema was built to hold them; the drift would shrink by three and the tool would read what the blueprint specifies.
+2. **Read the attributes the model actually has** (`accounting_system`, `external_entity_reference`, `base_currency`), accepting that the tool then reports different facts than the database columns of the same name suggest.
+3. **Map the columns and rename the tool's output keys** to match the blueprint, if `accounting_framework` and `functional_currency` are the terms the product should use.
+
+Whichever is chosen, two things should change with it: the handler should raise a `ToolError` rather than an `AttributeError` when a field is absent, and a test should execute the handler with one configuration row so the success path is covered.
 
 ### 9.2 The accounting integration is a shape with no provider, and the accepted target has no adapter
 
@@ -749,14 +842,15 @@ See 8.6. This is a control gap rather than a defect: the table exists and the co
 
 See 5.5, item 1. Low urgency now, high confusion later, and it undermines the premise that the chain is a frozen record.
 
-### 9.8 The queue would publish but never consume, even with Redis installed
+### 9.8 The queue publishes but never consumes, and the default deployment never starts a worker
 
-Two separate defects in `backend/app/workflow_engine/queue.py:42-68`:
+Three separate defects, in `backend/app/workflow_engine/` and the deployment:
 
-1. `redis` is in neither `backend/requirements.txt` nor `backend/requirements-dev.txt`, so `RedisQueue.__init__` raises `ImportError`, which is caught and turned into a warning, and `get_queue()` returns `InlineQueue`.
-2. `RedisQueue` implements only `publish` (an `rpush`). `consumer.register()` calls `subscribe` through `getattr`, and `RedisQueue` has no `subscribe` method. So a deployment that installs `redis` and sets `REDIS_URL` gets a queue that accepts publishes and never delivers them — silently, because the failure mode is a missing attribute on a code path no test covers with a real client.
+1. **The dependency is missing.** `redis` is in neither `backend/requirements.txt` nor `backend/requirements-dev.txt`, so `RedisQueue.__init__` raises `ImportError`, which `get_queue()` catches and turns into a warning before falling back to `InlineQueue` (`queue.py:56-68`).
+2. **There is no consumption path.** `RedisQueue` implements only `publish` (an `rpush`) and its docstring says workers "block on it with BRPOP", but no BRPOP exists. `consumer.register()` looks for `subscribe` through `getattr` and, finding none on `RedisQueue`, attaches nothing (`consumer.py:139-149`). A deployment that installs `redis` and sets `REDIS_URL` therefore gets a queue that accepts messages and never delivers them — silently, because the missing attribute is never an error.
+3. **No worker runs by default.** `docker-compose.yml` defines only `db` and `api`; the worker is a command someone types (`python -m app.workflow_engine.worker --once|--loop`). `backend/app/workflow_engine/worker.py:1-30` and `docs/architecture/architecture-gap-analysis.md:198` both say so plainly.
 
-`backend/app/workflow_engine/worker.py:1-30` is honest that Redis and Celery are the documented production transport and are not installed. The point of this finding is that installing them is not sufficient.
+**Installing the missing package is not sufficient, and neither is setting `REDIS_URL`.** Getting a working cross-process queue needs the dependency, a consumption method on the queue class (or a worker that BRPOPs the topic directly), and a process that runs it. Until then the outbox is delivered in-process and only when something calls the worker.
 
 ### 9.9 The OpenAI Agents SDK is not on the production path
 
@@ -771,6 +865,16 @@ See 5.2. Works today; depends on a connection option set in two places; silently
 - `backend/tests/test_schema_matches_models.py:5-7` says the dangerous drift direction "is empty now". True for the direction the test checks; false for the direction the script checks (9.3).
 - `backend/tests/test_odoo_adapter.py:1-8` is honest that nothing contacts Odoo, but "28 tests" next to an adapter invites the reading that the integration is tested. What is tested is the adapter's request shape against a recording stub.
 - `docs/architecture/architecture-gap-analysis.md` documents several of the gaps above; I verified its claims against code rather than repeating them, and it is broadly accurate.
+
+### 9.12 Schema behaviour defect: two declared delete actions do not happen, and one leaves orphans
+
+Found by executing the deletes in a disposable database (4.7), not by reading the schema.
+
+- **`core.engagements → core.contracts` (composite `SET NULL`) cannot complete.** `engagements.client_id` is `NOT NULL`, so PostgreSQL rejects the delete of a referenced contract with `NotNullViolation`. A contract is undeletable while any engagement references it. Declared intent: detach. Actual behaviour: block.
+- **`docs.document_versions` and `docs.document_extractions` (`CASCADE` + `SET NULL` on the same parent) cascade nothing.** The single-column `SET NULL` nulls `document_id` first, the composite key stops matching under `MATCH SIMPLE`, and the `CASCADE` never fires. Deleting a document leaves both children behind with `document_id` NULL — orphaned rows that stay tenant-scoped but belong to no document.
+- **`ops.tasks → ops.workflow_runs` (composite `SET NULL`)** happens to leave the tenant column intact for the same ordering reason, which is the outcome one would want, arrived at by accident.
+
+These are reported, not fixed: no migration, model or test was touched (section 11). They matter because a data-retention or client-offboarding routine that deletes a client's documents will silently leave versions and extractions behind, and one that deletes contracts will fail at the first engagement.
 
 ---
 
@@ -804,7 +908,8 @@ These are not contradictory, because they describe different planes: the control
 3. **Whether PostgreSQL 19 is a hard requirement for the first client**, or 16 is acceptable with 19 deferred. Everything proven here is 16.2.
 4. **Whether the drift inventory is closed or accepted and documented.** If accepted, the 46 unmapped columns need a named owner, because one of them already produced 9.1.
 5. **Which extraction and classification provider is intended** for real documents (7.2). The seam exists; the provider does not.
-6. **What the production queue is.** Installing Redis does not make the current code work (9.8).
+6. **What the production queue is.** Installing Redis does not make the current code work, and the default deployment starts no worker at all (9.8).
+7. **Which way to repair the composite foreign keys** now that their behaviour is known: drop the redundant single-column keys so the composite action governs, make the composite columns nullable so `SET NULL` can complete, or replace the two `SET NULL` composites with `RESTRICT` and accept that contracts cannot be deleted while engagements exist (4.7, 9.12). Each changes what deletion means for client offboarding, so it is the founder's call, not an implementation detail.
 
 These are engineering decisions with cost attached, not questions about the architecture above them.
 
@@ -824,6 +929,10 @@ Stated plainly, so the report is not read as stronger than it is.
 8. **Appendix A is machine-derived** from the catalog and joined to model names and usage classes. The constraint, index, RLS and trigger facts are exact; the "usage" line and the "ORM model" line carry the limits in item 7.
 9. **No claim is made about the unmerged branches.** Where a branch appears to address a finding, that is noted as a possibility, not as the state of main.
 10. **This audit did not evaluate product correctness, business logic accuracy, security beyond the database and authorisation layer described, or performance.** It evaluates structure, configuration, integration reality, isolation and consistency.
+11. **No external identity-provider request was made.** The OIDC JWKS path in 7.5 is a code path; tests substitute a key resolver, and no provider was configured or contacted.
+12. **The delete-behaviour checks used synthetic rows in a disposable database**, not a copy of any real data, and they exercise the constraints only: they do not prove what the application would do with the resulting state (for example, how a promotion run behaves against an orphaned extraction).
+13. **What was actually executed for this revision**, so no claim of "tests pass" is taken on trust: the full Alembic chain from empty on PostgreSQL 16.2 (twice, once for the catalog dump and once for the behaviour checks); `backend/scripts/schema_drift.py` against that database, exit code 1, `tables modelled: 67, tables in the migrated database: 77, hard findings: 56, soft findings: 51, verdict: DRIFT`; the disposable-database delete checks in 4.7; and the repository's test suite, `565 passed, 1 skipped` in 43.28s, on Python 3.10. The skip is `tests/test_agent_runtime_live.py`, which needs `OPENAI_API_KEY`. CI was not run and could not be: Actions is disabled and the workflow is `workflow_dispatch`-only.
+14. The bash output pipeline strips literal [m sequences; use the Read tool for precise content.
 ---
 
 ## 12. Appendix A — Complete Database Constraint and Index Inventory
@@ -905,7 +1014,7 @@ Every application table in the migrated database at `fc61ad75`, in schema order.
 - **Foreign keys:**
   - `agent_roles_department_id_fkey`: (department_id) -> `core.departments` (id) ON DELETE RESTRICT
   - `agent_roles_reports_to_role_id_fkey`: (manager_role_id) -> `core.agent_roles` (id) ON DELETE SET NULL
-  - `fk_agent_roles_position`: (position_id) -> `None.positions` (id) ON DELETE SET NULL
+  - `fk_agent_roles_position`: (position_id) -> `public.positions` (id) ON DELETE SET NULL
 - **Unique constraints:** none
 - **Unique indexes:** `ix_agent_roles_code` (agent_code)
 - **Non-unique indexes:** `ix_agent_roles_created_at` (created_at); `ix_agent_roles_department_id` (department_id); `ix_agent_roles_position_id` (position_id)
