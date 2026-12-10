@@ -36,7 +36,7 @@ It is deliberately compact. It does not restate the business plan, the 81 job sp
 Rules for reading a conflict:
 
 1. **Architecture conflicts** resolve upward to this document. If a supporting specification disagrees with an accepted decision here, the decision wins and the specification is corrected or annotated.
-2. **Implementation-status conflicts** resolve to the Master Implementation Checklist. Nothing is "done" because its architecture is documented; a task is complete only under the checklist's own definition of done.
+2. **Implementation-status conflicts** resolve to the Master Implementation Checklist. Nothing is "done" because its architecture is documented; a task is complete only under the checklist's own definition of done, and documenting this blueprint verifies nothing — every task in the checklist stays unchecked until the checklist's own evidence rules are satisfied.
 3. **Historical documents are never wrong about their own date.** A baseline-scoped statement ("at commit X, nothing named ERPNext") stays as written even when the tree has moved on; current state is carried by dated reconciliation sections, never by rewriting history.
 4. The four founder source blueprints (`docs/mvp-business-blueprint.md`, `docs/master-blueprint.md`, `docs/agent-workforce-specification.md`, `docs/service-delivery-blueprint.md`) are archived source evidence. Their original text is preserved verbatim; reconciliation notices at the top of each mark what the accepted architecture has since decided.
 
