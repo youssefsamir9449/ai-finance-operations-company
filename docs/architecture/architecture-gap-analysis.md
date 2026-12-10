@@ -1119,3 +1119,24 @@ R3 (section 8.3) is implemented in pull request #7, branch `test/knowledge-tenan
 **What the page does not show.** The published page does not render `status.generated.json`: the generated status section was taken off the page at the founder's request in an earlier round, and `test_the_page_keeps_the_board_and_the_app_but_not_the_status_block` fails if it returns. So the figures above are verified by the generator's `--check` and by the freshness test in `test_status_board.py`, not by the page. Republishing was still required, because the artifact is part of the tree the File is built from and the generation has to name the tree that carries the current figures.
 
 **What this does not claim.** That knowledge retrieval exists, that it is behaviourally isolated, or that the policy's predicate is correct under load. The predicate is reviewed in section 6.2 and is the standard `corporate_scope OR client_id = tenant` shape. The first real retrieval path must arrive with its own cross-tenant test.
+
+### 13.9 R4 after implementation
+
+R4 (section 8.4) is implemented in pull request #8, branch `docs/reconcile-verified-implementation`, cut from `main` at the merge of PR #7 (`82f610f`). The dependency gate was checked before any branch existed: PR #7 is merged (merge commit `82f610ff4dd97ef050919678b8bbca7d15f07c85`, "Merge pull request #7"), `git merge-base --is-ancestor a7b14d4 origin/main` exits 0 so the merged tree carries the final R3 documentation correction, and CI on that merge commit was green (run 48558753479). The gate was decided on the git graph and that run, not on the GitHub integration's `merged` field, which reported `false` for every pull request in this repository, including #6, which is merged.
+
+**Files modified.** Six: `docs/tis-001-coverage.md`, `docs/milestone-9-client-portal.md`, `docs/api-contracts.md`, `README.md`, `docs/architecture/architecture-gap-analysis.md`, and one module docstring in `backend/app/integrations/transport.py`. No test, migration, router, model, generator, CI file, figure or File source changed. `docs/deployment-config.md` was inspected and left alone, because it was already accurate.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| the File's copies | `python3 scripts/sync_file_sources.py --check` | `all 20 File copies match frontend/src` |
+| the adapter test counts | `grep -c "def test_"` over `backend/tests/test_integration_adapters.py` and `backend/tests/test_odoo_adapter.py` | 7 and 28 |
+| the registry is empty | `grep -rn "_ADAPTERS\|register(" backend/app` | `_ADAPTERS = {}` in `registry.py`; apart from that module's own definition the only `register(` in `backend/app` is the workflow queue registrar in `workflow_engine/consumer.py`, so no accounting provider is ever registered |
+| the verify endpoint refuses | `backend/app/modules/integrations/router.py` read | `registry.get(provider)` raises `AdapterUnavailable` (503) before any adapter call |
+| the reporting field | `grep -n "review_status\|publication_status\|delivery_status" backend/app/modules/reporting/router.py` | `ReportingRunOut` carries `review_status` and `publication_status`; no `delivery_status` |
+| the RLS walk | `backend/tests/test_rls_coverage.py` read | walks `pg_class`/`pg_policy` for every table carrying a `client_id` column, plus one behavioural probe on `ops.task_dependencies` |
+| the corrected claims are gone | `grep -rn "Odoo adapter is written\|an adapter does not exist" docs README.md`, and the same over `docs/` and `README.md` for `postgres:19` and for `delivery_status` in `docs/api-contracts.md` | no matches outside the findings register, which keeps them as history |
+| CI on the documentation commit | GitHub Actions run 48560012473 on `6a1650e`, pull request #8 | `success`; `backend tests`, `migration chain from an empty database`, `frontend typecheck and build`, `no credentials in the tree` and `build the API image` all green |
+
+The backend suite was not run locally: its dependencies are not installed in this environment and installing packages is outside the task's scope, so the CI run is the executed test evidence for this head and no local suite result is claimed. The job logs need repository admin rights through this session, so the per-job conclusions above are the workflow run's own record rather than a transcript of each job.
+
+**What this does not claim.** No live Odoo, ERPNext, QuickBooks, Xero or Zoho connection was made; Odoo remains unregistered and no credential, real transport or provider was added; PostgreSQL 19 was not run and stays unverified; reporting delivery is still unbuilt; and the frontend prototype limitations stay distinct from the backend's enforcement. `status.generated.json` was not regenerated and no Files project was rebuilt or republished, so the published page is unchanged and does not carry these corrections.
