@@ -566,9 +566,12 @@ Run on the branch that implements FIT-1, in the repository's own working tree, n
 | the screens still all arrive | the same run | `test_the_file_carries_every_live_screen` passes: 16 founder tabs and 9 portal tabs still present |
 | the File typechecks as a Files project | `npx tsc -p file-status --noEmit` | exit 0 |
 | the published page makes no external request | the built File opened in a browser; `performance.getEntriesByType('resource')` read from the frame | 16 resource entries, every one same-origin on the Files host; zero external origins. Founder: 16 tabs render with data and no error text. Client: 9 tabs render. Banner visible in both. Console clean. A simulated approval moved the pending count 3 to 2 |
-| publication | `tools file build`, then `tools file publish` | see the paragraph below |
+| publication | `tools file build`, then `tools file publish` | generation **29**, revision `filerevision-01M9FY6B3994QM4SVHM3Y39AEH`, access `PRIVATE`, https://files.instinct.com/9b29z7hceo6b |
+| the published page itself | the plain File URL opened in a browser after publication; `performance.getEntriesByType('resource')` read again | redirects to the published revision; 16 resource entries, all same-origin; banner present; both personas present; no error text |
 
-The demonstration was verified in a browser against a Files build of the same tree, before publication: both personas, every tab, the permanent banner, the in-memory simulation, and the resource timeline above. The published generation is recorded in the pull request that carries this change and in the commit that follows it, so this file does not claim a generation that a reader cannot check.
+The demonstration was verified in a browser against a Files build of the same tree, before publication: both personas, every tab, the permanent banner, the in-memory simulation (approving one request moved the pending count from 3 to 2), the portal's access-boundary panel answering "مرفوض (404)" for another client's records, and the resource timeline above. The same revision was then published as generation 29 and checked again at the plain File URL.
+
+CI on the head `b67a25f`, run `48544117916` (event `pull_request`, pull request #6), concluded `success` with all five jobs green: backend tests (`499 passed, 1 skipped`, then `status figures match this run and this tree` and `all 20 File copies match frontend/src`), no credentials in the tree, migration chain from an empty database, frontend typecheck and build, and the API image build.
 
 ---
 
