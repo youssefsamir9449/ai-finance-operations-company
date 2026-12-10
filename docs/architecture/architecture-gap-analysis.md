@@ -1,0 +1,927 @@
+# Architecture Gap Analysis and Implementation Roadmap
+
+| Field | Value |
+| --- | --- |
+| Document | Architecture gap analysis against ADR-001 and the AI Finance Operations Agency target |
+| Repository | `youssefsamir9449/ai-finance-operations-company` |
+| Branch | `docs/architecture-gap-analysis`, cut from `main` at `100001f51b81b6078dccb416e4b7da957fb661a8` |
+| Starting `main` SHA | `100001f51b81b6078dccb416e4b7da957fb661a8` ("Merge pull request #2 from youssefsamir9449/docs/maintenance-reconcile-frontend-docs-and-sync-root", committed 2026-12-10 12:21:24 +0200) |
+| Analysis date | 2026-12-10 |
+| Scope | Analysis and documentation only. No source, test, migration, CI or deployment file is modified by this change. |
+| Supersedes | Nothing. It reconciles the findings register in ADR-001 section 2.6 and adds new findings. |
+| Reference architecture | `docs/architecture/ADR-001-frontend-application-boundaries.md` on `main` at the SHA above |
+
+Every claim carries the path it came from. Where a claim rests on a document rather than on code, the document is named. Where something could not be verified, it is labelled **UNVERIFIED** and the exact check that would settle it is given. Nothing in this document is a production-readiness statement.
+
+Two conventions used throughout:
+
+- **Status** is one of `Implemented`, `Partially implemented`, `Missing`, `Inconsistent`, `Unverified`, `Deferred by decision`, as section 5 of the task defines them.
+- **Confidence** is `High` (read in code and exercised by a test), `Medium` (read in code, not behaviourally tested), `Low` (inferred from documentation or incomplete evidence).
+
+---
+
+## 0. Preflight, as required by section 1 of the task
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Current branch and working tree at the start | `main`, clean, no local modifications | `git status --porcelain` empty before the branch was created |
+| PR #1 merged into `main` | Yes | merge commit `50d3ad7` "Merge pull request #1 from youssefsamir9449/docs/adr-001-frontend-application-boundaries"; PR head `af68fed` |
+| PR #2 merged into `main` | Yes | merge commit `100001f`, which is the current `main` head; PR head `dd63dc2` |
+| Starting from the latest `main` | Yes | branch `docs/architecture-gap-analysis` created from `100001f` |
+| Exact starting SHA recorded | `100001f51b81b6078dccb416e4b7da957fb661a8` | `git rev-parse HEAD` after checkout |
+| ADR-001 exists on `main` | Yes | `git cat-file -e origin/main:docs/architecture/ADR-001-frontend-application-boundaries.md` succeeds; 579 lines |
+| Complete ADR read | Yes | Read in full, including the findings register in section 2.6, the security section 8 and the open decisions in section 13 |
+| No earlier agent report used as evidence | Yes | Every statement below was re-derived from the tree at `100001f`; the prior task reports were not treated as facts about the repository |
+
+The founder's message states PR #2 is merged. It was verified rather than taken as given: the merge commit is the current `main` head, and PR #2's own commit `dd63dc2` is its second parent.
+
+---
+
+## 1. Executive Summary
+
+### 1.1 What this repository is today
+
+It is a single-repository, single-database operations platform for an AI finance agency, with a working backend skeleton and a live frontend, and no accounting system connected to it at all.
+
+Verified in code: 67 mapped tables across eleven Postgres schemas, 38 Alembic revisions (head `0037_rls_coverage`), 175 route registrations, 40 permission codes, 13 agent tools behind a gateway, a workflow engine with leases and a transactional outbox, an approval engine with payload-hash binding, agent sessions with a 30-day content retention rule, and forced row level security on every table that carries `client_id`. The backend is 17,855 lines under `backend/app`. The frontend is 12,358 lines under `frontend/src`, serving 16 founder tabs and 9 client portal tabs behind one authentication gate. CI runs five jobs on every pull request.
+
+Verified absent: any reference to ERPNext anywhere in the repository (`grep -ri erpnext` returns nothing), any provisioning code, any per-customer database or site, any configured accounting provider, any chart of accounts, any invoice ingestion, any report rendering or delivery, any secret store, and any environment beyond local development.
+
+### 1.2 Maturity, stated without a score
+
+The platform is a **strong internal-operations foundation with no client books behind it**. The parts that decide who may see what, what an agent may do, and what an approval must record are built and tested. The parts that connect the agency to a client's actual accounting system are absent, so every finance screen today shows records the platform itself created, not data from a customer's ledger.
+
+That is the correct reading of the code. A screen exists for the general ledger, accounts payable work, reconciliations, reporting and closing, and the tables behind several of them are real. None of it reaches an external accounting system, and no document in the repository claims otherwise: `docs/tis-001-coverage.md` states that nothing is ever posted to an external system and that no chart of accounts exists.
+
+### 1.3 Main architectural strengths
+
+1. **Tenant isolation is enforced in the data layer, not the UI.** `clients.id` is the tenant; every client-scoped table carries `tenant_id`; RLS is enabled and forced; the runtime role `acos_app` owns nothing and has no `BYPASSRLS`; scope is set per transaction from the persisted user record (`backend/app/core/deps.py::get_principal` calls `apply_scope`). CI proves the runtime role sees zero rows without a scope (`.github/workflows/ci.yml`, migrations job).
+2. **Authorisation is checked per route, and the check is itself tested.** `backend/tests/test_permission_coverage.py` walks the routers with `ast` and fails a route that declares no `require(...)`; `backend/tests/test_permission_matrix.py` walks the live app and fails a route that answers a caller lacking its permission; `backend/tests/test_body_tenant_guards.py` fails a handler that accepts a `client_id` in a body without reaching `ensure_tenant_access` or `effective_tenant_filter`.
+3. **Agent actions cannot authorise themselves.** The tool gateway is the only route from a model to a protected system (`backend/app/agent_runtime/gateway.py`), every restricted tool refuses without an approved request, and the approval engine compares a canonical payload hash at execution time (`backend/app/approval_engine/service.py::payload_hash`).
+4. **The workflow engine is durable by construction.** Every transition writes a `task_events` row and an outbox row in the same transaction; runs are claimed with a conditional `UPDATE` lease (`backend/app/workflow_engine/engine.py`), so a stopped worker loses nothing.
+5. **Figures and copies are generated, not typed.** The status board's numbers come from a pytest junit and the Alembic graph (`backend/scripts/build_status.py`), and the File's 21 source copies are written by `backend/scripts/sync_file_sources.py`, with both checked in CI.
+6. **The documents state what is unproven.** `docs/tis-001-coverage.md`, `docs/deployment-config.md` and `docs/operations/runbook.md` label each capability PROVEN, UNPROVEN or NEEDS ACCOUNT. That is rare and it is the reason this analysis could be done quickly and honestly.
+
+### 1.4 Main blockers
+
+| Blocker | Why it blocks | Evidence |
+| --- | --- | --- |
+| No accounting system integration, and no ERPNext reference at all | The business operates client books in an isolated ERPNext Site per customer. Nothing in the repository names ERPNext, and the only adapter written is Odoo, which is unregistered and has never been connected. | `grep -ri erpnext .` empty; `backend/app/integrations/accounting/registry.py` `_ADAPTERS = {}`; `backend/app/integrations/accounting/odoo.py` |
+| No provisioning path from a client to an isolated Site or database | Multi-tenant target is one Site and database per customer. Today there is one shared database and no code that creates anything per customer. | no `provision` in `backend/`; `core.client_accounting_configurations` holds only free-text `accounting_system` and `external_entity_reference` |
+| No secret storage | A per-customer ERPNext key cannot be held today: configuration is environment variables only, and no secret manager exists. | `backend/app/core/config.py` (env only); `docs/operations/runbook.md` line 97: secrets management UNPROVEN |
+| No chart of accounts, no invoices, no report rendering or delivery | Journal promotion refuses without mapping rules; accounts payable has no invoice object; a released report is never rendered or sent. | `docs/milestone-8-reporting-documents.md` sections 4 and 6; `docs/milestone-9-client-portal.md` "Not built" |
+| The Status Dashboard's app view points at a host that is down | The published File's application tab signs in against `frontend/file-status/src/api/config.ts`. On 2026-12-10 at 12:25 EET that host answered HTTP 502. | live check in section 11.2 |
+
+### 1.5 Top risks
+
+1. **The target architecture and the code are describing different products.** The target is ERPNext per customer; the code is a self-contained ledger-lite with an Odoo adapter. Every finance milestone built before this is settled will be built twice.
+2. **Credentials without a secret store.** The moment a real per-customer ERPNext key exists, it must live somewhere that is not `backend/.env` and not a database column. No such place exists.
+3. **A published page that depends on a tunnel.** The File's app view is coupled to a preview host outside the repository, and the coupling is invisible to CI. That risk has now materialised (HTTP 502).
+4. **Documentation that contradicts code in five places** (section 5, findings F-01 to F-05). Each one is the kind that makes an agent or a person do the wrong work confidently.
+5. **The client-facing surface is inside the founder bundle.** A client identity downloads founder code today. ADR-001 records the boundary; the code does not yet honour it.
+
+### 1.6 Recommended next milestone
+
+**Milestone 10: Accounting Integration Foundation, one real per-client connection behind a secret store.** Named once, with its reasoning, in section 8.1.
+
+It comes first because the product's core promise is that the agency operates a client's books, and today there is no path from a client record to any accounting system. Everything downstream in the target architecture (accounts payable, close, reporting with real numbers, agent workflows over real ledgers) is blocked behind it, and it is the only milestone that both creates a new capability and closes the two P1 security gaps (no secret store, no per-tenant integration identity) that the capability would otherwise create.
+
+---
+
+## 2. Verified current-state architecture
+
+Everything in this section was read in the tree at `100001f`. Tests are named where they exist; where a behaviour rests on code without a test, the confidence is Medium.
+
+### 2.1 Applications
+
+```mermaid
+flowchart TB
+  subgraph repo["One repository"]
+    A["frontend/ (Vite + React)<br/>index.html to src/main.tsx<br/>src/root.tsx gate"]
+    A -->|corporate_scope true| S["Shell: 16 founder tabs"]
+    A -->|corporate_scope false| P["PortalShell: 9 client tabs"]
+    A --> B["App.tsx blueprint deck<br/>static sample data"]
+    F["frontend/file-status/<br/>Instinct Files project"]
+    F --> F1["board.tsx<br/>generated status board"]
+    F --> F2["root.tsx<br/>the real app, same gate"]
+    F2 -->|API_BASE_URL| X["external preview host<br/>api/config.ts"]
+    B2["backend/ FastAPI"] --> DB[("PostgreSQL 16<br/>9 schemas, 67 tables<br/>RLS forced")]
+    S -->|/api/v1| B2
+    P -->|/api/v1| B2
+    B2 -->|static mount /app| A
+    B2 --> AR["agent_runtime<br/>runner, gateway, budgets"]
+    B2 --> WE["workflow_engine<br/>lease, outbox, retry"]
+    B2 --> AE["approval_engine"]
+    B2 --> SE["security_engine<br/>5 kill switches"]
+    AR -->|httpx, OPENAI_API_KEY| M["OpenAI chat completions"]
+    B2 --> INT["integrations/<br/>adapter protocol + Transport seam<br/>registry EMPTY"]
+    INT -.->|nothing connected| EXT["no accounting system"]
+  end
+```
+
+| Application | Build | Entry | Serves | State |
+| --- | --- | --- | --- | --- |
+| Company Admin (`frontend/`) | `vite build`, output `frontend/dist` | `frontend/index.html` to `src/main.tsx` to `src/root.tsx` | the API mounts it at `/app` (`backend/app/main.py`) | Implemented, in use |
+| Client Portal | none of its own | `frontend/src/live/portal.tsx`, selected by `root.tsx` | inside the Company Admin bundle | Partially implemented: 9 wired tabs, not a separate application |
+| Status Dashboard (`frontend/file-status/`) | Files platform renderer | `src/App.tsx` | `https://files.instinct.com/9b29z7hceo6b` | Implemented and published, with the FIT-1 deviation |
+
+### 2.2 Backend structure
+
+`backend/app/api.py` includes 20 routers: health, auth (identity), organization, agents, clients, permissions, security, approvals, budgets, tasks, workflows, documents, finance, integrations, reporting, support, sessions, exceptions, dashboard, and the task run router. That is 175 route registrations in total (170 in `modules/*/router.py`, 3 in `tasks/run_router.py`, 2 in `core/health.py`).
+
+Engines sit beside the modules and are imported by them, not the other way round: `agent_runtime/`, `approval_engine/`, `security_engine/`, `workflow_engine/`. `backend/app/tool_gateway/` exists as a package holding only an empty `__init__.py`; the gateway itself is `agent_runtime/gateway.py`.
+
+Separation, assessed against the six responsibilities the task names:
+
+| Responsibility | Where it lives | Assessment |
+| --- | --- | --- |
+| Identity and access management | `modules/identity`, `core/security.py`, `core/deps.py`, `modules/permissions` | Clean seam: two providers behind one `IdentityProvider` protocol; permissions reloaded per request |
+| Agency control plane | `modules/organization`, `modules/clients`, `modules/engagements`, `modules/budgets`, `modules/agents` | Exists, but "control plane" stops at records; nothing provisions or controls an external system |
+| Customer and tenant management | `modules/clients` (`core.clients`, `core.client_entities`) plus `identity.client_memberships` | Present as data; no lifecycle automation, no offboarding |
+| Accounting integration layer | `integrations/accounting/{base,odoo,registry}.py`, `integrations/transport.py`, `modules/integrations/router.py` | Seam only. Registry empty, no transport implementation |
+| Agent and workflow execution | `agent_runtime/`, `workflow_engine/`, `modules/tasks`, `modules/workflows` | Real execution machinery; no business executors registered |
+| Audit and operational monitoring | `modules/audit`, `modules/dashboard`, `monitoring.*` tables | Append-only audit exists; no read API, no metrics export, no alerting |
+
+Oversized modules worth noting, with line counts: `modules/finance/router.py` (858), `shared/seed/bootstrap.py` (637), `modules/documents/router.py` (545), `modules/clients/router.py` (531), `workflow_engine/engine.py` (517), `integrations/accounting/odoo.py` (507), `agent_runtime/gateway.py` (451), `modules/agents/router.py` (461).
+
+### 2.3 Identity, sessions and authorisation
+
+- **Providers.** `LocalPasswordProvider` (bcrypt + HS256 JWT, 60-minute access token) and `OIDCProvider` (JWKS, issuer, audience) behind `IdentityProvider` (`backend/app/modules/identity/provider.py`). `AUTH_PROVIDER` selects one. `Settings.assert_runtime_safe` refuses to boot outside development with local auth, a short `JWT_SECRET`, or missing OIDC issuer and audience (`backend/app/core/config.py`).
+- **Principal.** Built server-side from the persisted user: `corporate_scope = bool(user.is_founder)`, `tenant_id` from the user row, permissions loaded per request (`load_permissions`), so a revoked grant takes effect immediately.
+- **Session revocation.** `_assert_session_active` refuses a token whose `identity.user_sessions` row is missing or revoked (`backend/app/core/deps.py`). OIDC tokens carry no local session and skip the check, by design.
+- **Permission model.** 40 codes: 10 resources times 4 action categories, generated by `build_catalog()` in `backend/app/core/permissions.py` and seeded into `security.permission_catalog`. `require(...)`, `require_any(...)`, `require_corporate` guard routes; `ensure_tenant_access` answers 404, not 403.
+- **Gaps.** No MFA, no workload identity per agent (TIS-001 Part 14.3), no secrets manager (Part 14.4). The OIDC path has never run against a tenant.
+
+### 2.4 Tenant model and isolation
+
+- One PostgreSQL database, one set of schemas (`core`, `identity`, `security`, `ops`, `docs`, `knowledge`, `finance`, `integrations`, `audit`, `monitoring`, `app`).
+- `core.clients.id` **is** the tenant id (`backend/app/modules/clients/models.py` docstring). `TenantScopedMixin` adds `tenant_id` to client-scoped tables. `core.client_entities` models legal entities under a client, with `is_primary`, `functional_currency`, `accounting_framework`.
+- `apply_scope` sets `app.tenant_id` and `app.corporate_scope` as transaction-local settings; policies read them. Two predicate shapes are used: `corporate_scope OR client_id = tenant`, and a derived predicate for `ops.task_dependencies` that reaches the tenant through its task (`backend/migrations/versions/0037_rls_coverage.py`).
+- `backend/tests/test_rls_coverage.py` walks `pg_class`/`pg_policy` and fails when a `client_id` table lacks forced RLS or any policy, and probes `ops.task_dependencies` directly.
+- What this proves and does not prove is set out in section 6.
+
+### 2.5 Client and organisation management
+
+| Capability | State | Evidence |
+| --- | --- | --- |
+| Customers | Implemented as records | `core.clients`, 9 lifecycle states (`prospect` to `archived`) |
+| Legal entities | Implemented as records | `core.client_entities` |
+| Departments, positions, reporting lines | Implemented | `core.departments`, `core.positions`, `core.reporting_relationships`, seeded from `backend/app/shared/seed/data/departments.json` |
+| Users, memberships, roles | Implemented | `identity.users`, `identity.client_memberships`, `identity.user_roles`, `identity.roles` |
+| Onboarding | Partial | `core.client_readiness_checks` exists; no workflow drives it |
+| Offboarding and data retention | Missing | `docs/tis-001-coverage.md` Part 18 scenario 12: "no offboarding path, no data-retention procedure" |
+| Client accounting configuration | Partial | `core.client_accounting_configurations`: `accounting_system` (free text), `external_entity_reference`, `base_currency`, `fiscal_year_start_month`, `status`. Nothing consumes it |
+
+### 2.6 AI agent workforce
+
+| Capability | State | Evidence |
+| --- | --- | --- |
+| Agent registry | Implemented | `core.agent_roles`, `agent_versions`, `agent_prompts`, `agent_tool_profiles`, `agent_instances`, `agent_permissions`; 81 roles seeded from `backend/app/shared/seed/data/roles.json` |
+| Identity and versions | Implemented | role to version to prompt; `POST /agents/{id}/versions`, `/approve` |
+| Capabilities and tools | Implemented, narrow | 13 tools in `agent_runtime/gateway.py`: 4 read, 1 preparation, 2 controlled write, 6 restricted (5 refuse unconditionally, `execute_payment` refuses without an approval and has no payment path behind it) |
+| Execution lifecycle | Implemented | `agent_runtime/runner.py`: load, build context, call model, route tools, validate output, record usage and cost |
+| Model provider abstraction | Partial | `ModelClient` protocol with `OpenAIClient`; an OpenAI Agents SDK adapter exists (`agent_runtime/sdk.py`) but the runner uses the direct client and no live call has ever run |
+| Budgets and cost | Implemented | `monitoring.budgets`, `usage_records`, `cost_records`; warn 70, throttle 85, stop 100 percent; increase needs a second founder's approval |
+| Human-in-the-loop | Implemented | gateway asks `approval_engine` before a controlled or restricted action; payload hash re-checked at execution |
+| Safety and output validation | Implemented | `jsonschema` validation, prompt-injection labelling of document content, secrets excluded from prompts (`tests/test_security_controls.py`) |
+| Agent sessions | Implemented | `core.agent_sessions`, `_turns`, `_metadata`; 30-day content purge, 12-month metadata purge (`modules/sessions/retention.py`) |
+| Evaluation, execution history UI, governed activation | Missing | `docs/tis-001-coverage.md` Part 15 lists them as not built |
+
+The honest summary: this is a real execution engine for one agent at a time, with no business task types wired to it. `POST /tasks/{id}/run` reaches `runner.run_task`, which needs an OpenAI key that no environment holds; without one it answers 503 (`MissingApiKey` is mapped to `Unavailable`).
+
+### 2.7 Tasks, workflows and approvals
+
+- **Tasks.** Create, list, get, patch, assign, cancel, retry, events, evidence; `ops.task_dependencies` with dependency types; `ops.task_handoffs`. State changes write `ops.task_events`.
+- **Workflows.** `ops.workflow_definitions`, `workflow_versions`, `workflow_runs`, `workflow_steps`; create, version, activate, start run, pause, resume, cancel.
+- **Execution.** `workflow_engine/engine.py` claims a run with a lease, executes only on `ready -> in_progress`, writes task events and outbox rows in one transaction. Retry policy classifies failures (`workflow_engine/retry.py`). The consumer is idempotent through `ops.consumed_events`.
+- **The gap that matters.** `EXECUTORS` is an empty registry and `executor_for()` falls back to `_default_executor`, which returns `{"status": "ok", "task_code": ...}`. No business step does any work. A workflow run today advances through states and records that it did so; it does not bookkeep, reconcile, extract, or post anything.
+- **Queue.** In-process by default; a Redis transport is written but has never run (no Redis in the environment). The worker is a process someone starts (`python -m app.workflow_engine.worker`), not a daemon.
+- **Approvals.** `security.approval_policies`, `approval_requests`, `approval_decisions`; five named queues; segregation of duties; expiry; escalation; payload-hash binding; audit event per transition (`modules/approvals`, `approval_engine/service.py`).
+
+### 2.8 Accounting operations, capability by capability
+
+The task asks for seven levels per area. This is what the tree supports.
+
+| Area | UI | API and persistence | Business logic | External system | Automated or agent-driven | Validation and approval | End-to-end tested |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| General ledger | Yes (`#ledger`) | Yes (`journal_drafts`, `journal_draft_lines`) | Yes: balanced draft enforced in `finance/service.py` | No | Tool `save_journal_draft` exists; no posting path | Promotion needs an approved request | Yes for drafts (`tests/test_transaction_drafts.py`, `test_promotion.py`) |
+| Accounts payable | No | No invoice object | No | No | No | No | No (`docs/tis-001-coverage.md`: "no invoice ingestion exists") |
+| Accounts receivable | No | No | No | No | No | No | No |
+| Bank reconciliation | Yes (`#reconciliations`) | Yes (`reconciliation_runs`, `reconciliation_items`) | Partial: unmatched items kept, completion endpoint | No feed; CSV statement import only (`integrations/banking/statements.py`) | No | No | Yes for the API (`tests/test_banking_statements.py`) |
+| Financial close | No dedicated screen | `finance.closing_periods` model only | No | No | No | No | No |
+| Financial reporting | Yes (`#reports`, portal Reports) | Yes (`reporting_runs`) | Two states: review and delivery | No rendering, no delivery | No | Release needs an approved request | Yes for the state machine (`tests/test_reporting.py`) |
+| Fixed assets | No | No | No | No | No | No | No |
+| Tax operations | No | No | No | No | No | No | No |
+| Management reporting | Partial, dashboard only | `dashboard/*` endpoints | Counts, not statements | No | No | No | Yes for the counts |
+| Budgeting and forecasting (client) | No | `monitoring.budgets` is agent cost control, not client budgets | No | No | No | Increase needs approval | Cost budgets only |
+| Document processing | Yes (`#documents`) | `docs.documents`, `document_versions`, `document_extractions` | Checksums, scan gate, extraction queue | No | Extraction provider is `none` | Validation decision per extraction | Yes for upload, scan gate, versions (`tests/test_documents_api.py`) |
+| Journal preparation and validation | Yes | `finance.transaction_staging` to journal draft | Deterministic mapping rules, refusal paths | No | Classification provider is `none` | Promotion needs an approved request | Yes (`tests/test_promotion.py`) |
+
+Two things this table must not be read as saying: a filled "UI" cell means a screen exists, not that the workflow behind it runs, and a filled "API and persistence" cell means the platform can store its own records, not that a client's books are anywhere in it.
+
+### 2.9 Documents and financial data
+
+Implemented: upload ticket (15 minutes, signed, tenant-named), content stored on a filesystem path (`DOCUMENT_STORAGE_PATH`, default `var/documents`), sha256 checksums compared on write, versions, download ticket, scan gate that fails closed (`pending_scan` stays until a scanner verdict; no scanner provisioned means `POST /documents/{id}/scan` answers 503 and extraction is refused), extraction queue with a review decision, tenant check on every document read (404 for another tenant's document).
+
+Missing: object storage, real malware scanning, OCR or model extraction (`EXTRACTION_PROVIDER` is `none`), retention and deletion policy, download audit beyond the audit event written on scan.
+
+### 2.10 Audit, observability and operations
+
+- **Audit.** `audit.audit_events` and `audit.access_logs`; `modules/audit/service.py::record`; append-only enforced by a trigger and revoked `UPDATE`/`DELETE` for the runtime role (migration 0013). Denied requests and failed logins are recorded on their own transaction so a rollback cannot erase them. **No read API**: `modules/audit` has `models.py` and `service.py` only, no router, so audit events cannot be read through the API at all.
+- **Logging.** Structured logging in the worker and version reporting (`core/pg_version.py`). No log shipping.
+- **Metrics, tracing, alerting, SLA.** Absent (`docs/tis-001-coverage.md` Part 16).
+- **Health.** `GET /health` and `GET /health/db` (server version, runtime role, count of tables with RLS).
+- **Backup and restore.** `tests/test_dump_restore.py` proves dump, restore, per-table digest comparison, RLS and grant survival. No PITR, no WAL archiving, no script, no bucket.
+- **Environment separation.** Development exists; staging and production are documented and never deployed (`docs/operations/runbook.md`).
+- **Secrets.** Environment variables only. CI scans the working tree for credential shapes (`.github/workflows/ci.yml`, `secrets` job).
+
+### 2.11 Testing and delivery
+
+| Item | Value | Evidence |
+| --- | --- | --- |
+| Backend test files | 64 | `backend/tests/*.py` |
+| Test functions declared | 461 | `grep -c "^def test_"` across the suite |
+| Last recorded suite result | 486 passed, 1 skipped, 0 failed | `frontend/file-status/src/status.generated.json`, generated 2026-12-10T12:15:14+02:00 from a run at `50d3ad7` |
+| Migration chain | 38 revisions, head `0037_rls_coverage` | `backend/migrations/versions/` |
+| CI jobs | 5: backend tests, frontend typecheck and build, migration chain from an empty database, credential scan, API image build | `.github/workflows/ci.yml` |
+| Frontend checks | `npm run typecheck` covers both tsconfig projects; `npm run build` | `frontend/package.json` |
+| Synchronization check | `python3 backend/scripts/sync_file_sources.py --check` prints "all 21 File copies match frontend/src" | run in this analysis, exit 0 |
+
+The 486 figure is **quoted from the generated file, not measured by this analysis**. Dependencies are not installed in the analysis environment and installing them is prohibited by section 11 of the task, so no test was executed here. What was run is listed in section 13.3.
+
+---
+
+## 3. Target-state architecture
+
+This section translates ADR-001 and the founder's working business architecture into one picture, and labels each element `current`, `target`, or `deferred`. It changes none of the founder's assumptions. Where the repository contradicts one, the conflict is recorded in section 3.3 and carried as a finding.
+
+```mermaid
+flowchart TB
+  subgraph FE["Frontend applications (ADR-001)"]
+    CA["Company Admin<br/>current: frontend/<br/>target: apps/company-admin/"]
+    CP["Client Portal<br/>current: portal.tsx inside the admin bundle<br/>target: apps/client-portal/"]
+    SD["Status Dashboard<br/>current: frontend/file-status/<br/>target: apps/status-dashboard/ if the platform allows"]
+  end
+  subgraph BE["Central platform (control plane)"]
+    API["FastAPI /api/v1"]
+    IDN["Identity and permissions<br/>current: local JWT + OIDC seam"]
+    TR["Tenant registry<br/>current: core.clients + client_entities"]
+    AWR["Agent and workflow runtime<br/>current: real machinery, no business executors"]
+    AUD["Audit and monitoring"]
+    PROV["Provisioning service<br/>TARGET, absent"]
+    SEC["Secret store<br/>TARGET, absent"]
+  end
+  subgraph TEN["Per customer"]
+    S1["ERPNext Site + database (customer A)<br/>TARGET, absent"]
+    S2["ERPNext Site + database (customer B)<br/>TARGET, absent"]
+    E1["Legal entities inside one Site<br/>current: core.client_entities rows only"]
+  end
+  CA --> API
+  CP --> API
+  SD -.->|synthetic data only, FIT-1| SD
+  API --> IDN
+  API --> TR
+  API --> AWR
+  API --> AUD
+  PROV -->|creates and configures| S1
+  PROV -->|creates and configures| S2
+  SEC -->|per-tenant credentials| PROV
+  AWR -->|adapter calls, via Transport| S1
+  AWR -->|adapter calls, via Transport| S2
+  TR --- E1
+  DB[("Platform database<br/>current: one shared PostgreSQL with RLS<br/>target: stays the control plane, not client books")]
+  API --> DB
+```
+
+### 3.1 The target, element by element
+
+| Element | Target | Current | Label |
+| --- | --- | --- | --- |
+| Company Admin | internal operating system: founder dashboard, client management, agent registry, tasks, workflows, approvals, commercial operations, audit | `frontend/`, 16 tabs, 15 wired to the API and the blueprint deck static | current, in the right place by responsibility |
+| Client Portal | separate application with its own build and deployment | `frontend/src/live/portal.tsx`, 9 tabs, inside the admin bundle | current but wrongly bundled |
+| Status Dashboard | engineering status from generated figures, plus a synthetic demonstration through a Demo Stub | published File, board generated, app view calls a live API host | current with a recorded deviation (FIT-1) |
+| Central backend | control plane: identity, tenant registry, agents, workflows, approvals, audit | exists, minus provisioning and credentials | partial |
+| Tenant registry | customer, legal entities, memberships, lifecycle | `core.clients`, `core.client_entities`, `identity.client_memberships` | partial: data model yes, lifecycle automation no |
+| Identity and permissions | OIDC in staging and production, RBAC, tenant context per request | local JWT plus OIDC seam, 40 permission codes, per-request scope | partial: mechanism built, no tenant exists |
+| Agent and workflow runtime | execution engine over real client books with human gates | engine, gateway, approvals, budgets built; no business executors; no external system | partial |
+| ERPNext integration | per-customer Site, adapter, credentials, health | no ERPNext reference; one unregistered Odoo adapter | missing |
+| Provisioning | create and configure a Site and database per customer | nothing | missing |
+| Multiple legal entities per Site | one Site, several companies, each mapped | `core.client_entities` rows with no external mapping | partial |
+| Audit and monitoring | audit trail, metrics, alerting, per-tenant visibility | append-only audit with no read API; no metrics or alerting | partial |
+| Shared packages | only when a second consumer exists | none, and none justified yet | deferred by decision |
+
+### 3.2 What the target does not require
+
+Recording this so a later agent does not build it: the target does not require `apps/` or `packages/` to exist now (ADR-001 section 5.5 and 10), does not require microservices, and does not require the platform database to hold client books. In the target, the platform database stays the control plane and the client's ledger lives in that client's ERPNext Site. That distinction is what makes the ERPNext gap the central one rather than a detail.
+
+### 3.3 Conflicts between the target and the repository
+
+| ID | Conflict | Consequence | Where it goes |
+| --- | --- | --- | --- |
+| C-01 | Target: each customer has an independently isolated ERPNext Site and database. Repository: one shared PostgreSQL, tenant isolation by row, no accounting instance anywhere. | The platform can store records about a client but cannot hold, read or write that client's books. Every finance workflow is a rehearsal until this exists. | P1, roadmap M10 and M11 |
+| C-02 | Target names ERPNext. The only accounting adapter in the repository is Odoo (`backend/app/integrations/accounting/odoo.py`, 507 lines, 28 tests), and `grep -ri erpnext` over the whole tree returns nothing, including every specification document. | If ERPNext is the decision, the Odoo adapter is a second provider to keep or retire; if Odoo is acceptable, the target assumption is wrong. Building further on either without a decision risks doing it twice. | Founder decision FD-1 |
+| C-03 | Target: the platform manages onboarding, provisioning and operational monitoring per customer. Repository: lifecycle states and readiness checks exist; no provisioning, no offboarding, no retention procedure. | A customer can be recorded but not stood up or wound down. | P1, roadmap M11 and M12 |
+| C-04 | Target: one customer Site can contain several legal entities. Repository: legal entities are rows (`core.client_entities`), and the only external reference (`core.client_accounting_configurations.external_entity_reference`) sits on the client, not the entity. | With one Site holding several companies, the mapping has to be entity-level or two entities will resolve to one external company. | P1, roadmap M10 |
+| C-05 | Target: tenant isolation enforced by backend and data layer. Repository: it is. | No conflict. Recorded because it is the platform's strongest asset and the foundation the rest can be built on. | strength |
+| C-06 | Target: the Status Dashboard demonstrates through a synthetic Demo Stub. Repository: it calls a live API host, and that host answered 502 on 2026-12-10. | The published page's app tab cannot sign in, and nothing in CI notices. | P1, finding F-06 and FIT-1 |
+
+---
+
+## 4. Domain-by-domain gap matrix
+
+Status vocabulary and confidence are as defined at the top. "Evidence" names the path that decides the cell.
+
+| Domain | Current state | Target state | Gap | Status | Priority | Evidence | Confidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Frontend boundaries | 3 surfaces in 2 builds, portal inside the admin bundle, File carries 21 copies | 3 independently built applications, no cross-imports | Portal is not an application; the File's sharing mechanism is copy-based | Partially implemented | P2 | `frontend/src/root.tsx`, `frontend/src/live/portal.tsx`, `backend/scripts/sync_file_sources.py`, ADR-001 sections 5 and 10 | High |
+| API contracts and types | `frontend/src/api/types.ts` hand-maintained, nothing generates it, `shared-contracts/` placeholders | one contract source consumed by all applications | Drift reaches a screen, not CI | Inconsistent | P2 | `frontend/src/api/types.ts`; `shared-contracts/{api,enums,schemas,events}/README.md` | High |
+| Identity | local password + JWT, OIDC seam, per-request permission load, session revocation | OIDC in staging and production with MFA | No tenant, no MFA, OIDC path unproven, no workload identity | Partially implemented | P1 | `backend/app/modules/identity/provider.py`, `backend/app/core/config.py::assert_runtime_safe`, `docs/deployment-config.md` "Identity" | High |
+| Tenant model | shared database, `clients.id` is tenant, RLS forced, corporate scope bypasses filters by design | platform control plane with per-tenant books | Platform tenancy exists; per-tenant books do not | Partially implemented | P1 | `backend/app/modules/clients/models.py`, `backend/app/core/database.py::apply_scope`, `backend/migrations/versions/0002_row_level_security_and_grants.py` | High |
+| RLS structural coverage | every `client_id` table forced, at least one policy each, catalog walk in CI | same | none found | Implemented | P2 | `backend/tests/test_rls_coverage.py`, `0037_rls_coverage.py`, CI migrations job | High |
+| RLS policy correctness | hand-written predicates, two shapes, no enumerating test | predicates proven per table | correctness rests on review plus behavioural samples | Partially implemented | P1 | `0002_...py`, `0037_...py`, `backend/tests/test_tenant_isolation.py` | Medium |
+| Application authorisation | `require(...)` per route, AST coverage test, live 403 matrix test, body tenant guard test | same | none found | Implemented | P2 | `test_permission_coverage.py`, `test_permission_matrix.py`, `test_body_tenant_guards.py` | High |
+| Organisation and client management | records for customers, entities, departments, positions, memberships | lifecycle with onboarding and offboarding | no provisioning, no offboarding, no retention procedure | Partially implemented | P1 | `core.clients`, `core.client_entities`, `core.client_readiness_checks`; `docs/tis-001-coverage.md` Part 18 #12 | High |
+| ERPNext integration | nothing, anywhere | per-customer Site through an adapter | total absence | Missing | P1 | `grep -ri erpnext` empty; `backend/app/integrations/accounting/registry.py` | High |
+| Accounting adapter framework | protocol, capability set, registry, Transport seam, one Odoo adapter, stub-transport tests | at least one registered, connected provider | nothing registered, no transport implementation, no credentials | Partially implemented | P1 | `integrations/accounting/{base,odoo,registry}.py`, `integrations/transport.py`, `tests/test_odoo_adapter.py` | High |
+| Tenant provisioning | nothing | create and configure a Site and database per customer | absent | Missing | P1 | no `provision` anywhere in `backend/` | High |
+| Secrets management | environment variables, tree scanned for credential shapes | a store per environment, per-tenant credentials referenced not embedded | absent | Missing | P1 | `backend/app/core/config.py`; `docs/operations/runbook.md` line 97 | High |
+| Agent registry | roles, versions, prompts, tool profiles, instances, permissions; 81 roles seeded | same plus governed activation and evaluation | activation is a status change, not an approval; no evaluation | Partially implemented | P2 | `modules/agents`, `backend/app/shared/seed/data/roles.json` | High |
+| Agent runtime | runner, gateway, validation, usage and cost, sessions, budgets | same, wired to real systems | no business executors, no live model call, tools stop at the platform's own tables | Partially implemented | P1 | `agent_runtime/runner.py`, `agent_runtime/gateway.py` | High |
+| Tasks and dependencies | create, assign, retry, cancel, events, dependencies, handoffs | same | none found | Implemented | P3 | `modules/tasks`, `ops.task_dependencies` | High |
+| Workflow execution | lease, outbox, consumer, retry, pause/resume/cancel | steps that do business work | `EXECUTORS` empty, `_default_executor` returns `{"status":"ok"}` | Partially implemented | P1 | `workflow_engine/engine.py` lines 57 to 69 | High |
+| Approvals | policies, requests, decisions, SoD, hash binding, queues, expiry, escalation | same, plus a read surface for audit | none found in the mechanism | Implemented | P3 | `modules/approvals`, `approval_engine/service.py`, `tests/test_approvals.py` | High |
+| General ledger | journal drafts with balance enforcement, no chart of accounts, no posting | posting to the client's ERPNext ledger | no chart of accounts, no posting, no external ledger | Partially implemented | P1 | `modules/finance`, `docs/milestone-8-reporting-documents.md` section 4 | High |
+| Accounts payable and receivable | nothing | invoice ingestion, matching, aging | absent | Missing | P1 | `docs/tis-001-coverage.md` Part 18 #4 | High |
+| Bank reconciliation | runs and items, CSV statement import | feeds, matching, exceptions | no feed, no matching engine | Partially implemented | P2 | `modules/finance/router.py`, `integrations/banking/statements.py` | High |
+| Financial close | `closing_periods` table only | close checklist and lock | absent | Missing | P2 | `modules/finance/models.py` | High |
+| Financial reporting | reporting runs with review and delivery states | rendering, delivery, client receipt | no rendering, no delivery, no receipt | Partially implemented | P2 | `modules/reporting`, `docs/api-contracts.md` | High |
+| Fixed assets, tax, client budgeting | nothing | in scope per the business blueprint | absent | Missing | P3 | `grep` for asset, tax, forecast in `backend/app` returns no module | Medium |
+| Documents | upload, checksums, versions, scan gate that fails closed, extraction queue | object storage, real scanning, extraction, retention | no storage abstraction, no scanner, no extraction, no retention | Partially implemented | P2 | `modules/documents`, `docs/milestone-8-reporting-documents.md` section 6 | High |
+| Audit | append-only events, denials and logins recorded, no read API | readable audit trail per tenant | no read surface at all | Partially implemented | P1 | `modules/audit` (no `router.py`), migration 0013 | High |
+| Observability | health endpoints, structured logs, cost records | metrics, tracing, alerting, SLA | absent | Missing | P2 | `docs/tis-001-coverage.md` Part 16 | High |
+| Backup and recovery | dump, restore, digest comparison, RLS and grant checks proven | PITR, WAL, drills, off-site | no PITR, no script, no bucket | Partially implemented | P1 | `tests/test_dump_restore.py`, `docs/operations/runbook.md` section 2 | High |
+| Environments and deployment | local only; compose with postgres 16 and the API | staging and production on a chosen platform | never deployed; no service definition | Missing | P1 | `docker-compose.yml`, `docs/deployment-config.md` | High |
+| CI | five jobs: backend suite and two figure checks, frontend typecheck and build, migration chain from an empty database, credential scan, image build | same plus a deployment job | no registry push, no frontend image, no deploy job | Implemented | P3 | `.github/workflows/ci.yml`; whether it is green on the reviewed head is unmeasured here, because this environment has no CI access | Medium |
+| Status Dashboard | board generated and published PRIVATE; app view calls an external host that is down | generated board plus synthetic demonstration | deviation from ADR-001 section 6.2, and the host is unavailable | Inconsistent | P1 | `frontend/file-status/src/api/config.ts`, section 11.2 of this document | High |
+| Documentation accuracy | five statements contradict the tree | documents describe the tree | see F-01 to F-05 | Inconsistent | P2 | section 5 | High |
+
+---
+
+## 5. Findings register
+
+ADR-001 section 2.6 is the historical register. Its status is verified below first, then the new findings are added with their own stable IDs. `F` numbers are new; `D`, `U`, `P`, `V` and `A` keep the ADR's identifiers so a later change can cite either.
+
+### 5.1 Reconciliation of the ADR register against `main` at `100001f`
+
+| Finding | Expected status | Verified status on `main` | Evidence |
+| --- | --- | --- | --- |
+| D1 | Resolved by PR #2 | Resolved | `frontend/file-status/README.md` now says the view renders the real screens, that `api/client.ts` is the real client, that no `src/stub/` exists, and records the ADR deviation |
+| D2 | Resolved by PR #2 | Resolved | README adaptation list names `shell.tsx`, `ui.tsx`, `login.tsx`, `api/client.ts`; `PATCHES` in `backend/scripts/sync_file_sources.py` matches |
+| D3 | Resolved by PR #2 | Resolved | README no longer claims `blueprint.ts` is unpinned; it is in `COPIES` and `--check` passes |
+| D4 | Resolved by PR #2 | Resolved | `frontend/file-status/src/App.tsx` header describes the real client and the config constant, with no stub claim |
+| D5 | Resolved by PR #2 | Resolved | `docs/milestone-9-client-portal.md` lists nine wired tabs |
+| D6 | Resolved by PR #2 | Resolved | `docs/milestone-7-frontend.md` lists 16 tabs with the backend behind each |
+| U1 | Resolved by PR #2 | Resolved | `root.tsx` is in the sync list; `--check` prints "all 21 File copies match frontend/src"; `test_the_file_root_is_a_copy_of_the_app_root` exists |
+| FIT-1 | Deferred, Demo Stub not implemented | Deferred and not implemented | no `src/stub/`, `api/config.ts` still names an external host |
+| P1 | External configuration dependency | Open, and now failing | the host answers 502 (section 11.2) |
+| P2 | `Origin: null` deployment dependency | Open | `docs/deployment-config.md` "Cross-origin access"; repository default stays closed |
+| P3 | API types hand-maintained | Open | `frontend/src/api/types.ts`; `shared-contracts/` placeholders |
+| V1 | Generated `source_commit` intentional | Still intentional | `frontend/file-status/src/status.generated.json` records `50d3ad7`, the run's commit, not the commit that carries the file |
+| A1 | Historical | Superseded | CI on PR #2 recorded a green run; the figures file now reads 486 passed, 1 skipped, 0 failed |
+| A2 | Preview host availability unverified | Now verified: not answering | section 11.2, HTTP 502 on 2026-12-10 12:25 EET |
+| A3 | Files platform build from `apps/status-dashboard` unverified | Still unverified | no evidence either way in the repository or on the platform |
+| A4 | Auth0 path unproven | Still unproven | no tenant exists; `OIDCProvider` has never run against one |
+
+### 5.2 New findings
+
+| ID | Finding | Type | Evidence | Impact | Priority | Recommended action | Depends on |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| F-01 | `docs/tis-001-coverage.md` states "No QuickBooks Online, Xero, Zoho Books or Odoo adapter is written" and, in the client portal milestone, "an adapter does not exist"; `docs/milestone-9-client-portal.md` repeats it. An Odoo adapter exists with 28 tests. | Defect (documentation) | `backend/app/integrations/accounting/odoo.py`, `backend/tests/test_odoo_adapter.py` (28 tests), against `docs/tis-001-coverage.md` Part 13 and `docs/milestone-9-client-portal.md` "Not built" | An agent planning integration work concludes the seam is empty and may rewrite what exists | P2 | Correct both documents to say the Odoo adapter exists, is unregistered, and has never connected | none |
+| F-02 | `docs/deployment-config.md` and `docs/tis-001-coverage.md` Part 19 say `docker-compose.yml` pins `postgres:19`; the file pins 16, deliberately, and its own comment explains why. | Defect (documentation) | `docker-compose.yml` header comment and `image: postgres:16` | A reader concludes the local stack targets an untested major version, or "fixes" the pin | P2 | Correct both statements to "16, matching what the suite runs on; 19 is the target and is unverified" | none |
+| F-03 | `docs/api-contracts.md` contradicts itself on the reporting field name: the table says the API exposes `delivery_status`, a later section says `publication_status`. The code exposes `publication_status` (`ReportingRunOut`), and a test forbids the column names in responses. | Defect (documentation) | `docs/api-contracts.md` first table versus "Reporting runs: the two names"; `backend/app/modules/reporting/router.py` line 86 | A client built to the table sends or reads a field that does not exist | P2 | Correct the table to `publication_status` and keep the single translation note | none |
+| F-04 | `README.md` still says there is no client data isolation and no multi-tenancy (lines 611 and 625) and that 12 tables carry RLS (line 481). RLS is forced on every `client_id` table and the catalog walk enforces it; migration 0002 alone covered 12 tables and later migrations added more. | Defect (documentation) | `README.md` lines 481, 611, 625 against `backend/tests/test_rls_coverage.py` and migrations 0002 to 0037 | The founder-facing document understates the platform's strongest control and describes the tenant model backwards | P1 | Correct those three statements, or scope them explicitly to the frontend prototype section they belong to | none |
+| F-05 | ADR-001 section 1.3 lists 20 File copies and U1 records `root.tsx` as uncovered. PR #2 added it, so the count is 21. The ADR is a dated record and is right for its commit; nothing in it says the number is live. | Risk (documentation staleness) | `sync_file_sources.py --check` prints 21; ADR-001 section 1.3 and U1 | A reader treats 20 as current and misses that the gate file is now covered | P3 | No change to the ADR; this document records the current number. If the ADR is ever revised, update section 1.3 | none |
+| F-06 | The published Status Dashboard's application view depends on `https://preview-chat-...space-z.ai/api/v1`, which answered HTTP 502 on both the health path and the root on 2026-12-10 at 12:25 EET. Nothing in CI can detect this. | Architectural risk (realised) | `frontend/file-status/src/api/config.ts`; live check in section 11.2 | The published page's app tab cannot sign in; a reader of the board would conclude the app is broken, not that a tunnel moved | P1 | Either restore the host and record it as a deployment fact, or implement FIT-1 so the demonstration needs no host at all | FD-7 |
+| F-07 | No audit read surface: `backend/app/modules/audit/` contains `models.py` and `service.py` only, no router. Audit events are written and cannot be read through the API by anyone, founder included. | Missing capability | `ls backend/app/modules/audit`; `backend/app/api.py` includes no audit router | "Audit and operational monitoring" cannot be evidenced to a client, an auditor or the founder from the product | P1 | Add a tenant-scoped, permission-gated read endpoint with pagination and filters, and a test that a client identity sees only its own events | none |
+| F-08 | Workflow steps execute no business logic: `EXECUTORS` is empty and `executor_for()` falls back to `_default_executor`, which returns `{"status": "ok", "task_code": ...}`. | Missing capability | `backend/app/workflow_engine/engine.py` lines 57 to 69 | A workflow run reports success having done nothing. Screens and the run record both look correct | P1 | Register executors per task type and fail a run whose step type has none, rather than succeeding by default | M10 for the first real executor |
+| F-09 | Client accounting binding is client-level, not entity-level: `core.client_accounting_configurations.external_entity_reference` sits on the client row while `core.client_entities` has no external reference. | Architectural risk | `backend/app/modules/engagements/models.py` lines 104 to 116; `backend/app/modules/clients/models.py` lines 131 to 146 | With one Site holding several legal entities, two entities cannot be told apart in the external system | P1 | Move or duplicate the external reference onto `core.client_entities`, with a uniqueness constraint per client | FD-4 |
+| F-10 | `core.client_accounting_configurations.accounting_system` is free text with no provider vocabulary, and nothing consumes the row. | Missing capability | same file, line 111 | The registry, the adapter and the binding cannot be checked against each other; a typo is a silent misconfiguration | P1 | Constrain the column to the provider codes the registry accepts, and resolve the binding at connection time | M10 |
+| F-11 | No secret storage of any kind; configuration is environment variables, and a per-tenant credential has nowhere to live. | Missing capability (security) | `backend/app/core/config.py`; `docs/operations/runbook.md` line 97 | The first real ERPNext key would go into an env file or a database column | P1 | Build a secret store seam with a local development implementation and a production provider, credentials referenced by name | FD-2 |
+| F-12 | The knowledge module is an empty package: `backend/app/modules/knowledge/` contains only `__init__.py`, while `knowledge.knowledge_versions` exists in the schema and in the search path. The test named for knowledge retrieval (`test_client_a_agent_cannot_retrieve_client_b_knowledge`) does not touch that table: it drives `gateway.execute("read_document")` against another tenant's document. | Inconsistent | `ls backend/app/modules/knowledge`; `backend/tests/test_tenant_isolation.py` lines 84 to 107; `backend/app/core/database.py` search path | A table with a tenant policy exists with no owning code, and the test that reads as its coverage covers a different path | P3 | Either implement the module or record the table as reserved, and rename the test to what it proves | none |
+| F-13 | No client-facing delivery of anything: a released report is never rendered or sent, and email integration does not exist. | Missing capability | `docs/milestone-9-client-portal.md` "Not built"; no mail provider in `backend/requirements.txt` | "Review deliverables" works only inside the product; nothing reaches a client | P2 | Rendering and delivery as their own milestone, after the ledger is real | M10 |
+
+---
+
+## 6. Security and tenant isolation assessment
+
+Five different claims get collapsed into the phrase "tenant isolation". They are kept apart here, because a statement about one is not a statement about another.
+
+### 6.1 Structural RLS coverage
+
+**What is proven.** Every table carrying `client_id` has row level security enabled and forced, and at least one policy. `backend/tests/test_rls_coverage.py::test_every_client_scoped_table_has_forced_row_level_security` and `::test_every_client_scoped_table_has_a_policy` walk `pg_class` and `pg_policy`, so a new `client_id` table without a policy fails the suite. CI adds a second, independent proof: after migrating and seeding an empty database, a query as the runtime role `acos_app` with no tenant scope must return zero rows from `core.clients` (`.github/workflows/ci.yml`, migrations job).
+
+**What it does not prove.** That the policy is in the right place. A policy can exist with a predicate that does not constrain the tenant, and the structural test would pass.
+
+### 6.2 Policy correctness
+
+Predicates are hand-written in migrations. Two shapes exist: `corporate_scope OR client_id = tenant`, and a derived predicate for `ops.task_dependencies` that reaches the tenant through its task (`backend/migrations/versions/0037_rls_coverage.py`). Migration 0002 applies the first shape to 12 tables including the client registry itself, where the predicate keys on `id` rather than `client_id`. Later migrations add per-module policies.
+
+**Gap.** No test enumerates the predicates and proves each one is tenant-correct. Correctness rests on review plus the behavioural sample below. A predicate that reads `OR true`, or that compares the wrong column, would pass both the structural test and, if the sampled endpoints do not touch that table, the behavioural tests too.
+
+### 6.3 Behavioural tenant isolation
+
+`backend/tests/test_tenant_isolation.py` implements the eight checks of TIS-001 Part 5.4 one test each: cross-client read, cross-client modify, cross-client document access, cross-client knowledge retrieval, cross-client task access, rejected cross-client relationships, rejected unauthorized tenant changes, and no tenant context leaking through connection pooling. `test_rls_coverage.py::test_a_dependency_row_is_invisible_to_another_tenant` adds a direct probe of the table that had no policy before migration 0037.
+
+**Gap.** These are samples of endpoints and tables, not a matrix, and nothing adds a case when a new endpoint arrives. The compensating control is `test_permission_matrix.py`, which does walk every GET route without a path parameter, but it tests permission refusal rather than cross-tenant row visibility.
+
+### 6.4 Application-level authorisation
+
+`require(permission)`, `require_any(...)`, `require_corporate`, `ensure_tenant_access` (404 for a cross-tenant read, so existence is not disclosed) and `effective_tenant_filter` in `backend/app/core/deps.py`. Three static or live checks hold it in place:
+
+| Test | What it refuses |
+| --- | --- |
+| `test_permission_coverage.py` | a route that declares no `require(...)`, with an explicit allow-list for the auth endpoints and the two ticket-authorised document routes |
+| `test_permission_matrix.py` | a route that answers a caller whose role lacks its declared permission; the list comes from the app, so a new route joins the check the day it is added |
+| `test_body_tenant_guards.py` | a handler that reads a `client_id` or `tenant_id` from a body without reaching `ensure_tenant_access` or `effective_tenant_filter` |
+
+This is stronger than most codebases at this stage, and it is the reason the authorisation row in section 4 reads Implemented. What it does not cover: whether the declared permission is the right one for the route. That is a design judgement, and no test can make it.
+
+### 6.5 Authentication and session security
+
+Local password auth (bcrypt) issuing HS256 JWTs, 60-minute access tokens, session rows checked for revocation on every request, permissions reloaded per request so a revoked grant takes effect immediately. The OIDC path verifies issuer, audience and JWKS but has never run against a tenant.
+
+**Gaps, in order of consequence:** no MFA anywhere, which the deployment document requires for the founder account in staging and production; no workload identity per agent (TIS-001 Part 14.3), so an agent acts with the process's authority plus the gateway's checks rather than its own credential; no secret manager (Part 14.4); and no key rotation or token lifetime policy beyond the 60-minute access token.
+
+### 6.6 File and document isolation
+
+Content lives on a filesystem path (`DOCUMENT_STORAGE_PATH`). Access is by a signed, tenant-named, 15-minute ticket, and the backend streams the bytes; no presigned object-store URL exists. Uploads store a sha256 and compare it on write. A scan gate holds every file at `pending_scan` and fails closed: with no scanner provisioned, `POST /documents/{id}/scan` answers 503 and extraction is refused.
+
+**Gaps.** No object storage, so no per-tenant bucket or prefix isolation and no server-side encryption policy. No real scanner. No retention or deletion procedure, so a document lives until someone deletes it. No download audit beyond the scan event.
+
+### 6.7 Operational and privileged access
+
+The runtime role `acos_app` owns nothing, has no `BYPASSRLS` and no DDL; migrations and seeding run as `acos_owner` (`docker-compose.yml`, `infrastructure/docker/init/01-runtime-role.sh`). CORS is closed by default: `CORS_ORIGINS` plus an optional `CORS_ORIGIN_REGEX`, and the repository does not add `null` (`docs/deployment-config.md` "Cross-origin access"). Five kill switches can be engaged from the application or forced by environment variable; releasing one is a founder action with an audit record.
+
+**Gaps.** Corporate scope bypasses tenant filters by design, so the founder identity can read every tenant's rows and no test asserts a narrower rule. Environment variables hold every secret. There is no staging or production deployment, so no separation exists to test.
+
+### 6.8 The Status Dashboard's external dependency
+
+`frontend/file-status/src/api/config.ts` names one host. `test_the_api_base_url_lives_in_one_constant` keeps the host out of every other file; it cannot keep the host correct or available. On 2026-12-10 at 12:25 EET the host answered HTTP 502 for both `/api/v1/health` and `/`, so the File's app view cannot sign in today.
+
+This is not asserted to be a data exposure, and nothing here claims the host held production data. What is asserted is narrower and fully evidenced: the published page's demonstration depends on a host outside the repository, that host is not serving, and no check anywhere notices.
+
+### 6.9 What must be true before real client data is used
+
+1. A secret store holds per-tenant credentials, and no credential appears in a row, a log or a prompt.
+2. Policy predicates are proven per table, not only structurally covered.
+3. The OIDC provider runs against a real tenant with MFA for the founder account.
+4. Object storage with per-tenant isolation replaces the filesystem path, and a retention and deletion procedure exists.
+5. The Egyptian data-protection review is complete and `ALLOW_REAL_CLIENT_DATA` is turned on deliberately (`backend/app/core/config.py`).
+6. An audit read surface exists, so an access can be evidenced after the fact (F-07).
+7. A staging environment exists, and the kill switch has been practised there (`docs/operations/runbook.md`: UNPROVEN).
+
+Until all seven hold, the platform's own guard is correct and should stay on: only synthetic client records may be created.
+
+---
+
+## 7. Integration and infrastructure gaps
+
+### 7.1 ERPNext and tenant provisioning
+
+Nothing exists. There is no reference to ERPNext in the repository, no provisioning service, no Site model, no database-per-customer concept, and no credential model. What exists is a well-shaped seam that a provider can be dropped into:
+
+- `backend/app/integrations/accounting/base.py`: the normalized operations (`connect`, `verify_connection`, `get_company_profile`, `get_chart_of_accounts`, `get_suppliers`, `get_customers`, `get_transactions`, `get_bank_transactions`, `create_draft_journal`, `get_transaction_status`, `refresh_credentials`) and one structured result per call.
+- `backend/app/integrations/accounting/registry.py`: a registry that refuses an unknown provider with 503 and refuses a capability the specification does not define.
+- `backend/app/integrations/transport.py`: the `Transport` protocol every adapter talks through. No implementation exists.
+- `backend/app/integrations/accounting/odoo.py`: one real adapter, 507 lines, tested against a stub transport, unregistered and never connected. It documents Odoo's own constraints honestly: keys expire within three months and cannot be rotated by this adapter, there is no webhook, and one database can hold several companies so the scope must be resolved at connect time.
+
+The mapping a provisioning service would need already half exists as data: `core.client_accounting_configurations` names an `accounting_system` and an `external_entity_reference`, and `core.client_entities` holds the legal entities. What is missing is a Site and database reference, an entity-level external reference, a credential reference, a lifecycle, and any code that creates anything.
+
+### 7.2 Database isolation, credentials and environments
+
+| Requirement | State | Evidence |
+| --- | --- | --- |
+| One database per customer | Missing | one shared PostgreSQL; tenancy by row |
+| Per-tenant database role | Missing | one runtime role for the whole platform |
+| Per-tenant credential storage | Missing | environment only |
+| Environment separation | Missing beyond development | `docs/operations/runbook.md` section 1 |
+| Service definition for a real host | Missing | no Railway or other project file; `docs/deployment-config.md` explains why |
+| PostgreSQL major version | Tested on 16, target 19, unverified on 19 | `docker-compose.yml` header, `.github/workflows/ci.yml`, `backend/app/core/pg_version.py` |
+
+### 7.3 Backups, restore and monitoring
+
+Proven: dump, restore into a fresh database, per-table row-count and content digest comparison, RLS survival, grant survival (`backend/tests/test_dump_restore.py`). The runbook records the trap that made this worth building: a dump taken with `--no-privileges` restores the data and drops the grants.
+
+Absent: point-in-time recovery, WAL archiving, an off-site bucket, a scheduled job, a restore drill, and any monitoring of whether a backup happened. RPO 1 hour and RTO 8 hours are documented targets with nothing behind them (`docs/deployment-config.md` "Backups and recovery (scripts not written yet)").
+
+### 7.4 External service dependencies
+
+| Dependency | Purpose | State |
+| --- | --- | --- |
+| OpenAI | agent model calls | configured as a key name only; no key in any environment; `MissingApiKey` answers 503 |
+| Accounting provider | client books | none configured |
+| Bank feed | statements | none; CSV import only |
+| Email provider | client delivery | none, and no mail library in `backend/requirements.txt` |
+| Object storage | document content | none; filesystem path |
+| Redis | workflow queue | transport written, never run |
+| Auth0 | OIDC identity | no tenant |
+| Files platform | the published status board | in use, PRIVATE (section 11.2) |
+
+---
+
+## 8. Implementation Roadmap
+
+Each milestone is written so it can be handed to a future agent as its whole prompt: objective, scope, gaps resolved, dependencies, files likely affected, deliverables, acceptance criteria, tests required, risks, and what is out of scope. The first is the recommendation; the rest are ordered by dependency, not by preference.
+
+### 8.1 Milestone 10 (recommended next): Accounting Integration Foundation
+
+**Objective.** Make it possible for the platform to hold one client's accounting system connection safely: a per-tenant binding to an external Site, a credential that lives in a secret store and never in a row, and a first provider adapter that can be verified without pretending a connection exists.
+
+**Why this one first.** Three independent lines of evidence converge on it. The business operates client books, and no code path reaches any accounting system (C-01, section 3.3). The binding data that exists is client-level and free text, so it cannot survive a second legal entity or a provider change (F-09, F-10). And the first credential creates a security requirement that does not exist yet (F-11). Every later milestone in this roadmap reads or writes a client's ledger, so this one is on the critical path of all of them, while it can be built and proven without a live ERPNext instance.
+
+**Scope.**
+1. A secret store seam: one interface, a local development implementation, and a named production provider left as a founder decision (FD-2). Credentials are referenced by name; no secret is stored in a database column, a log line or a prompt.
+2. Entity-level external binding: an external company reference on `core.client_entities` (or a new table keyed by entity), a provider code constrained to the registry's vocabulary, and a Site reference on the client's accounting configuration.
+3. A provider adapter behind the existing `AccountingAdapter` protocol and `Transport`, with declared capabilities, following the pattern `odoo.py` already sets. Which provider is FD-1.
+4. A real `verify_connection` path: `POST /integrations/accounting/{provider}/verify` returns a typed result for a configured binding and a typed refusal for an unconfigured one, and the refusal names what is missing.
+5. A connection health record per client, so the founder's dashboard can answer "which clients are connected".
+
+**Gaps resolved.** F-09, F-10, F-11, and the adapter half of C-01.
+
+**Dependencies.** FD-1 (which provider) and FD-2 (where secrets live). No dependency on a live external instance for acceptance, because the adapter is proven against a stub transport exactly as `tests/test_odoo_adapter.py` proves the Odoo one.
+
+**Files likely affected.** `backend/app/integrations/accounting/` (adapter, registry), `backend/app/integrations/transport.py` (first real implementation), `backend/app/core/` (secret store seam), `backend/app/modules/engagements/models.py`, `backend/app/modules/clients/models.py`, one migration, `backend/app/modules/integrations/router.py`, `backend/app/modules/dashboard/router.py`, `frontend/src/live/views-foundation.tsx` or `views-finance.tsx` for the health surface, `backend/scripts/sync_file_sources.py` if a File copy changes.
+
+**Deliverables.** One migration; the secret store seam with its local implementation; the entity binding; the adapter; the verify endpoint returning real typed results; a health row per client; tests listed below; documentation updated in `docs/deployment-config.md` and `docs/tis-001-coverage.md` (which also resolves F-01).
+
+**Acceptance criteria.**
+1. A client with a configured binding and a stored credential verifies successfully against a stub transport, and the same call against an unconfigured client answers 503 naming the missing pieces.
+2. No secret appears in any response body, any log line, any audit payload or any prompt; a test sets a sentinel credential and asserts its absence in all four.
+3. A cross-tenant read of a binding answers 404, and the tenant isolation test file gains a case for the new table.
+4. Two legal entities of the same client can resolve to two different external companies.
+5. A provider code outside the registry's vocabulary is refused at write time, not at connect time.
+
+**Tests required.** Adapter against a stub transport for every declared capability, including the refusal path for an unsupported operation; secret store round trip and refusal when a credential is absent; entity binding uniqueness and tenant isolation; verify endpoint success and refusal; sentinel-credential absence test; migration chain from empty to head with the new revision.
+
+**Risks.** A secret store with no production provider invites a development implementation in production; mitigate by making the production provider explicit in configuration and refusing to boot without it outside development, the way `assert_runtime_safe` already does for auth. A provider adapter written against documentation that has moved is a real risk, which is why the capability declaration and the typed refusal matter more than the happy path.
+
+**Out of scope.** Creating a Site or a database (M11). Any posting of journals to an external system. Any client-facing delivery. Any change to the agent runtime.
+
+### 8.2 Milestone 11: Tenant provisioning and lifecycle
+
+**Objective.** Create, configure and retire a customer's isolated Site and database from the platform, with the binding M10 introduced.
+
+**Scope.** A provisioning service with an idempotent create, a Site and database reference recorded per client, per-tenant credentials issued through the M10 secret store, health checks, and an offboarding path that revokes credentials and schedules data deletion under a stated retention rule. Readiness checks (`core.client_readiness_checks`) become the gate on activation instead of a record.
+
+**Gaps resolved.** C-01, C-03, the provisioning half of section 7.1, and TIS-001 Part 18 scenario 12 (offboarding).
+
+**Dependencies.** M10; FD-3 (where Sites are hosted and who creates them); FD-4 (entity mapping) already settled in M10.
+
+**Files likely affected.** a new `backend/app/modules/provisioning/`, `core.clients` lifecycle transitions, `core.client_readiness_checks`, `identity.client_memberships` for activation, `docs/operations/runbook.md`.
+
+**Acceptance criteria.** A client can be taken from `prospect` to `active` with a Site created, a credential stored, a health check passing and an audit event per step; the same call twice creates nothing twice; an offboarding run revokes the credential, marks the client `archived`, and records what will be deleted and when.
+
+**Tests required.** Idempotency of create; failure and retry when the provider refuses; credential revocation on offboarding; a state-machine test that refuses an illegal transition; a cross-tenant test that one client's provisioning cannot touch another's records.
+
+**Risks.** Provisioning is the first capability that creates state outside the repository, so a failure leaves a half-built Site. Idempotency and a recorded intent are the mitigations. The hosting decision may arrive with cost and contractual constraints that change the design.
+
+**Out of scope.** Data migration from an existing system for a customer. Billing.
+
+### 8.3 Milestone 12: Real ledger operations for one client
+
+**Objective.** Make the general ledger real for one pilot client: a chart of accounts read from the client's Site, transaction preparation that maps to it, and posting that reaches the external system through an approval.
+
+**Scope.** Chart of accounts retrieval and storage; the mapping rules the founder supplies (the five questions in `docs/milestone-8-reporting-documents.md` section 4); a posting executor registered in the workflow engine (F-08's first real executor); posting confirmation tied to the external reference; reconciliation against the imported statements.
+
+**Gaps resolved.** F-08, the general ledger row of section 4, and the "no posting path" gap behind TIS-001 Part 21 F.
+
+**Dependencies.** M10 and M11; FD-6 (mapping rules); a pilot client with a Site.
+
+**Acceptance criteria.** A prepared transaction becomes a balanced journal draft using the client's own chart of accounts, an approval authorises posting, the posting reaches the Site and returns an external reference, and the confirmation hash still verifies afterwards.
+
+**Tests required.** Mapping resolution specificity order; posting refusal without an approval; idempotent posting under a repeated delivery (Part 18 scenario 7, currently untested); a failure path that leaves the draft unposted and the run failed rather than succeeded.
+
+**Out of scope.** Accounts payable and receivable (M13).
+
+### 8.4 Milestone 13: Accounts payable and receivable
+
+**Objective.** Invoice ingestion, duplicate detection, vendor and customer matching, and aging.
+
+**Gaps resolved.** The AP and AR rows of section 4, and Part 18 scenario 4 (duplicate invoice), which today cannot occur because no invoice object exists.
+
+**Dependencies.** M12 for the ledger and the chart of accounts.
+
+**Acceptance criteria.** An invoice document produces a payable record with its evidence attached, a duplicate is refused by a rule that names the original, and an aging report is computed from records rather than typed.
+
+**Out of scope.** Payment execution, which stays a refusing tool by design.
+
+### 8.5 Milestone 14: Audit read surface and operational monitoring
+
+**Objective.** Make the audit trail readable and the system observable: a tenant-scoped audit endpoint, metrics, and alerting on the conditions that matter (failed runs, budget stops, kill switch engagement, backup age).
+
+**Gaps resolved.** F-07, the observability row of section 4.
+
+**Dependencies.** none technically; sequenced here because it is cheap and unlocks every later verification.
+
+**Acceptance criteria.** The founder can read audit events filtered by tenant, actor and type; a client identity sees only its own; a metric endpoint reports the counts the dashboard already computes; an alert fires on a stopped agent run.
+
+**Out of scope.** A full observability stack. Log shipping without a host to ship to.
+
+### 8.6 Milestone 15: Client portal as its own application
+
+**Objective.** Execute stage 1 of ADR-001 section 10: the portal becomes a separately built and deployed application, and the admin bundle stops carrying it.
+
+**Gaps resolved.** The frontend boundaries row of section 4 and ADR open decision 1.
+
+**Dependencies.** ADR-001 section 10 prerequisites: a second build, an authentication decision for a second origin, extraction or duplication of the shared client and UI modules, and an update to the sync script.
+
+**Acceptance criteria.** Two builds in CI; a client identity downloads no founder code; the File's copies still pass `sync_file_sources.py --check`.
+
+**Out of scope.** `packages/` and `apps/` unless this milestone demonstrates the need (ADR-001 section 5.5).
+
+### 8.7 Milestone 16: Status Dashboard demonstration on synthetic data (FIT-1)
+
+**Objective.** Close the deviation ADR-001 section 6.2 records, and remove the external host dependency (F-06).
+
+**Scope.** A stub client and seed data inside the File, generated by or checked against the sync mechanism, the host removed from `api/config.ts`, the one-constant test replaced by a check that the File carries no external host at all, and a visible label that the data is synthetic.
+
+**Dependencies.** FD-7.
+
+**Acceptance criteria.** The published page makes no network call, the demonstration renders from synthetic data, the label is present on every screen of the demonstration, and `test_the_file_carries_every_live_screen` still passes.
+
+**Out of scope.** Anything that would make the dashboard a second source of truth for application screens.
+
+---
+
+## 9. Priority and Critical Path
+
+### 9.1 Distribution
+
+| Priority | Count | Findings and domains |
+| --- | --- | --- |
+| P0 | 0 | Nothing in the evidence supports P0. The isolation controls that would normally carry it are present and tested, the real-data guard is on, and no deployment holds client data |
+| P1 | 14 | C-01, C-03, C-06, F-04, F-06, F-07, F-08, F-09, F-10, F-11; plus the identity, tenant model, agent runtime, accounting, audit and deployment rows of section 4 |
+| P2 | 8 | F-01, F-02, F-03, F-13; plus frontend boundaries, API contracts, documents, observability |
+| P3 | 4 | F-05, F-12; plus tasks and approvals (already implemented), fixed assets, tax, client budgeting |
+
+A P0 is not assigned for the absent ERPNext integration: absence of a capability is not, by itself, a safety failure. It becomes P0 the moment a real client's books are claimed to be under management, which is exactly why FD-5 (the data-protection gate) stays closed.
+
+### 9.2 Dependency table
+
+| Task | Depends on | Why |
+| --- | --- | --- |
+| M10 binding and secret store | FD-1, FD-2 | provider choice and secret location decide the design |
+| M11 provisioning | M10, FD-3 | a Site needs somewhere to be created and a credential to be held |
+| M12 real ledger | M10, M11, FD-6 | a chart of accounts comes from the Site; mapping rules are the founder's |
+| M13 AP and AR | M12 | invoices resolve against a real chart of accounts |
+| M14 audit read and monitoring | none | independent; can run in parallel with M10 |
+| M15 portal application | ADR-001 section 10 prerequisites | second build, second origin authentication, shared module extraction |
+| M16 FIT-1 demonstration | FD-7 | the founder decides whether the demonstration stays |
+| Client-facing delivery (F-13) | M12 | there is nothing worth delivering before the ledger is real |
+| PITR and off-site backup | a hosting decision (FD-3) | depends on what the platform offers |
+| Object storage and scanning | a hosting decision | same |
+
+```mermaid
+flowchart LR
+  FD1[FD-1 provider] --> M10
+  FD2[FD-2 secrets] --> M10
+  M10 --> M11
+  FD3[FD-3 hosting] --> M11
+  M11 --> M12
+  FD6[FD-6 mapping rules] --> M12
+  M12 --> M13
+  M12 --> DEL[client delivery]
+  M14[audit read + monitoring] --> M12
+  M14 --> M11
+  M15[portal application] -.-> M12
+  FD7[FD-7 dashboard demo] --> M16[FIT-1]
+  FD5[FD-5 real data gate] --> PROD[any real client data]
+  M12 --> PROD
+  M11 --> PROD
+```
+
+### 9.3 The critical path, stated plainly
+
+The longest chain is **FD-1 and FD-2, then M10, then M11, then M12**. Everything that makes the product a finance operations agency rather than an operations CRM sits behind it. Two decisions gate the whole chain, which is why they lead section 10.
+
+Work that can proceed in parallel and should: M14 (audit read and monitoring), the documentation corrections F-01 to F-04, and the predicate-correctness test that section 6.2 identifies. None of them touches the ERPNext chain and each removes a risk that would otherwise be discovered late.
+
+Work that should not begin yet: `apps/` and `packages/` (no second consumer and no answer to the Files renderer constraint), a build orchestrator, microservices, and any payment execution. Each is deferred by ADR-001 or by TIS-001 Part 22, not by preference.
+
+---
+
+## 10. Founder Decisions Required
+
+Only decisions that need the founder are listed. Each one is a choice between defensible options that the repository cannot make for him, and each names the work it blocks. Technical questions that repository evidence can settle are answered in the body of this document instead, not here.
+
+### FD-1. Which accounting system holds a client's books?
+
+- **Question.** Is ERPNext the system of record for client ledgers, as the working target architecture states, or is another system acceptable for the first clients?
+- **Alternatives.** (a) ERPNext per customer Site, as the target says. (b) Odoo, for which an adapter already exists in this repository. (c) One system now and the other later, behind the adapter interface.
+- **Recommended option.** (a), ERPNext, because it is what the target architecture names and it is the only option that matches the multi-Site, multi-company, per-customer isolation model the business is designed around. Keep the Odoo adapter as a second provider rather than deleting it: it costs nothing while unregistered and it is the only worked example of the adapter contract.
+- **Evidence and trade-offs.** `grep -ri erpnext` over the whole repository returns nothing, including every specification document, so the target is not reflected in any code or design document yet. The Odoo adapter (507 lines, 28 tests) is real work that either becomes a second provider or is retired. ERPNext's own API, Site model and multi-company behaviour have not been examined in this repository at all, so choosing it starts from zero knowledge of its API.
+- **Blocked until decided.** M10 (the adapter), M11 (provisioning), M12 (posting).
+
+### FD-2. Where do per-tenant credentials live?
+
+- **Question.** Which secret store holds per-customer accounting credentials, and who can rotate them?
+- **Alternatives.** (a) A managed secret manager from the hosting provider. (b) An encrypted column in the platform database with a key held outside it. (c) Environment variables per deployment, one deployment per tenant.
+- **Recommended option.** (a), a managed secret manager, with the store accessed only by the backend and credentials referenced by name. (b) is acceptable as a fallback if the hosting provider offers nothing; (c) does not scale past a handful of clients and makes rotation a redeploy.
+- **Evidence and trade-offs.** Today every secret is an environment variable and there is no store (`backend/app/core/config.py`, `docs/operations/runbook.md` line 97). The session encryption design already reached the same conclusion for a different secret: the founder's 2026-12-09 decision recorded that a session key must live somewhere a database backup does not reach, which is why `SESSION_KEY_PROVIDER` defaults to `none` rather than to a column (`backend/app/core/config.py`). The same reasoning applies to accounting credentials.
+- **Blocked until decided.** M10 (credential half), and any real client connection.
+
+### FD-3. Where does a customer's Site live, and who creates it?
+
+- **Question.** Are customer Sites hosted by the agency, by a managed ERPNext host, or on the customer's own infrastructure, and does the platform create them or does a person?
+- **Alternatives.** (a) Agency-hosted, one Site per customer, created by the platform. (b) Managed ERPNext hosting, created by the platform through the provider's API. (c) Customer-hosted, connected but not created by the platform.
+- **Recommended option.** (a) for the first pilot clients, with the platform creating the Site, because it is the only option where the platform can guarantee configuration, backups and isolation. (c) should stay supported as a connection mode, since some clients will insist on it.
+- **Evidence and trade-offs.** No hosting decision exists in the repository: `docs/deployment-config.md` records a Railway topology for the platform itself and says plainly that nothing is provisioned. Provisioning introduces cost per Site and an operational burden (upgrades, backups, monitoring) that does not exist today. Option (c) moves that burden to the client but weakens the isolation and backup guarantees the business sells.
+- **Blocked until decided.** M11, and the backup and recovery work that depends on where the data lives.
+
+### FD-4. How does a legal entity map to an external company?
+
+- **Question.** When one customer Site holds several companies, is the mapping one legal entity to one external company, and which side owns the mapping when they disagree?
+- **Alternatives.** (a) One to one, enforced by a unique constraint. (b) Many legal entities to one external company, for groups that consolidate. (c) Free mapping with a review step.
+- **Recommended option.** (a), one to one, with the mapping recorded on the legal entity. It is the simplest rule that prevents two entities silently posting into one company's books.
+- **Evidence and trade-offs.** Today the external reference sits on the client (`core.client_accounting_configurations.external_entity_reference`) and legal entities have no external reference at all (F-09), so the current model cannot express (a), (b) or (c) correctly. Enforcing one to one makes a future consolidation model a deliberate change rather than an accident.
+- **Blocked until decided.** M10's binding design, M11's activation checks.
+
+### FD-5. When does the platform accept real client data?
+
+- **Question.** What has to be true before `ALLOW_REAL_CLIENT_DATA` is turned on?
+- **Alternatives.** (a) After the Egyptian data-protection review and the security work in section 6.9. (b) For one pilot client, with a written exception and the same controls. (c) Not until staging exists and a restore drill has run.
+- **Recommended option.** (c), which contains (a): the review, the controls, staging, and one successful restore drill. A pilot under (b) before a restore drill means the first real client's books are less recoverable than the test fixture's.
+- **Evidence and trade-offs.** The guard is implemented and refuses a non-synthetic client record while the flag is off (`backend/app/core/config.py`, `docs/deployment-config.md` "Egyptian data-protection gate"). Backup is proven only as a dump and restore into a fresh database; PITR, WAL archiving and a drill do not exist.
+- **Blocked until decided.** Every milestone after M12 in a real deployment.
+
+### FD-6. The chart of accounts and the mapping rules
+
+- **Question.** The five questions in `docs/milestone-8-reporting-documents.md` section 4: which field a rule keys on, the debit and credit account per key, whether rules are per client, per currency or shared, what happens when no rule exists, and what a promoted draft needs before it can post.
+- **Alternatives.** As stated in that document; the mechanism supports all three scopes and refuses ambiguity rather than guessing.
+- **Recommended option.** Rules scoped per client, keyed on `transaction_type` first with `proposed_account_code` as the tie-breaker, and a refusal (not a fallback account) when no rule exists. That keeps an unmapped transaction visible instead of posting it somewhere plausible.
+- **Evidence and trade-offs.** `finance.account_code_mappings` ships empty and the promotion refuses until rules exist (`docs/milestone-8-reporting-documents.md` section 4). A fallback account would make the ledger look complete while hiding unmapped work, which is the failure mode a finance operation cannot afford.
+- **Blocked until decided.** M12, and any real transaction preparation.
+
+### FD-7. Does the Status Dashboard keep a live application demonstration?
+
+- **Question.** Does the published dashboard's app view become a synthetic demonstration through a Demo Stub (FIT-1, as ADR-001 section 6.2 requires), or does it keep pointing at a real environment?
+- **Alternatives.** (a) Implement FIT-1 and remove the external host. (b) Keep the live connection and treat the host as a deployment asset with an owner and a health check. (c) Remove the app view entirely.
+- **Recommended option.** (a). ADR-001 already decides it, the host is currently down (F-06), and the demonstration's purpose is to show the screens, which synthetic data does better than a tunnel.
+- **Evidence and trade-offs.** `frontend/file-status/src/api/config.ts` names one host; that host answered 502 on 2026-12-10. FIT-1 is larger than it looks: the client is written by the sync script, so a stub has to come out of that mechanism, and the test that keeps the host in one constant has to be replaced by a test that there is no host at all (ADR-001 section 13).
+- **Blocked until decided.** M16, and the removal of finding F-06.
+
+### FD-8. When does the client portal become its own application?
+
+- **Question.** Is the portal split into its own build and deployment now, or after the ledger work?
+- **Alternatives.** (a) Now, as ADR-001 stage 1. (b) After M12. (c) Never, and the portal stays a surface inside the admin bundle.
+- **Recommended option.** (b). The split is real work with a deployment cost, and nothing a client sees today is blocked by it; doing it after the ledger means the portal is split once, around screens that are final.
+- **Evidence and trade-offs.** ADR-001 section 10 lists the prerequisites, including a decision on authentication for a second origin, because `AuthProvider` and the login screen are shared today. Doing it now also touches `sync_file_sources.py`, since the File carries `portal.tsx` and its screens as copies.
+- **Blocked until decided.** M15.
+
+---
+
+## 11. Deferred Work
+
+### 11.1 Deferred implementation
+
+| Item | What it is | Why deferred | Where it is recorded |
+| --- | --- | --- | --- |
+| FIT-1 | Restore the Status Dashboard's isolated demonstration on synthetic data through a Demo Stub | ADR-001 section 6.2 records the deviation; the decision stands and the implementation is a separate change | ADR-001 section 13, and M16 here |
+| `apps/` and `packages/` | The target directory layout and the four candidate packages | No second consumer exists; the Files renderer cannot resolve an import outside its project directory, and none of the three routes in ADR-001 section 7 is chosen | ADR-001 sections 5 and 7 |
+| Build orchestrator | Turborepo, Nx or similar | Two applications with two build systems do not demonstrate the need | ADR-001 section 5.5 |
+| API type generation | Generating `frontend/src/api/types.ts` from the OpenAPI document | Needs a decision on where generation runs; today the types are hand-maintained (P3) | ADR-001 open decision 5 |
+| Payment execution | Any path that moves money | Refused by design: `execute_payment` is a restricted tool that always refuses, and TIS-001 Part 22 lists payment execution as a non-goal | `backend/app/agent_runtime/gateway.py`, `docs/tis-001-coverage.md` Part 22 |
+| Real-time push | SSE or WebSocket for approvals and exceptions | Polling at 30 seconds is sufficient, and `docs/realtime.md` states the condition that would justify push | `docs/realtime.md` |
+| Object storage migration | Moving document content off the filesystem | Needs the hosting decision (FD-3) and a provider account | `docs/deployment-config.md` |
+| PITR and WAL archiving | Continuous backup | Same hosting decision; the nightly dump path is the only proven one | `docs/deployment-config.md` "Backups and recovery" |
+
+### 11.2 Unverified external assumptions
+
+The seven assumptions the task named, each with what this analysis could establish and the exact check that would settle the rest. Nothing below is inferred to be fine.
+
+**A-1. What environment backs the external preview API host in `frontend/file-status/src/api/config.ts`?**
+**UNVERIFIED.** The repository records the host and nothing else: no owner, no deployment description, no infrastructure file. It is not claimed to be production and not claimed to be synthetic. **How to check:** ask the founder which environment the tunnel exposes, or read the platform project that serves that subdomain; the repository cannot answer it.
+
+**A-2. Does the preview host currently answer?**
+**VERIFIED: no.** Two requests on 2026-12-10 at 12:25 EET, `GET /api/v1/health` and `GET /`, both answered HTTP 502 with the hosting platform's error page (6.6 s and 7.3 s). The domain resolves and the platform answers; the upstream behind it is not serving. This is recorded as finding F-06.
+
+**A-3. What access controls protect the external Files publication?**
+**PARTLY VERIFIED.** The publication's access is `PRIVATE` (owner only), read from the Files API for `https://files.instinct.com/9b29z7hceo6b` at generation 28, published revision `filerevision-01M9E914K3AM6G1GNC9VV1SFKT`. That confirms the README's claim at the level the platform exposes as a setting. **Not verified:** who can read the link after the owner shares it, whether reads are logged, and whether the platform has any other access path. **How to check:** the platform's own access log for that File, which the repository cannot reach.
+
+**A-4. Can the Files platform build from a path such as `apps/status-dashboard`?**
+**UNVERIFIED.** Nothing in the repository or the platform evidence answers it. **How to check:** create a scratch File, point it at a copy of the project placed at that path, and build. This is a platform experiment, not a repository change, and it should not be run against the published File.
+
+**A-5. What is the actual state of the Auth0 integration path?**
+**UNVERIFIED, and no tenant exists.** What the repository shows: `OIDCProvider` verifies issuer, audience and JWKS; `assert_runtime_safe` refuses to boot outside development with local auth or without issuer and audience; `docs/deployment-config.md` records Auth0 as the staging and production provider. No tenant, no client id, no MFA policy, and no run against a real provider. **How to check:** provision a development Auth0 tenant and run the login path against it, which needs an account and credentials that do not exist.
+
+**A-6. What infrastructure is available for isolated customer ERPNext Sites and databases?**
+**UNVERIFIED.** The repository contains none, and no hosting decision exists beyond a documented but unprovisioned Railway topology for the platform itself. **How to check:** FD-3, then a provisioning experiment against whatever host is chosen.
+
+**A-7. What secrets-management and deployment capabilities exist today?**
+**VERIFIED for secrets: none.** Configuration is environment variables (`backend/app/core/config.py`), CI scans the tree for credential shapes, and `docs/operations/runbook.md` marks secrets management UNPROVEN. **Verified for deployment:** local development only; staging and production are documented and never deployed; no service definition exists in the repository.
+
+### 11.3 Future architectural decisions
+
+Not deferred implementations but decisions that will have to be taken later, recorded so they are not re-litigated by accident: whether the platform database ever holds client ledger data (the target says no), whether a second accounting provider is kept long term (FD-1), whether corporate scope ever narrows below "the founder sees every tenant", and whether the Files renderer constraint is answered by a platform change rather than by copies (ADR-001 section 7).
+
+---
+
+## 12. Acceptance Criteria for the Next Milestone
+
+Milestone 10 is complete when all of the following hold. This is the definition a future agent should be handed with the milestone.
+
+**Capability**
+1. A client's accounting configuration resolves to one provider, one Site reference and one credential reference, and two legal entities of that client can resolve to two different external companies.
+2. `POST /integrations/accounting/{provider}/verify` returns a typed success against a stub transport for a configured client, and a typed refusal naming the missing pieces for an unconfigured one.
+3. `GET /integrations/accounting/adapters` lists the provider the registry actually holds, and the registry refuses an unknown provider with 503 rather than an empty success.
+4. A client whose connection fails is visible as failed on the founder dashboard, with the failure reason, and the reason contains no secret material.
+
+**Security**
+5. No credential value appears in any response body, log line, audit payload, prompt or database column; a sentinel-credential test asserts all five.
+6. A cross-tenant read of a binding answers 404, and `backend/tests/test_tenant_isolation.py` gains a case for the new table.
+7. The provider code is constrained at write time to the registry's vocabulary.
+8. The new table carries `client_id`, forced row level security and a policy, and `test_rls_coverage.py` passes without modification.
+
+**Correctness and delivery**
+9. The migration upgrades from an empty database to head and downgrades cleanly; CI's migration job passes.
+10. The backend suite passes with no new skips, and `build_status.py --check` passes because `frontend/file-status/src/status.generated.json` was regenerated from the same run.
+11. `sync_file_sources.py --check` passes if any File copy changed.
+12. `docs/tis-001-coverage.md` and `docs/deployment-config.md` describe the new capability and no longer contain the statements behind F-01 and F-02.
+13. Nothing outside the milestone's scope is modified: no `apps/`, no `packages/`, no CI workflow change beyond what the milestone needs, no change to the agent runtime, no posting path.
+
+**Evidence**
+14. The pull request body states which acceptance criteria are proven by which test, and names anything unproven. A criterion without a test is reported as unproven, not as done.
+
+---
+
+## 13. Evidence and Verification
+
+### 13.1 Exact sources
+
+**Architecture and specifications**
+- `docs/architecture/ADR-001-frontend-application-boundaries.md` (read in full, 579 lines)
+- `docs/master-blueprint.md`, `docs/service-delivery-blueprint.md`, `docs/agent-workforce-specification.md`, `docs/dbi-001.md`, `docs/data-dictionary.md`, `docs/mvp-business-blueprint.md`
+- `docs/milestone-6.md`, `docs/milestone-7-frontend.md`, `docs/milestone-8-reporting-documents.md`, `docs/milestone-9-client-portal.md`
+- `docs/api-contracts.md`, `docs/deployment-config.md`, `docs/realtime.md`, `docs/tis-001-coverage.md`, `docs/operations/runbook.md`
+- `README.md` (Arabic; lines 481, 611, 625 quoted in F-04), `backend/README.md`
+- `frontend/file-status/README.md`
+
+**Backend**
+- `backend/app/api.py`, `backend/app/main.py`, `backend/app/core/{config,deps,database,permissions,health,pg_version}.py`
+- `backend/app/modules/{identity,clients,organization,agents,tasks,workflows,approvals,documents,finance,reporting,support,sessions,exceptions,dashboard,security,budgets,permissions,engagements,integrations}/`
+- `backend/app/modules/audit/{models,service}.py` (no router: F-07)
+- `backend/app/agent_runtime/{runner,gateway,client,sdk,loader,context,validation,budget,cost,models}.py`
+- `backend/app/workflow_engine/{engine,worker,consumer,publisher,queue,outbox,retry}.py`
+- `backend/app/approval_engine/service.py`, `backend/app/security_engine/kill_switch.py`
+- `backend/app/integrations/accounting/{base,odoo,registry}.py`, `backend/app/integrations/transport.py`, `backend/app/integrations/banking/statements.py`
+- `backend/app/shared/seed/bootstrap.py`, `backend/app/shared/seed/data/*.json` (81 roles in `roles.json`)
+
+**Migrations** (38 revisions, head `0037_rls_coverage`): `backend/migrations/versions/0002_row_level_security_and_grants.py`, `0013_dbi001_audit_events.py`, `0022_security_controls.py`, `0024_account_code_mappings.py`, `0025_transaction_status.py`, `0027_cost_attribution.py`, `0028_agent_sessions.py`, `0032_session_retention.py`, `0033_session_content_store.py`, `0035_task_code_uniqueness.py`, `0036_catalogue_uniqueness.py`, `0037_rls_coverage.py`
+
+**Tests** (64 files, 461 declared test functions): `test_rls_coverage.py`, `test_tenant_isolation.py`, `test_permission_coverage.py`, `test_permission_matrix.py`, `test_body_tenant_guards.py`, `test_odoo_adapter.py`, `test_integration_adapters.py`, `test_banking_statements.py`, `test_agent_runtime.py`, `test_workflow_engine.py`, `test_workflow_worker.py`, `test_approvals.py`, `test_kill_switch.py`, `test_security_controls.py`, `test_documents_api.py`, `test_reporting.py`, `test_transaction_drafts.py`, `test_promotion.py`, `test_mapping_rules.py`, `test_dump_restore.py`, `test_status_board.py`, `test_deployment_guards.py`, `test_cost_attribution.py`, `test_budgets.py`, `test_session_retention.py`, `test_session_crypto.py`, `test_founder_decisions.py`
+
+**Frontend**
+- `frontend/index.html`, `frontend/src/main.tsx`, `frontend/src/root.tsx`, `frontend/src/live/{shell,portal,auth,login,ui,views,views-finance,views-foundation}.tsx`, `frontend/src/api/{client,types}.ts`, `frontend/vite.config.ts`, `frontend/package.json`
+- `frontend/file-status/src/{App,board,root,main}.tsx`, `frontend/file-status/src/api/{client,config,types}.ts`, `frontend/file-status/src/status.generated.json`, `frontend/file-status/status-log.json`, `frontend/file-status/tsconfig.json`
+- `backend/scripts/sync_file_sources.py`, `backend/scripts/build_status.py`
+
+**Configuration and delivery**
+- `.github/workflows/ci.yml`, `docker-compose.yml`, `backend/Dockerfile`, `backend/requirements.txt`, `backend/requirements-dev.txt`, `infrastructure/docker/init/01-runtime-role.sh`, `infrastructure/dev/{boot,watchdog}.py`, `infrastructure/dev/start.sh`
+- Placeholders read and confirmed empty: `workers/`, `integrations/`, `shared-contracts/`, `documentation/` (README files only)
+
+### 13.2 Starting point
+
+`main` at `100001f51b81b6078dccb416e4b7da957fb661a8`, branch `docs/architecture-gap-analysis` cut from it, working tree clean at the cut.
+
+### 13.3 Checks actually run, with results
+
+| Check | Command or method | Result |
+| --- | --- | --- |
+| Both pull requests merged | `git log --oneline` on `origin/main`; merge commits `50d3ad7` and `100001f` | merged |
+| ADR present on `main` | `git cat-file -e origin/main:docs/architecture/ADR-001-frontend-application-boundaries.md` | present |
+| File copies in step with `frontend/src` | `python3 backend/scripts/sync_file_sources.py --check` | `all 21 File copies match frontend/src`, exit 0 |
+| No ERPNext anywhere | `grep -ri erpnext` over the tree | no matches |
+| Adapter registry empty | read `backend/app/integrations/accounting/registry.py` | `_ADAPTERS = {}` |
+| Workflow executors empty | read `backend/app/workflow_engine/engine.py` lines 57 to 69 | `EXECUTORS = {}`, default executor returns `{"status": "ok"}` |
+| Audit has no router | `ls backend/app/modules/audit` | `__init__.py`, `models.py`, `service.py` only |
+| Route count | route decorators counted per module router with grep | 175 total |
+| Table count | `grep -rh "__tablename__" backend/app` | 67 mapped tables |
+| Permission catalogue | `build_catalog()` in `backend/app/core/permissions.py` | 40 codes, 10 resources by 4 categories |
+| Migration chain | `ls backend/migrations/versions` | 38 revisions, head `0037_rls_coverage` |
+| Test inventory | `grep -rh "^def test_" backend/tests` | 461 declared test functions in 64 files |
+| Frontend navigation | read `frontend/src/live/shell.tsx` and `portal.tsx` | 16 founder tabs, 9 portal tabs |
+| Preview host availability | `curl` to `https://preview-chat-29dc44b7-7813-4a6d-af4d-ad1d5e294ac3.space-z.ai/api/v1/health` and `/` | HTTP 502 both, 2026-12-10 12:25 EET |
+| Files publication access | read the File's publication metadata from the hosting platform for https://files.instinct.com/9b29z7hceo6b | `access: PRIVATE`, generation 28, revision `filerevision-01M9E914K3AM6G1GNC9VV1SFKT` |
+| Line counts | `wc -l` over `backend/app` and `frontend/src` | 17,855 and 12,358 |
+
+### 13.4 What was not run, and why
+
+- **The backend test suite.** Its dependencies are not installed in this analysis environment, and section 11 of the task prohibits installing dependencies. No test result is claimed here; the 486 passed, 1 skipped, 0 failed figure is quoted from `frontend/file-status/src/status.generated.json`, which records the run at `50d3ad7`. A future agent should treat the suite's state at the reviewed head as unmeasured until CI runs on this branch.
+- **`build_status.py --check`.** It requires a junit file from a pytest run, so it could not be executed without the suite.
+- **The frontend build and typecheck.** `npm ci` installs dependencies, which the task prohibits.
+- **Anything against a live ERPNext, Odoo, Auth0 or bank.** None exists, and none is authorized.
+- **Any change to a File, a deployment, a credential or an external service.** None was made. The only platform interaction was reading the File's publication metadata.
+
+### 13.5 Files created or modified by this change
+
+One file: `docs/architecture/architecture-gap-analysis.md`. No source, test, migration, CI or deployment file is touched, and no other documentation file is edited. The findings that ask for documentation corrections (F-01 to F-04) are recorded here rather than applied, because the task limits this change to one document.
