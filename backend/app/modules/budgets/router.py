@@ -37,46 +37,35 @@ def _get(db: Session, code: str) -> Budget:
     return budget
 
 
-def _spend_for(db: Session, budget: Budget) -> dict[str, str]:
-    day = service.day_start()
-    month = service.month_start()
-    if budget.scope == "company":
-        return {
-            f"{budget.code}.daily": str(service.company_spend(db, day)),
-            f"{budget.code}.monthly": str(service.company_spend(db, month)),
-        }
-    if budget.scope == "category":
-        codes = service.agent_codes_in_category(db, budget.scope_key or "")
-        return {
-            f"{budget.code}.daily": str(service._category_spend_by_codes(db, codes, day)),
-            f"{budget.code}.monthly": str(service._category_spend_by_codes(db, codes, month)),
-        }
+def _spend_for(measure: service.BudgetMeasure, budget: Budget) -> dict[str, str]:
+    """The spend figure is the total; the state on the row is the worst tenant's."""
     return {
-        f"{budget.code}.daily": str(_agent_spend(db, budget.scope_key or "", day)),
-        f"{budget.code}.monthly": str(_agent_spend(db, budget.scope_key or "", month)),
+        f"{budget.code}.daily": str(measure.daily),
+        f"{budget.code}.monthly": str(measure.monthly),
     }
 
 
-def _agent_spend(db: Session, agent_code: str, since) -> Decimal:
-    from app.modules.agents.models import AgentRole
-
-    role_id = db.execute(select(AgentRole.id).where(AgentRole.agent_code == agent_code)).scalar_one_or_none()
-    if role_id is None:
-        return Decimal("0")
-    return service.agent_spend(db, role_id, since)
-
-
-def _state(db: Session, budget: Budget) -> str:
-    spend = _spend_for(db, budget)
-    state = service.OK
-    for window, limit in (("daily", budget.daily_limit), ("monthly", budget.monthly_limit)):
-        if limit is None:
-            continue
-        amount = Decimal(spend[f"{budget.code}.{window}"])
-        current = service._state_for(amount, limit, budget)
-        if service.STATE_ORDER[current] > service.STATE_ORDER[state]:
-            state = current
-    return state
+def _out(db: Session, budget: Budget) -> BudgetOut:
+    """One budget row with its spend and state measured the way a run is measured."""
+    measure = service.measure(db, budget)
+    return BudgetOut(
+        code=budget.code,
+        scope=budget.scope,
+        scope_key=budget.scope_key,
+        currency=budget.currency,
+        per_run_limit=budget.per_run_limit,
+        daily_limit=budget.daily_limit,
+        monthly_limit=budget.monthly_limit,
+        max_retries=budget.max_retries,
+        max_tool_calls=budget.max_tool_calls,
+        warn_threshold_pct=budget.warn_threshold_pct,
+        throttle_threshold_pct=budget.throttle_threshold_pct,
+        hard_stop_threshold_pct=budget.hard_stop_threshold_pct,
+        active=budget.active,
+        source_reference=budget.source_reference,
+        spend=_spend_for(measure, budget),
+        state=measure.state,
+    )
 
 
 @router.get("", response_model=list[BudgetOut])
@@ -84,27 +73,7 @@ def list_budgets(
     db: Session = Depends(get_db), principal: Principal = Depends(require("reporting:read"))
 ) -> list[BudgetOut]:
     rows = db.execute(select(Budget).order_by(Budget.code)).scalars().all()
-    return [
-        BudgetOut(
-            code=row.code,
-            scope=row.scope,
-            scope_key=row.scope_key,
-            currency=row.currency,
-            per_run_limit=row.per_run_limit,
-            daily_limit=row.daily_limit,
-            monthly_limit=row.monthly_limit,
-            max_retries=row.max_retries,
-            max_tool_calls=row.max_tool_calls,
-            warn_threshold_pct=row.warn_threshold_pct,
-            throttle_threshold_pct=row.throttle_threshold_pct,
-            hard_stop_threshold_pct=row.hard_stop_threshold_pct,
-            active=row.active,
-            source_reference=row.source_reference,
-            spend=_spend_for(db, row),
-            state=_state(db, row),
-        )
-        for row in rows
-    ]
+    return [_out(db, row) for row in rows]
 
 
 @router.post("/{code}/request-increase")
@@ -192,21 +161,4 @@ def increase(
         payload={"approval_request_id": str(request.id)},
     )
     db.flush()
-    return BudgetOut(
-        code=budget.code,
-        scope=budget.scope,
-        scope_key=budget.scope_key,
-        currency=budget.currency,
-        per_run_limit=budget.per_run_limit,
-        daily_limit=budget.daily_limit,
-        monthly_limit=budget.monthly_limit,
-        max_retries=budget.max_retries,
-        max_tool_calls=budget.max_tool_calls,
-        warn_threshold_pct=budget.warn_threshold_pct,
-        throttle_threshold_pct=budget.throttle_threshold_pct,
-        hard_stop_threshold_pct=budget.hard_stop_threshold_pct,
-        active=budget.active,
-        source_reference=budget.source_reference,
-        spend=_spend_for(db, budget),
-        state=_state(db, budget),
-    )
+    return _out(db, budget)

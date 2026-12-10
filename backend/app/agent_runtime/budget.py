@@ -11,6 +11,11 @@ Behaviour at a threshold:
 * ``throttle`` (85%) - a new run is refused unless the caller marks it critical.
 * ``hard_stop`` (100%) - no new run starts; the cap has to be raised through the
   approved path in ``app.modules.budgets.router``.
+
+A limit is measured inside the tenant the task belongs to, so one client's spend
+cannot throttle or stop another client's runs of the same role. The company
+ceiling is the exception: it is the platform's own ceiling and covers every
+tenant together.
 """
 from __future__ import annotations
 
@@ -33,16 +38,18 @@ THROTTLE = budget_service.THROTTLE
 HARD_STOP = budget_service.HARD_STOP
 
 
-def _spend_since(db: Session, agent_role_id: uuid.UUID, since: datetime) -> Decimal:
-    return budget_service.agent_spend(db, agent_role_id, since)
+def _spend_since(
+    db: Session, agent_role_id: uuid.UUID, since: datetime, client_id: uuid.UUID | None
+) -> Decimal:
+    return budget_service.agent_spend(db, agent_role_id, since, client_id=client_id)
 
 
-def daily_spend(db: Session, agent_role_id: uuid.UUID) -> Decimal:
-    return _spend_since(db, agent_role_id, budget_service.day_start())
+def daily_spend(db: Session, agent_role_id: uuid.UUID, *, client_id: uuid.UUID | None) -> Decimal:
+    return _spend_since(db, agent_role_id, budget_service.day_start(), client_id)
 
 
-def monthly_spend(db: Session, agent_role_id: uuid.UUID) -> Decimal:
-    return _spend_since(db, agent_role_id, budget_service.month_start())
+def monthly_spend(db: Session, agent_role_id: uuid.UUID, *, client_id: uuid.UUID | None) -> Decimal:
+    return _spend_since(db, agent_role_id, budget_service.month_start(), client_id)
 
 
 def category_of(db: Session, agent_role_id: uuid.UUID) -> str | None:
@@ -58,19 +65,28 @@ def category_of(db: Session, agent_role_id: uuid.UUID) -> str | None:
     return None
 
 
-def evaluate(db: Session, agent_role_id: uuid.UUID, agent_code: str) -> budget_service.BudgetDecision:
+def evaluate(
+    db: Session, agent_role_id: uuid.UUID, agent_code: str, *, client_id: uuid.UUID | None
+) -> budget_service.BudgetDecision:
     return budget_service.evaluate(
         db,
         agent_role_id=agent_role_id,
         agent_code=agent_code,
+        client_id=client_id,
         category=category_of(db, agent_role_id),
     )
 
 
 def assert_within_budget(
-    db: Session, agent_role_id: uuid.UUID, agent_code: str, *, critical: bool = False
+    db: Session,
+    agent_role_id: uuid.UUID,
+    agent_code: str,
+    *,
+    client_id: uuid.UUID | None,
+    critical: bool = False,
 ) -> budget_service.BudgetDecision:
-    decision = evaluate(db, agent_role_id, agent_code)
+    """Refuse a run that would start in a tenant that has reached its limit."""
+    decision = evaluate(db, agent_role_id, agent_code, client_id=client_id)
     if decision.state == HARD_STOP:
         raise RuleViolation(
             "the agent has reached its budget; the run is paused",
