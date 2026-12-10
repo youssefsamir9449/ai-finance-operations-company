@@ -201,16 +201,16 @@
     "2.1.3",
     "2.1.3",
     "2.1.3",
-    "2.1.3"
+    "2.1.3, 2.1.8"
    ],
    "reasons": {}
   },
   "2.2": {
    "targets": [
-    "2.2.2",
-    "2.3.2",
+    "2.1.3, 2.2.2",
+    "2.1.3, 2.3.2",
     "2.1.4",
-    "2.1.5",
+    "2.1.3, 2.1.5",
     "2.6.1",
     "2.3.1"
    ],
@@ -219,11 +219,11 @@
   "2.3": {
    "targets": [
     "2.2.3",
-    "2.3.5",
+    "2.3.2, 2.3.3, 2.3.5",
     "2.3.7",
     "2.3.7",
     "2.4.1",
-    "2.2.2",
+    "2.1.3, 2.7.1",
     "2.7.1"
    ],
    "reasons": {
@@ -236,7 +236,7 @@
     "2.8.1",
     "2.9.2",
     "2.9.1",
-    "2.9.1",
+    "2.9.1, 3.4.1",
     "2.2.1",
     "2.8.3",
     "2.8.4"
@@ -252,16 +252,16 @@
     "2.3.3",
     "2.3.3",
     "2.2.1",
-    "2.10.3",
+    "2.10.3, 2.3.1",
     "2.10.3"
    ],
    "reasons": {}
   },
   "2.6": {
    "targets": [
-    "2.12.1",
+    "2.12.5",
     "2.2.3",
-    "2.7.2",
+    "2.7.2, 2.10.1",
     "2.4.1",
     "2.7.4",
     "2.7.4",
@@ -273,11 +273,11 @@
    "targets": [
     "2.13.1",
     "2.13.4",
-    "2.10.3",
+    "2.10.3, 2.13.1",
     "2.10.1",
     "2.8.1",
     "2.13.2",
-    "2.14.1"
+    "2.14.1, 2.11.1"
    ],
    "reasons": {}
   },
@@ -308,7 +308,7 @@
     "3.3.1",
     "2.5.5",
     "2.10.3",
-    "3.11.3"
+    "3.11.6"
    ],
    "reasons": {}
   },
@@ -336,10 +336,10 @@
   },
   "3.5": {
    "targets": [
-    "3.8.2",
+    "3.8.1, 3.8.2, 3.8.3",
     "3.8.1",
     "3.8.5",
-    "3.8.5",
+    "3.8.6",
     "3.8.4"
    ],
    "reasons": {}
@@ -3371,6 +3371,362 @@
   "21.12#12": {
    "c": "Covered",
    "why": "21.20.2 has the founder review and sign the readiness pack."
+  },
+  "2.1#1": {
+   "c": "Covered",
+   "why": "2.1.1 lists all 81 seeded roles by code, department and name."
+  },
+  "2.1#2": {
+   "c": "Covered",
+   "why": "2.1.2 compares that list with the workforce specification and records every difference."
+  },
+  "2.1#3": {
+   "c": "Covered",
+   "why": "2.1.3 classifies each role as Company Scope, Client Scope or Independent Risk and Quality."
+  },
+  "2.1#4": {
+   "c": "Covered",
+   "why": "2.1.3's Company Scope class is what the Company Operations Agents are."
+  },
+  "2.1#5": {
+   "c": "Covered",
+   "why": "2.1.3's Client Scope class is what the Client Finance Operations Agents are."
+  },
+  "2.1#6": {
+   "c": "Covered",
+   "why": "2.1.3's Independent Risk and Quality class is what the Risk and Quality Agents are."
+  },
+  "2.1#7": {
+   "c": "Covered",
+   "why": "2.1.3 classifies each role and 2.1.8 names the Technology and Platform roles and records their scope, added for this requirement."
+  },
+  "2.2#1": {
+   "c": "Covered",
+   "why": "2.1.3 identifies the Company Scope roles and 2.2.2 defines the data a Company Agent may read."
+  },
+  "2.2#2": {
+   "c": "Covered",
+   "why": "2.1.3 identifies the Client Scope roles and 2.3.2 defines the tool set a Client Finance Agent may call."
+  },
+  "2.2#3": {
+   "c": "Covered",
+   "why": "2.1.4 marks the hybrid roles that read client aggregates and names which aggregates."
+  },
+  "2.2#4": {
+   "c": "Covered",
+   "why": "2.1.3 marks the client-scope roles and 2.1.5 marks the per-engagement ones, which is the instance-per-client question."
+  },
+  "2.2#5": {
+   "c": "Covered",
+   "why": "2.6.1 lists the roles that may be shared across clients and why sharing is safe."
+  },
+  "2.2#6": {
+   "c": "Covered",
+   "why": "2.3.1 puts the legal entity set in the minimum binding of a client-scoped instance."
+  },
+  "2.3#1": {
+   "c": "Covered",
+   "why": "2.2.3 defines what a Company Agent may write and which writes need approval."
+  },
+  "2.3#2": {
+   "c": "Covered",
+   "why": "2.3.2 and 2.3.3 define the client agent's tools by category and 2.3.5 lists what it may never do."
+  },
+  "2.3#3": {
+   "c": "Covered",
+   "why": "2.3.7 records which role owns client request intake."
+  },
+  "2.3#4": {
+   "c": "Covered",
+   "why": "2.3.7 records which role distributes accounting tasks."
+  },
+  "2.3#5": {
+   "c": "Covered",
+   "why": "2.4.1 defines the RC-01 to RC-08 review responsibilities and the evidence each needs."
+  },
+  "2.3#6": {
+   "c": "Covered",
+   "why": "2.1.3 classifies the management and analysis roles and 2.7.1 reconciles each role with the workflow stage it owns."
+  },
+  "2.3#7": {
+   "c": "Covered",
+   "why": "2.7.1 reconciles each role's responsibilities with the workflow stage it owns, which is what keeps company management and client execution apart."
+  },
+  "2.4#1": {
+   "c": "Covered",
+   "why": "2.8.1 defines the context object and separates company fields from client fields."
+  },
+  "2.4#2": {
+   "c": "Covered",
+   "why": "2.9.2 defines what memory persists and what is discarded, per scope."
+  },
+  "2.4#3": {
+   "c": "Covered",
+   "why": "2.9.1 defines session ownership as one instance, one client, one engagement."
+  },
+  "2.4#4": {
+   "c": "Covered",
+   "why": "2.9.1 defines session ownership and 3.4.1 links a task to its client."
+  },
+  "2.4#5": {
+   "c": "Covered",
+   "why": "2.2.1 defines the company tool set and proves none of it reaches client documents."
+  },
+  "2.4#6": {
+   "c": "Covered",
+   "why": "2.8.3 defines the aggregate-only view and proves it cannot be expanded into row-level client data."
+  },
+  "2.4#7": {
+   "c": "Covered",
+   "why": "2.8.4 defines the rule that a prompt never carries another client's identifier."
+  },
+  "2.5#1": {
+   "c": "Covered",
+   "why": "2.10.1 expresses the scope model in the permission model and names the company-only codes."
+  },
+  "2.5#2": {
+   "c": "Covered",
+   "why": "2.10.1 names the client-only codes in the same table."
+  },
+  "2.5#3": {
+   "c": "Covered",
+   "why": "2.3.3 defines the read category of client-scoped tools."
+  },
+  "2.5#4": {
+   "c": "Covered",
+   "why": "2.3.3 defines the preparation category of client-scoped tools."
+  },
+  "2.5#5": {
+   "c": "Covered",
+   "why": "2.3.3 defines the controlled write category, which is what a posting tool is."
+  },
+  "2.5#6": {
+   "c": "Covered",
+   "why": "2.3.3 defines the restricted category, which is where review tools sit."
+  },
+  "2.5#7": {
+   "c": "Covered",
+   "why": "2.2.1 defines the company agent's tool set."
+  },
+  "2.5#8": {
+   "c": "Covered",
+   "why": "2.10.3 binds an instance's tool set to its role profile and its scope, and 2.3.1 records the scope itself."
+  },
+  "2.5#9": {
+   "c": "Covered",
+   "why": "2.10.3 makes the tool set the intersection of profile and scope, so a prompt cannot widen it."
+  },
+  "2.6#1": {
+   "c": "Covered",
+   "why": "2.12.5 records the permission set of each supervisory role in one table, added for this requirement."
+  },
+  "2.6#2": {
+   "c": "Covered",
+   "why": "2.2.3 defines what a company agent may write and which writes need approval, which is the permission boundary the role works in."
+  },
+  "2.6#3": {
+   "c": "Covered",
+   "why": "2.7.2 records the single owning role per workflow stage and 2.10.1 the permission codes that go with it."
+  },
+  "2.6#4": {
+   "c": "Covered",
+   "why": "2.4.1 defines the Risk and Quality review responsibilities and their evidence."
+  },
+  "2.6#5": {
+   "c": "Covered",
+   "why": "2.7.4 records what needs a client approval."
+  },
+  "2.6#6": {
+   "c": "Covered",
+   "why": "2.7.4 records what an agent may decide alone and what needs a human."
+  },
+  "2.6#7": {
+   "c": "Covered",
+   "why": "2.4.4 defines the escalation path when a review fails and the producer disagrees."
+  },
+  "2.7#1": {
+   "c": "Covered",
+   "why": "2.13.1 adds the scope classification to the registry model and its seed data."
+  },
+  "2.7#2": {
+   "c": "Covered",
+   "why": "2.13.4 records the migration that carries existing instances into the new model."
+  },
+  "2.7#3": {
+   "c": "Covered",
+   "why": "2.10.3 defines the tool-set rule and 2.13.1 carries the classification into the seed data the profiles are built from."
+  },
+  "2.7#4": {
+   "c": "Covered",
+   "why": "2.10.1 expresses the scope model in the permission model."
+  },
+  "2.7#5": {
+   "c": "Covered",
+   "why": "2.8.1 defines the context object the runtime passes to an agent."
+  },
+  "2.7#6": {
+   "c": "Covered",
+   "why": "2.13.2 updates the workforce specification with each role's scope."
+  },
+  "2.7#7": {
+   "c": "Covered",
+   "why": "2.14.1 writes the test that a company agent cannot call a client tool and 2.11.1 defines the cross-client matrix it belongs to."
+  },
+  "3.1#1": {
+   "c": "Covered",
+   "why": "3.1.1 reads the runner in full and records each step with line numbers."
+  },
+  "3.1#2": {
+   "c": "Covered",
+   "why": "3.1.6 records the current behaviour of the agent model among the six components it names."
+  },
+  "3.1#3": {
+   "c": "Covered",
+   "why": "3.1.6 records the agent loader's current behaviour."
+  },
+  "3.1#4": {
+   "c": "Covered",
+   "why": "3.1.6 records the context builder's current behaviour."
+  },
+  "3.1#5": {
+   "c": "Covered",
+   "why": "3.1.6 records task execution's current behaviour."
+  },
+  "3.1#6": {
+   "c": "Covered",
+   "why": "3.1.6 records session management's current behaviour."
+  },
+  "3.1#7": {
+   "c": "Covered",
+   "why": "3.1.6 records the tool gateway's current behaviour."
+  },
+  "3.2#1": {
+   "c": "Covered",
+   "why": "3.2.1 defines how a task names its role and that the runner refuses an inactive role."
+  },
+  "3.2#2": {
+   "c": "Covered",
+   "why": "3.2.2 defines how a version is pinned."
+  },
+  "3.2#3": {
+   "c": "Covered",
+   "why": "3.3.1 defines the binding rule including the client."
+  },
+  "3.2#4": {
+   "c": "Covered",
+   "why": "3.3.1 includes the engagement in the binding where the scope is engagement-scoped."
+  },
+  "3.2#5": {
+   "c": "Covered",
+   "why": "2.5.5 defines what is copied from role to instance and what is never copied, which is the runtime profile."
+  },
+  "3.2#6": {
+   "c": "Covered",
+   "why": "2.10.3 defines the instance's tool set as the intersection of profile and scope."
+  },
+  "3.2#7": {
+   "c": "Covered",
+   "why": "3.11.6 defines the instance states and the transition that sets each, added for this requirement."
+  },
+  "3.3#1": {
+   "c": "Covered",
+   "why": "3.4.1 replaces role-only selection with resolution by role, client and engagement in one place."
+  },
+  "3.3#2": {
+   "c": "Covered",
+   "why": "3.4.2 removes the ordering fallback that returned another client's instance."
+  },
+  "3.3#3": {
+   "c": "Covered",
+   "why": "3.3.4 defines the refusal when a company-scoped role is asked to run against a client task."
+  },
+  "3.3#4": {
+   "c": "Covered",
+   "why": "3.5.1 defines when an instance is created automatically and when it needs an approval."
+  },
+  "3.3#5": {
+   "c": "Covered",
+   "why": "3.6.1 adds the uniqueness constraint that makes duplicate instances impossible."
+  },
+  "3.3#6": {
+   "c": "Covered",
+   "why": "3.3.4 defines the company-scoped refusal separately from the client-bound path."
+  },
+  "3.4#1": {
+   "c": "Covered",
+   "why": "3.7.1 asserts at run start that task, instance, session and tool context all carry the same client."
+  },
+  "3.4#2": {
+   "c": "Covered",
+   "why": "3.7.1 includes the agent run's client in that assertion."
+  },
+  "3.4#3": {
+   "c": "Covered",
+   "why": "3.7.1 includes the session's client in that assertion."
+  },
+  "3.4#4": {
+   "c": "Covered",
+   "why": "3.7.1 includes the tool context's client in that assertion."
+  },
+  "3.4#5": {
+   "c": "Covered",
+   "why": "3.7.1 is the identifier agreement check before execution."
+  },
+  "3.4#6": {
+   "c": "Covered",
+   "why": "3.7.2 makes a mismatch a hard failure with a specific error code."
+  },
+  "3.5#1": {
+   "c": "Covered",
+   "why": "3.8.1 refuses a session from another client, 3.8.2 stops a sessionless run inheriting context and 3.8.3 stops the context builder reading another client's objects."
+  },
+  "3.5#2": {
+   "c": "Covered",
+   "why": "3.8.1 confirms the resume path refuses a session from another client."
+  },
+  "3.5#3": {
+   "c": "Covered",
+   "why": "3.8.5 records the retention interaction so a purged session leaves nothing retrievable."
+  },
+  "3.5#4": {
+   "c": "Covered",
+   "why": "3.8.6 defines and applies the deletion or masking rule for sensitive fields, added for this requirement."
+  },
+  "3.5#5": {
+   "c": "Covered",
+   "why": "3.8.4 adds the test for a resumed session whose client changed."
+  },
+  "3.6#1": {
+   "c": "Covered",
+   "why": "3.4.4 tests that two clients running the same role get two instances."
+  },
+  "3.6#2": {
+   "c": "Covered",
+   "why": "3.4.4 is the independent-instance-per-client test."
+  },
+  "3.6#3": {
+   "c": "Covered",
+   "why": "3.6.3 writes the concurrency test that starts several runs at once and asserts one instance."
+  },
+  "3.6#4": {
+   "c": "Covered",
+   "why": "3.10.3 tests that a run whose task client was tampered with fails before any model call."
+  },
+  "3.6#5": {
+   "c": "Covered",
+   "why": "3.10.1 tests that client A's run cannot resolve client B's instance, session or task."
+  },
+  "3.6#6": {
+   "c": "Covered",
+   "why": "3.10.2 tests that a tool call from client A's run cannot read client B's document."
+  },
+  "3.6#7": {
+   "c": "Covered",
+   "why": "3.10.2 is the out-of-scope tool call test."
+  },
+  "3.6#8": {
+   "c": "Covered",
+   "why": "3.10.4 records every rejection with its error code and audit event."
   }
  }
 }

@@ -11,7 +11,7 @@ rather than print a number that does not reconcile.
 | Source plan | `docs/coverage/source-plan-ar.md`, byte-identical to the uploaded file, sha256 `86f5ffc06aa3f019a1b718fa7497be549daae35c56f2574fcbd4c35d1f77c1f6` |
 | Mapping | `docs/coverage/mapping.json`, 1726 source entries mapped |
 | Baseline | `docs/coverage/baseline-6cc1850-items.txt`, the checklist at `6cc1850` on main |
-| Checklist now | 1559 numbered tasks, 1757 tasks in the 21 workstreams |
+| Checklist now | 1563 numbered tasks, 1761 tasks in the 21 workstreams |
 
 ## What the count is, and the correction this report owes
 
@@ -30,18 +30,18 @@ way, and four of its figures did not reconcile. Each is resolved here:
 
 | Old figure | Why it was wrong | Now |
 | --- | --- | --- |
-| 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 814 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
-| 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 686, the numbered tasks no source requirement names. |
-| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 873 = 814 + 59. |
+| 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 813 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
+| 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 687, the numbered tasks no source requirement names. |
+| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 876 = 813 + 63. |
 | 855 by its own rows | The same two rows, counted once by one total and twice by the other. | There is one count, and it is asserted before the report is written. |
 
 ## Verdicts
 
 | Verdict | Requirements | Definition |
 | --- | --- | --- |
-| Preserved | 419 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
-| Merged | 1196 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
-| Missing, then added | 110 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
+| Preserved | 408 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
+| Merged | 1204 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
+| Missing, then added | 113 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
 | Deferred | 2 | Deliberately not carried, with the reason recorded below. |
 | **Total atomic requirements** | **1727** | From 1726 source entries; one composite entry was split into two. |
 
@@ -55,11 +55,11 @@ as carried.
 
 | Classification | Requirements | Definition |
 | --- | --- | --- |
-| Covered | 124 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
+| Covered | 213 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
 | Partially Covered | 0 | The task does part of the requirement; the uncovered part is recorded against it. |
 | Not Covered | 0 | No task does what the requirement asks. |
 | Deferred | 2 | Postponed by a recorded decision, with the basis and the condition for reopening it. |
-| Unreviewed | 1601 | Not yet read against its task. The audit is not finished while this is above zero. |
+| Unreviewed | 1512 | Not yet read against its task. The audit is not finished while this is above zero. |
 | **Total** | **1727** | |
 
 ## The eleven figures
@@ -70,15 +70,15 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- | --- |
 | 1 | Source-plan entries | 1726 | Bullets in the source plan, in order. |
 | 2 | Atomic requirements | 1727 | Source entries after documented splits; one entry (1.2#5) splits into two. |
-| 3 | Preserved | 419 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
-| 4 | Merged | 1196 | Atomic requirements sharing a baseline task, or carried by several tasks. |
-| 5 | Missing, then added | 110 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
+| 3 | Preserved | 408 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
+| 4 | Merged | 1204 | Atomic requirements sharing a baseline task, or carried by several tasks. |
+| 5 | Missing, then added | 113 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
 | 6 | Deferred | 2 | Atomic requirements not carried, with a recorded reason. |
-| 7 | Distinct checklist tasks referenced | 873 | Tasks named by any row, counted once. |
-| 8 | Of those, in the baseline | 814 | Referenced tasks that already existed. |
-| 9 | Of those, added by this branch | 59 | Referenced tasks this branch adds; equal to the number of added tasks. |
-| 10 | Expansion tasks | 686 | Numbered tasks in the checklist that no source requirement names. |
-| 11 | Tasks carrying more than one requirement | 397 | Tasks named by two or more atomic requirements. |
+| 7 | Distinct checklist tasks referenced | 876 | Tasks named by any row, counted once. |
+| 8 | Of those, in the baseline | 813 | Referenced tasks that already existed. |
+| 9 | Of those, added by this branch | 63 | Referenced tasks this branch adds; equal to the number of added tasks. |
+| 10 | Expansion tasks | 687 | Numbered tasks in the checklist that no source requirement names. |
+| 11 | Tasks carrying more than one requirement | 401 | Tasks named by two or more atomic requirements. |
 
 ## How the figures reconcile
 
@@ -86,23 +86,23 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- |
 | preserved + merged + missing + deferred = atomic requirements | 1727 | 1727 |
 | source entries + atomic splits = atomic requirements | 1727 | 1727 |
-| baseline targets + added targets = distinct targets | 873 | 873 |
-| distinct targets + expansion = numbered tasks in the checklist | 1559 | 1559 |
-| numbered tasks in the baseline + tasks added = numbered tasks now | 1559 | 1559 |
+| baseline targets + added targets = distinct targets | 876 | 876 |
+| distinct targets + expansion = numbered tasks in the checklist | 1563 | 1563 |
+| numbered tasks in the baseline + tasks added = numbered tasks now | 1563 | 1563 |
 | covered + partially covered + not covered + deferred + unreviewed = atomic requirements | 1727 | 1727 |
-| numbered + unnumbered = implementation tasks | 1757 | 1757 |
+| numbered + unnumbered = implementation tasks | 1761 | 1761 |
 
 Two further figures, both derived: 1500 numbered tasks in the baseline, of which
-686 are expansion tasks that no source requirement names, and the same
-686 tasks are unreferenced now, because this branch removed no task.
+687 are expansion tasks that no source requirement names, and the same
+687 tasks are unreferenced now, because this branch removed no task.
 
 ## Per workstream
 
 | # | Workstream | Source entries | Atomic | Preserved | Merged | Missing, added | Deferred | Numbered tasks now |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Finalize Target Architecture | 88 | 89 | 35 | 37 | 15 | 2 | 123 |
-| 2 | Separate Company Agents from Client Finance  | 50 | 50 | 18 | 30 | 2 | 0 | 74 |
-| 3 | Fix Agent Instance Isolation and Runtime | 39 | 39 | 17 | 16 | 6 | 0 | 56 |
+| 2 | Separate Company Agents from Client Finance  | 50 | 50 | 10 | 37 | 3 | 0 | 76 |
+| 3 | Fix Agent Instance Isolation and Runtime | 39 | 39 | 14 | 17 | 8 | 0 | 58 |
 | 4 | Build Secret Management | 33 | 33 | 15 | 17 | 1 | 0 | 53 |
 | 5 | Build the ERPNext Integration Adapter | 87 | 87 | 25 | 60 | 2 | 0 | 107 |
 | 6 | Build the ERPNext Provisioning System | 90 | 90 | 16 | 59 | 15 | 0 | 88 |
@@ -141,8 +141,12 @@ because the traceability row says so.
 | 1.13.7 | 1.8#6, 6.1#5, 6.1#6, 6.1#7, 6.1#8 | Record how MariaDB, Redis, the background workers and the scheduler are operated per Site: who restarts them, what monit |
 | 1.14.7 | 1.9#4, 6.2#4 | Record which additional Frappe apps are installed on a Site beyond ERPNext, why each one is needed, and how it is versio |
 | 1.18.6 | 1.11#7 | Record the architecture's acceptance criteria: each condition the target must satisfy before Phase 2 starts, and how eac |
+| 2.1.8 | 2.1#7 | Name the Technology and Platform roles and record which scope each falls in, so a platform role is not classified by gue |
 | 2.3.7 | 2.3#3, 2.3#4 | Record which role owns client request intake and which role distributes accounting tasks, so neither is left to an impli |
+| 2.12.5 | 2.6#1 | Record the permission set of each supervisory role (FO-01, RC-01, EX-01): what it may read, what it may decide, what it  |
 | 3.1.6 | 3.1#2, 3.1#3, 3.1#4, 3.1#5, 3.1#6, 3.1#7 | Record the current behaviour of the agent model, the agent loader, the context builder, task execution, session manageme |
+| 3.8.6 | 3.5#4 | Define and apply the deletion or masking rule for sensitive fields in a session record, and test that a masked field is  |
+| 3.11.6 | 3.2#7 | Define the instance states (active, suspended, retired) and the transition that sets each, with who may set it. |
 | 4.10.6 | 4.6#5 | Add a test that one client's credential reference cannot resolve to another client's secret, even when both references a |
 | 5.6.6 | 5.8#1 | Record which client owns each ERPNext connection, and refuse a connection whose recorded owner is a different client at  |
 | 5.12.4 | 5.4#9 | Retrieve the Site's bank accounts and their ledger links, so a statement can be mapped to an account without a hand-main |
@@ -218,25 +222,29 @@ each requirement survives.
 | 1.14.7 | 1.9#4, 6.2#4 | Record which additional Frappe apps are installed on a Site beyond ERPNext, why each one is needed, and how it |
 | 1.15.1 | 1.7#6, 1.10#1 | Define the trust boundaries: browser, platform API, agent runtime, tool gateway, adapter, customer Site, stora |
 | 1.18.1 | 1.12#2, 1.12#5, 1.12#6 | Assemble the approved target architecture document from the outputs above, with one diagram per layer. |
-| 2.1.3 | 2.1#3, 2.1#4, 2.1#5, 2.1#6, 2.1#7 | Classify each role as Company Scope, Client Scope or Independent Risk & Quality. |
+| 2.1.3 | 2.1#3, 2.1#4, 2.1#5, 2.1#6, 2.1#7, 2.2#1, 2.2#2, 2.2#4, 2.3#6 | Classify each role as Company Scope, Client Scope or Independent Risk & Quality. |
 | 2.2.1 | 2.4#5, 2.5#7 | Define the tool set a Company Agent may call and prove none of it reaches client documents or ERPNext. |
-| 2.2.2 | 2.2#1, 2.3#6 | Define the data a Company Agent may read: company records, pipeline, contracts, workforce, costs, aggregates t |
 | 2.2.3 | 2.3#1, 2.6#2 | Define what a Company Agent may write and which writes require an approval. |
-| 2.3.1 | 2.2#6, 5.8#2 | Define the minimum binding of a client-scoped instance: client id, legal entity set, engagement id, Site refer |
-| 2.3.3 | 2.5#3, 2.5#4, 2.5#5, 2.5#6 | Define which client-scoped tools are read, preparation, controlled write and restricted, and map each to the e |
+| 2.3.1 | 2.2#6, 2.5#8, 5.8#2 | Define the minimum binding of a client-scoped instance: client id, legal entity set, engagement id, Site refer |
+| 2.3.2 | 2.2#2, 2.3#2 | Define the tool set a Client Finance Agent may call, per unit (transaction processing, AP, AR, GL and closing, |
+| 2.3.3 | 2.3#2, 2.5#3, 2.5#4, 2.5#5, 2.5#6 | Define which client-scoped tools are read, preparation, controlled write and restricted, and map each to the e |
 | 2.3.7 | 2.3#3, 2.3#4 | Record which role owns client request intake and which role distributes accounting tasks, so neither is left t |
 | 2.4.1 | 2.3#5, 2.6#4 | Define the RC-01 to RC-08 review responsibilities and the exact evidence each one needs. |
+| 2.7.1 | 2.3#6, 2.3#7 | Reconcile each role's responsibilities with the workflow stage it owns in WF-00 to WF-09. |
 | 2.7.4 | 2.6#5, 2.6#6 | Record what an agent may decide alone, what needs a reviewer, and what needs a client approval. |
 | 2.8.1 | 2.4#1, 2.7#5 | Define the context object an agent receives, and separate company fields from client fields. |
 | 2.9.1 | 2.4#3, 2.4#4 | Define session ownership: one session belongs to one instance, one client, one engagement. |
-| 2.10.1 | 2.5#1, 2.5#2, 2.7#4 | Express the scope model in the permission model: which permission codes are company-only, client-only, both. |
+| 2.10.1 | 2.5#1, 2.5#2, 2.6#3, 2.7#4 | Express the scope model in the permission model: which permission codes are company-only, client-only, both. |
 | 2.10.3 | 2.5#8, 2.5#9, 2.7#3, 3.2#6 | Define the rule that an instance's tool set is the intersection of its role's profile and its scope, never the |
+| 2.11.1 | 2.7#7, 5.10#10 | Define the cross-client test matrix: every client-scoped tool, called by client A against client B's object. |
+| 2.13.1 | 2.7#1, 2.7#3 | Add the scope classification to the registry model and its seed data. |
 | 3.1.6 | 3.1#2, 3.1#3, 3.1#4, 3.1#5, 3.1#6, 3.1#7 | Record the current behaviour of the agent model, the agent loader, the context builder, task execution, sessio |
 | 3.3.1 | 3.2#3, 3.2#4 | Define the binding rule: instance = (role, scope, client, engagement where engagement-scoped). |
 | 3.3.4 | 3.3#3, 3.3#6 | Define the refusal when a company-scoped role is asked to run against a client task. |
+| 3.4.1 | 2.4#4, 3.3#1 | Replace role-only selection with resolution by (role, client, engagement) in one place, with a single function |
 | 3.4.4 | 3.6#1, 3.6#2 | Add a test that two clients running the same role receive two different instances. |
 | 3.7.1 | 3.4#1, 3.4#2, 3.4#3, 3.4#4, 3.4#5 | Assert at run start that task client, instance client, session client and tool context client are the same val |
-| 3.8.5 | 3.5#3, 3.5#4 | Record the retention interaction: a purged session must not leave retrievable content. |
+| 3.8.1 | 3.5#1, 3.5#2 | Confirm the session resume path refuses a session from another client or role (it does today; record the test) |
 | 3.10.2 | 3.6#6, 3.6#7 | Write the test that a tool call from client A's run cannot read client B's document. |
 | 4.1.1 | 1.10#4, 4.1#1, 4.1#2 | Define the interface: `put`, `get`, `rotate`, `revoke`, `describe` (metadata only), with no method that return |
 | 4.1.3 | 4.1#4, 4.2#3 | Define the rule that application code receives a reference, never a value, and resolves it at the point of use |

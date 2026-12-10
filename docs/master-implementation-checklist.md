@@ -567,6 +567,7 @@ Turn the workforce specification's two populations into an enforced mechanism: a
 - [ ] 2.1.5 Mark the roles that are per-engagement rather than per-client, and say why.
 - [ ] 2.1.6 Record the classification as a reviewable data file, not as prose, so the registry can be seeded from it.
 - [ ] 2.1.7 Obtain the founder's sign-off on the classification table.
+- [ ] 2.1.8 Name the Technology and Platform roles and record which scope each falls in, so a platform role is not classified by guesswork.
 
 #### 2.2 Company Agent scope
 
@@ -656,6 +657,7 @@ Turn the workforce specification's two populations into an enforced mechanism: a
 - [ ] 2.12.2 Define the audited grant if the founder permits it: who approves, for how long, for which client, for which document.
 - [ ] 2.12.3 Define what the supervisory view shows when the grant is absent (metadata and status, not content).
 - [ ] 2.12.4 Record the founder's decision on supervisory access in the decision register.
+- [ ] 2.12.5 Record the permission set of each supervisory role (FO-01, RC-01, EX-01): what it may read, what it may decide, what it may approve and what it may never do, in one table.
 
 #### 2.13 Agent Registry and Workforce Specification updates
 
@@ -788,6 +790,7 @@ Make an agent run bind to the correct instance for its role, client and engageme
 - [ ] 3.8.3 Confirm the context builder cannot read another client's task, document or journal.
 - [ ] 3.8.4 Add a test for a resumed session whose client changed.
 - [ ] 3.8.5 Record the retention interaction: a purged session must not leave retrievable content.
+- [ ] 3.8.6 Define and apply the deletion or masking rule for sensitive fields in a session record, and test that a masked field is not retrievable through any read path.
 
 #### 3.9 Agent execution tracing
 
@@ -812,6 +815,7 @@ Make an agent run bind to the correct instance for its role, client and engageme
 - [ ] 3.11.3 Add a test that a suspended instance cannot start a run.
 - [ ] 3.11.4 Add a load-shaped test: many runs across several clients, asserting correct attribution for all.
 - [ ] 3.11.5 Record the suite result and the commit it ran at.
+- [ ] 3.11.6 Define the instance states (active, suspended, retired) and the transition that sets each, with who may set it.
 
 ### Dependencies
 
@@ -4227,8 +4231,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1757 |
-| Numbered implementation tasks | 1559 |
+| Tasks written | 1761 |
+| Numbered implementation tasks | 1563 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4238,7 +4242,7 @@ The only progress this document recognises is a checked task whose evidence exis
 
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
-| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 669 | 0 | Not started |
+| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 673 | 0 | Not started |
 | Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 767 | 0 | Not started |
 | Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
 
@@ -4247,8 +4251,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | # | Workstream | Tasks written | Verified complete | Baseline state (section 4.3) | Status |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Finalize Target Architecture | 133 | 0 | Partially implemented | Not started |
-| 2 | Separate Company Agents from Client Finance Agents | 83 | 0 | Not implemented as a mechanism | Not started |
-| 3 | Fix Agent Instance Isolation and Runtime | 66 | 0 | Implemented with a known defect | Not started |
+| 2 | Separate Company Agents from Client Finance Agents | 85 | 0 | Not implemented as a mechanism | Not started |
+| 3 | Fix Agent Instance Isolation and Runtime | 68 | 0 | Implemented with a known defect | Not started |
 | 4 | Build Secret Management | 62 | 0 | Missing | Not started |
 | 5 | Build the ERPNext Integration Adapter | 117 | 0 | Missing | Not started |
 | 6 | Build the ERPNext Provisioning System | 99 | 0 | Missing | Not started |
