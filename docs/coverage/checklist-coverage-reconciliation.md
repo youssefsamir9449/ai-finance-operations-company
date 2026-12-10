@@ -11,7 +11,7 @@ rather than print a number that does not reconcile.
 | Source plan | `docs/coverage/source-plan-ar.md`, byte-identical to the uploaded file, sha256 `86f5ffc06aa3f019a1b718fa7497be549daae35c56f2574fcbd4c35d1f77c1f6` |
 | Mapping | `docs/coverage/mapping.json`, 1726 source entries mapped |
 | Baseline | `docs/coverage/baseline-6cc1850-items.txt`, the checklist at `6cc1850` on main |
-| Checklist now | 1607 numbered tasks, 1805 tasks in the 21 workstreams |
+| Checklist now | 1608 numbered tasks, 1806 tasks in the 21 workstreams |
 
 ## What the count is, and the correction this report owes
 
@@ -32,15 +32,15 @@ way, and four of its figures did not reconcile. Each is resolved here:
 | --- | --- | --- |
 | 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 825 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
 | 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 675, the numbered tasks no source requirement names. |
-| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 932 = 825 + 107. |
+| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 933 = 825 + 108. |
 | 855 by its own rows | The same two rows, counted once by one total and twice by the other. | There is one count, and it is asserted before the report is written. |
 
 ## Verdicts
 
 | Verdict | Requirements | Definition |
 | --- | --- | --- |
-| Preserved | 391 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
-| Merged | 1194 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
+| Preserved | 387 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
+| Merged | 1198 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
 | Missing, then added | 140 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
 | Deferred | 2 | Deliberately not carried, with the reason recorded below. |
 | **Total atomic requirements** | **1727** | From 1726 source entries; one composite entry was split into two. |
@@ -55,11 +55,10 @@ as carried.
 
 | Classification | Requirements | Definition |
 | --- | --- | --- |
-| Covered | 1508 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
+| Covered | 1725 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
 | Partially Covered | 0 | The task does part of the requirement; the uncovered part is recorded against it. |
 | Not Covered | 0 | No task does what the requirement asks. |
 | Deferred | 2 | Postponed by a recorded decision, with the basis and the condition for reopening it. |
-| Unreviewed | 217 | Not yet read against its task. The audit is not finished while this is above zero. |
 | **Total** | **1727** | |
 
 ## The eleven figures
@@ -70,15 +69,15 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- | --- |
 | 1 | Source-plan entries | 1726 | Bullets in the source plan, in order. |
 | 2 | Atomic requirements | 1727 | Source entries after documented splits; one entry (1.2#5) splits into two. |
-| 3 | Preserved | 391 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
-| 4 | Merged | 1194 | Atomic requirements sharing a baseline task, or carried by several tasks. |
+| 3 | Preserved | 387 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
+| 4 | Merged | 1198 | Atomic requirements sharing a baseline task, or carried by several tasks. |
 | 5 | Missing, then added | 140 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
 | 6 | Deferred | 2 | Atomic requirements not carried, with a recorded reason. |
-| 7 | Distinct checklist tasks referenced | 932 | Tasks named by any row, counted once. |
+| 7 | Distinct checklist tasks referenced | 933 | Tasks named by any row, counted once. |
 | 8 | Of those, in the baseline | 825 | Referenced tasks that already existed. |
-| 9 | Of those, added by this branch | 107 | Referenced tasks this branch adds; equal to the number of added tasks. |
+| 9 | Of those, added by this branch | 108 | Referenced tasks this branch adds; equal to the number of added tasks. |
 | 10 | Expansion tasks | 675 | Numbered tasks in the checklist that no source requirement names. |
-| 11 | Tasks carrying more than one requirement | 413 | Tasks named by two or more atomic requirements. |
+| 11 | Tasks carrying more than one requirement | 416 | Tasks named by two or more atomic requirements. |
 
 ## How the figures reconcile
 
@@ -86,11 +85,11 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- |
 | preserved + merged + missing + deferred = atomic requirements | 1727 | 1727 |
 | source entries + atomic splits = atomic requirements | 1727 | 1727 |
-| baseline targets + added targets = distinct targets | 932 | 932 |
-| distinct targets + expansion = numbered tasks in the checklist | 1607 | 1607 |
-| numbered tasks in the baseline + tasks added = numbered tasks now | 1607 | 1607 |
+| baseline targets + added targets = distinct targets | 933 | 933 |
+| distinct targets + expansion = numbered tasks in the checklist | 1608 | 1608 |
+| numbered tasks in the baseline + tasks added = numbered tasks now | 1608 | 1608 |
 | covered + partially covered + not covered + deferred + unreviewed = atomic requirements | 1727 | 1727 |
-| numbered + unnumbered = implementation tasks | 1805 | 1805 |
+| numbered + unnumbered = implementation tasks | 1806 | 1806 |
 
 Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 675 are expansion tasks that no source requirement names, and the same
@@ -118,9 +117,9 @@ Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 | 16 | Build Financial Planning and Analysis | 71 | 71 | 15 | 56 | 0 | 0 | 61 |
 | 17 | Build Specialized Financial Services | 63 | 63 | 23 | 38 | 2 | 0 | 58 |
 | 18 | Activate Risk, Quality and Compliance | 104 | 104 | 12 | 74 | 18 | 0 | 67 |
-| 19 | Build Audit and Monitoring System | 136 | 136 | 11 | 96 | 29 | 0 | 73 |
-| 20 | Separate Company Admin and Client Portal | 89 | 89 | 18 | 68 | 3 | 0 | 60 |
-| 21 | Production Readiness and Scaling | 140 | 140 | 21 | 108 | 11 | 0 | 86 |
+| 19 | Build Audit and Monitoring System | 136 | 136 | 10 | 97 | 29 | 0 | 73 |
+| 20 | Separate Company Admin and Client Portal | 89 | 89 | 16 | 70 | 3 | 0 | 61 |
+| 21 | Production Readiness and Scaling | 140 | 140 | 20 | 109 | 11 | 0 | 86 |
 
 ## Tasks added by this branch
 
@@ -228,6 +227,7 @@ because the traceability row says so.
 | 19.11.5 | 19.8#2, 19.8#4, 19.8#5, 19.8#6, 19.8#7, 19.8#8 | Expose each audit event class for reading: user actions, agent actions, document changes, journal reviews, approvals, po |
 | 19.11.6 | 19.8#11 | Prove the audit log cannot be altered or deleted through any read or write surface, including the read API. |
 | 19.15.4 | 19.11#7 | Set a recovery point and a recovery time objective per customer tier, with the founder's agreement, and measure a drill  |
+| 20.1.6 | 20.8#8 | Define the rollback for each application's deployment and prove it restores the previous build. |
 | 20.2.10 | 20.7#11 | Show SLA compliance per client in the founder dashboard. |
 | 20.6.4 | 20.3#10 | Show the client's SLA position in the portal: what is on time, what is late, and what is waiting on the client. |
 | 20.6.5 | 20.3#11 | Show the client's legal entity data in the portal, including the entities on the engagement and their identifiers. |
@@ -252,7 +252,7 @@ each requirement survives.
 | Task | Requirements | Text |
 | --- | --- | --- |
 | 1.1.1 | 1.1#1, 1.1#2 | Record the current `main` HEAD, the open pull requests and the last merged commit in the architecture baseline |
-| 1.2.5 | 1.2#7, 20.1#1 | Confirm ADR-001 as the approved frontend boundary decision and record the decisions it leaves open as inputs t |
+| 1.2.5 | 1.2#7, 20.1#1, 20.1#3 | Confirm ADR-001 as the approved frontend boundary decision and record the decisions it leaves open as inputs t |
 | 1.4.7 | 1.3#5, 1.3#6, 1.3#7, 1.3#8 | Define the responsibility of the agent runtime, the workflow engine, the approval engine and the integration l |
 | 1.7.2 | 1.4#2, 1.11#4 | Define the client to Site cardinality (one client, one Site) and the client to legal entity cardinality (one c |
 | 1.9.1 | 1.5#1, 1.5#2, 1.11#5 | Write the ownership table: object, system of record, who may write it, who may read it. |
@@ -594,6 +594,7 @@ each requirement survives.
 | 19.4.6 | 19.3#10, 19.3#11 | Compare an agent's performance across its versions, and name the agents that need improvement with the evidenc |
 | 19.5.1 | 19.4#1, 19.4#2 | Record tokens per run, per model, per client. |
 | 19.6.1 | 19.4#5, 19.4#6, 19.4#8, 19.4#9, 21.8#8 | Extend cost attribution to workflow and client level, not only instance. |
+| 19.6.2 | 19.4#12, 20.2#12 | Produce the cost report per client per period. |
 | 19.6.5 | 19.4#7, 19.4#10 | Report cost by department and the fully loaded cost of each service line. |
 | 19.6.6 | 19.4#11, 21.8#9 | Report cost per transaction, per client and per workflow, so a package price can be tested against it. |
 | 19.7.2 | 19.5#8, 21.12#4 | Measure actual against SLA per client. |
@@ -608,12 +609,12 @@ each requirement survives.
 | 19.11.1 | 19.8#1, 19.8#3, 19.8#9, 21.2#10 | Add a tenant-scoped, permission-gated audit read endpoint with pagination and filters (closes F-07). |
 | 19.11.5 | 19.8#2, 19.8#4, 19.8#5, 19.8#6, 19.8#7, 19.8#8 | Expose each audit event class for reading: user actions, agent actions, document changes, journal reviews, app |
 | 19.12.1 | 19.2#1, 19.2#3, 19.2#4, 19.2#5, 19.2#6, 19.2#7, 19.9#1, 19.9#2, 19.9#3, 19.9#4, 19.9#5, 19.9#6, 19.9#7, 19.9#8, 19.9#9, 19.9#10, 19.9#12 | Build the founder dashboard: clients, Sites, workflows, exceptions, costs, SLA, incidents. |
-| 19.13.1 | 19.9#11, 19.10#1, 19.10#2, 19.10#6, 19.10#7, 19.10#8, 19.10#9 | Define the alert catalogue with severity and owner. |
+| 19.13.1 | 19.9#11, 19.10#1, 19.10#2, 19.10#6, 19.10#7, 19.10#8, 19.10#9, 21.8#12 | Define the alert catalogue with severity and owner. |
 | 19.14.1 | 19.6#9, 19.11#1, 19.11#2 | Monitor platform and Site backups for success and age. |
 | 19.16.1 | 6.9#6, 19.12#1, 19.12#2, 19.12#3, 19.12#4, 19.12#5, 19.12#6, 19.12#7, 19.12#8, 19.12#9, 19.12#10 | Write a runbook per recurring operation: provisioning, upgrade, restore, incident, offboarding. |
 | 20.1.1 | 20.1#2, 20.2#1, 20.8#1 | Move or copy the founder application to its own build entry with its own output. |
 | 20.1.4 | 20.8#7, 20.8#8, 20.8#9 | Record the build artefact and how it is verified. |
-| 20.2.1 | 20.1#3, 20.2#2, 20.2#3, 20.7#1 | Client management screens with lifecycle state. |
+| 20.2.1 | 20.2#2, 20.2#3, 20.7#1 | Client management screens with lifecycle state. |
 | 20.2.3 | 20.2#5, 20.2#6, 20.7#3, 20.7#12 | Agent registry and workforce views with scope and instance binding. |
 | 20.2.4 | 20.2#7, 20.2#8, 20.7#4 | Task and workflow views with traces. |
 | 20.2.5 | 20.2#9, 20.7#5 | Approval centre with the five queues. |
@@ -631,9 +632,11 @@ each requirement survives.
 | 20.10.2 | 20.5#1, 20.5#2 | Application-specific permissions, with no shared session token across applications. |
 | 20.10.3 | 20.1#4, 20.5#3 | Tenant context enforced server-side on every request, regardless of which application called. |
 | 20.10.4 | 20.4#4, 20.8#4, 20.8#5 | API security: CORS restricted per application origin. |
+| 20.10.5 | 20.8#3, 21.1#6 | Separate deployment configurations and secrets. |
 | 20.11.1 | 20.4#6, 20.4#7, 20.5#8, 20.9#1, 20.9#3, 20.9#4 | Test that an admin token cannot be used on a portal-only endpoint and vice versa. |
 | 20.11.3 | 20.1#5, 20.5#7, 20.9#6, 20.9#10 | Test that a portal user cannot read another client's document, report or ticket. |
 | 20.11.5 | 20.2#13, 20.3#12 | Record the results. |
+| 20.12.1 | 20.1#3, 20.1#6 | Record the decision on the sharing mechanism that replaces the 21 copies (ADR-001 open decision). |
 | 21.1.1 | 21.1#1, 21.1#2, 21.1#5, 21.1#6, 21.1#7, 21.1#8 | Define development, test, staging and production, each with its own data. |
 | 21.4.1 | 20.5#6, 21.2#6 | Re-run the RLS catalogue walk and record the count of covered tables. |
 | 21.5.1 | 21.3#1, 21.3#7 | Verify each production Site's version, TLS, backup and health configuration. |
@@ -641,7 +644,7 @@ each requirement survives.
 | 21.6.2 | 21.3#8, 21.3#9 | Run a per-Site restore drill with verification. |
 | 21.7.1 | 21.4#2, 21.4#3, 21.4#4, 21.4#5, 21.4#6, 21.4#7, 21.4#8, 21.4#12, 21.4#13, 21.4#14, 21.4#16 | Run a full cycle per client: document, journal, approval, posting, close, report, delivery. |
 | 21.7.4 | 21.4#9, 21.4#10, 21.4#11, 21.4#15 | Exercise each contracted service line in the end-to-end cycle: AP, AR, bank reconciliation and FP&A, not only  |
-| 21.8.1 | 21.3#2, 21.5#1, 21.5#2 | Provision two real Sites for two synthetic clients. |
+| 21.8.1 | 21.3#1, 21.3#2, 21.5#1, 21.5#2 | Provision two real Sites for two synthetic clients. |
 | 21.8.2 | 21.5#3, 21.5#5 | Run the same workflows for both in parallel. |
 | 21.8.3 | 21.5#6, 21.5#7, 21.5#8, 21.5#9 | Prove no data, credential, cost or report crosses. |
 | 21.9.1 | 21.7#3, 21.7#4 | Run many agent runs across clients simultaneously. |

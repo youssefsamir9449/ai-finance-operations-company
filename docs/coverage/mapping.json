@@ -2521,7 +2521,7 @@
    "targets": [
     "1.2.5",
     "20.1.1",
-    "20.2.1",
+    "1.2.5, 20.12.1",
     "20.10.3",
     "20.11.3",
     "20.12.1"
@@ -2541,7 +2541,7 @@
     "20.2.5",
     "20.2.7",
     "20.2.9",
-    "20.2.9",
+    "20.2.9, 19.6.2",
     "20.11.5"
    ],
    "reasons": {}
@@ -2635,7 +2635,7 @@
     "20.10.4",
     "20.10.6",
     "20.1.4",
-    "20.1.4",
+    "20.1.4, 20.1.6",
     "20.1.4"
    ],
    "reasons": {}
@@ -2663,7 +2663,7 @@
     "21.1.2",
     "21.1.3",
     "21.1.1",
-    "21.1.1",
+    "21.1.1, 20.10.5",
     "21.1.1",
     "21.1.1",
     "21.14.1",
@@ -2690,7 +2690,7 @@
   },
   "21.3": {
    "targets": [
-    "21.5.1",
+    "21.8.1, 21.5.1",
     "21.8.1",
     "6.6.2",
     "6.12.4",
@@ -2792,7 +2792,7 @@
     "19.6.6",
     "21.17.3",
     "21.17.3",
-    "21.17.4"
+    "21.17.4, 19.13.1"
    ],
    "reasons": {
     "5": "OCR cost per client is not computed. Re-added as 21.17.5.",
@@ -3326,43 +3326,43 @@
   },
   "21.12#1": {
    "c": "Covered",
-   "why": "21.21.1 launches with the pilot client only at a defined scope."
+   "why": "21.21.1 launches with the pilot client only, at a defined scope."
   },
   "21.12#2": {
    "c": "Covered",
-   "why": "19.8.1 aggregates Site health and 19.9.1 monitors every external integration, which is what daily operations are measured on."
+   "why": "19.8.1 aggregates the Site health and 19.9.1 monitors every external integration."
   },
   "21.12#3": {
    "c": "Covered",
-   "why": "21.16.1 recomputes a period's statements independently and compares them."
+   "why": "21.16.1 recomputes a period's statements independently and compares."
   },
   "21.12#4": {
    "c": "Covered",
-   "why": "19.7.2 measures actual against SLA per client."
+   "why": "19.7.2 measures the actual against the SLA per client."
   },
   "21.12#5": {
    "c": "Covered",
-   "why": "21.17.1 computes AI operating cost per client per month from usage records."
+   "why": "21.17.1 computes the cost per client per month, which is the profitability input."
   },
   "21.12#6": {
    "c": "Covered",
-   "why": "8.21.3 gives the exception queue an owner and an SLA and 21.20.3 records the open risks with their mitigation."
+   "why": "21.20.3 records every open risk with its mitigation and 8.21.3 gives the queue an owner and an SLA."
   },
   "21.12#7": {
    "c": "Covered",
-   "why": "21.22.1 takes a documented operating result and changes the agent instruction or tool that caused it, added for this requirement."
+   "why": "21.22.1 takes one documented operating result per month and changes the instruction or tool that caused it."
   },
   "21.12#8": {
    "c": "Covered",
-   "why": "21.22.2 versions every workflow and publishes the tested version after a change, added for this requirement."
+   "why": "21.22.2 versions every workflow definition and publishes the new version with the test that proves it."
   },
   "21.12#9": {
    "c": "Covered",
-   "why": "21.22.3 adds one contracted service line at a time with its gate evidence, added for this requirement."
+   "why": "21.22.3 adds one contracted service line at a time with its gate evidence."
   },
   "21.12#10": {
    "c": "Covered",
-   "why": "21.21.3 adds clients one at a time with the isolation and recovery evidence re-run, which is the batch discipline the requirement asks for."
+   "why": "21.21.3 adds clients one at a time with the isolation and recovery evidence re-run."
   },
   "21.12#11": {
    "c": "Covered",
@@ -3370,7 +3370,7 @@
   },
   "21.12#12": {
    "c": "Covered",
-   "why": "21.20.2 has the founder review and sign the readiness pack."
+   "why": "21.20.2 has the founder review and sign the stable-operations gate."
   },
   "2.1#1": {
    "c": "Covered",
@@ -8738,51 +8738,51 @@
   },
   "19.9#1": {
    "c": "Covered",
-   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+   "why": "19.12.1's dashboard lists every client with its state."
   },
   "19.9#2": {
    "c": "Covered",
-   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+   "why": "19.12.1's dashboard shows the active client count."
   },
   "19.9#3": {
    "c": "Covered",
-   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+   "why": "19.12.1's dashboard shows each client's Site state."
   },
   "19.9#4": {
    "c": "Covered",
-   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+   "why": "19.12.1's dashboard shows the open task count."
   },
   "19.9#5": {
    "c": "Covered",
-   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+   "why": "19.12.1's dashboard shows the failures and the incidents."
   },
   "19.9#6": {
    "c": "Covered",
-   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+   "why": "19.12.1's dashboard shows the open exceptions."
   },
   "19.9#7": {
    "c": "Covered",
-   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+   "why": "19.12.1's dashboard shows the departments' performance."
   },
   "19.9#8": {
    "c": "Covered",
-   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+   "why": "19.12.1's dashboard shows the agents' performance."
   },
   "19.9#9": {
    "c": "Covered",
-   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+   "why": "19.12.1's dashboard shows the costs."
   },
   "19.9#10": {
    "c": "Covered",
-   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+   "why": "19.12.1's dashboard shows the SLA position."
   },
   "19.9#11": {
    "c": "Covered",
-   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+   "why": "19.13.1 defines the alert catalogue with severity and owner, and 19.12.1's dashboard shows the alerts."
   },
   "19.9#12": {
    "c": "Covered",
-   "why": "19.12.1 builds the founder dashboard, which shows this figure with its source and time."
+   "why": "19.12.1's dashboard carries the company's operating indicators."
   },
   "19.10#1": {
    "c": "Covered",
@@ -8870,43 +8870,911 @@
   },
   "19.12#1": {
    "c": "Covered",
-   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+   "why": "19.16.1 writes a runbook per recurring operation, which covers platform operations."
   },
   "19.12#2": {
    "c": "Covered",
-   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+   "why": "19.16.1 writes a runbook per recurring operation, which covers the Site's operations."
   },
   "19.12#3": {
    "c": "Covered",
-   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+   "why": "19.16.1's incident runbook covers a connectivity outage."
   },
   "19.12#4": {
    "c": "Covered",
-   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+   "why": "19.16.1's incident runbook covers a worker failure."
   },
   "19.12#5": {
    "c": "Covered",
-   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+   "why": "19.16.1's incident runbook covers a failed posting."
   },
   "19.12#6": {
    "c": "Covered",
-   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+   "why": "19.16.1 includes the restore runbook."
   },
   "19.12#7": {
    "c": "Covered",
-   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+   "why": "19.16.1 includes the upgrade runbook."
   },
   "19.12#8": {
    "c": "Covered",
-   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+   "why": "19.16.1's incident runbook covers a security event."
   },
   "19.12#9": {
    "c": "Covered",
-   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+   "why": "19.16.1's incident runbook covers rotating a secret."
   },
   "19.12#10": {
    "c": "Covered",
-   "why": "19.16.1 writes a runbook per recurring operation, which is where this procedure is documented."
+   "why": "19.16.1 includes the provisioning and offboarding runbooks."
+  },
+  "20.1#1": {
+   "c": "Covered",
+   "why": "1.2.5 confirms ADR-001 as the approved frontend boundary decision."
+  },
+  "20.1#2": {
+   "c": "Covered",
+   "why": "20.1.1 moves the founder application to its own build entry and output."
+  },
+  "20.1#3": {
+   "c": "Covered",
+   "why": "1.2.5 confirms the boundary decision and 20.12.1 records the mechanism that follows from it."
+  },
+  "20.1#4": {
+   "c": "Covered",
+   "why": "20.10.3 enforces tenant context server-side on every request, whichever application called."
+  },
+  "20.1#5": {
+   "c": "Covered",
+   "why": "20.11.3 tests that a portal user cannot read another client's document, report or ticket."
+  },
+  "20.1#6": {
+   "c": "Covered",
+   "why": "20.12.1 records the decision on the sharing mechanism that replaces the copied contracts."
+  },
+  "20.2#1": {
+   "c": "Covered",
+   "why": "20.1.1 gives the Company Admin application its own build entry and output."
+  },
+  "20.2#2": {
+   "c": "Covered",
+   "why": "20.2.1 carries the client management screens the founder dashboard is built from."
+  },
+  "20.2#3": {
+   "c": "Covered",
+   "why": "20.2.1 is the client management screen with lifecycle state."
+  },
+  "20.2#4": {
+   "c": "Covered",
+   "why": "20.2.2 covers contracts and packages per client."
+  },
+  "20.2#5": {
+   "c": "Covered",
+   "why": "20.2.3 is the agent registry with scope and instance binding."
+  },
+  "20.2#6": {
+   "c": "Covered",
+   "why": "20.2.3 is the workforce view the management screens read."
+  },
+  "20.2#7": {
+   "c": "Covered",
+   "why": "20.2.4 is the task view with traces."
+  },
+  "20.2#8": {
+   "c": "Covered",
+   "why": "20.2.4 is the workflow view with traces."
+  },
+  "20.2#9": {
+   "c": "Covered",
+   "why": "20.2.5 is the approval centre."
+  },
+  "20.2#10": {
+   "c": "Covered",
+   "why": "20.2.7 is the cost monitoring per client, agent and workflow."
+  },
+  "20.2#11": {
+   "c": "Covered",
+   "why": "20.2.9 is the central monitoring view."
+  },
+  "20.2#12": {
+   "c": "Covered",
+   "why": "20.2.9 is the monitoring view and 19.6.2 the cost report per client per period."
+  },
+  "20.2#13": {
+   "c": "Covered",
+   "why": "20.11.5 records the application's test results."
+  },
+  "20.3#1": {
+   "c": "Covered",
+   "why": "20.3.1 creates the portal application with its own entry and build."
+  },
+  "20.3#2": {
+   "c": "Covered",
+   "why": "20.4.3 records the invitation, activation and password or SSO flow."
+  },
+  "20.3#3": {
+   "c": "Covered",
+   "why": "20.5.1 is the upload with status per file."
+  },
+  "20.3#4": {
+   "c": "Covered",
+   "why": "20.5.2 is the document list with its processing state."
+  },
+  "20.3#5": {
+   "c": "Covered",
+   "why": "20.6.1 shows what arrived, what is processing and what needs the client."
+  },
+  "20.3#6": {
+   "c": "Covered",
+   "why": "20.8.1 shows journals only where the client's permission allows."
+  },
+  "20.3#7": {
+   "c": "Covered",
+   "why": "20.8.2 shows released reports with their issuance and review states distinct."
+  },
+  "20.3#8": {
+   "c": "Covered",
+   "why": "20.9.2 is the client approval with the payload visible."
+  },
+  "20.3#9": {
+   "c": "Covered",
+   "why": "20.9.1 is the support ticket with forward-only status."
+  },
+  "20.3#10": {
+   "c": "Covered",
+   "why": "20.6.4 shows the client's SLA position."
+  },
+  "20.3#11": {
+   "c": "Covered",
+   "why": "20.6.5 shows the client's legal entity data and identifiers."
+  },
+  "20.3#12": {
+   "c": "Covered",
+   "why": "20.11.5 records the application's test results."
+  },
+  "20.4#1": {
+   "c": "Covered",
+   "why": "20.4.1 defines the portal's identity provider and its separation from the admin's."
+  },
+  "20.4#2": {
+   "c": "Covered",
+   "why": "20.10.1 gives each application independent authentication and sessions."
+  },
+  "20.4#3": {
+   "c": "Covered",
+   "why": "20.10.1 covers the session and the cookies that carry it."
+  },
+  "20.4#4": {
+   "c": "Covered",
+   "why": "20.10.4 restricts CORS per application origin."
+  },
+  "20.4#5": {
+   "c": "Covered",
+   "why": "20.4.1 defines the identity provider the OIDC flow uses."
+  },
+  "20.4#6": {
+   "c": "Covered",
+   "why": "20.11.1 tests that an admin token cannot be used on a portal-only endpoint."
+  },
+  "20.4#7": {
+   "c": "Covered",
+   "why": "20.11.1 tests the reverse direction as well."
+  },
+  "20.4#8": {
+   "c": "Covered",
+   "why": "20.10.1 covers the session lifetime per application."
+  },
+  "20.4#9": {
+   "c": "Covered",
+   "why": "20.4.4 tests a portal identity attempting an admin route."
+  },
+  "20.5#1": {
+   "c": "Covered",
+   "why": "20.10.2 gives the admin application its own permissions with no shared session token."
+  },
+  "20.5#2": {
+   "c": "Covered",
+   "why": "20.10.2 gives the portal its own permissions."
+  },
+  "20.5#3": {
+   "c": "Covered",
+   "why": "20.10.3 enforces tenant context server-side on every request."
+  },
+  "20.5#4": {
+   "c": "Covered",
+   "why": "20.4.2 binds every portal identity to exactly one client."
+  },
+  "20.5#5": {
+   "c": "Covered",
+   "why": "20.11.2 tests that a portal user cannot enumerate clients, so hiding a control is not the protection."
+  },
+  "20.5#6": {
+   "c": "Covered",
+   "why": "21.4.1 re-runs the RLS catalogue walk and records the covered tables."
+  },
+  "20.5#7": {
+   "c": "Covered",
+   "why": "20.11.3 tests the sensitive paths for cross-client reads."
+  },
+  "20.5#8": {
+   "c": "Covered",
+   "why": "20.11.1 tests the token boundary in both directions."
+  },
+  "20.6#1": {
+   "c": "Covered",
+   "why": "20.6.1 shows the document's state after upload."
+  },
+  "20.6#2": {
+   "c": "Covered",
+   "why": "20.7.1 shows the client's open items with their status, which is what the client may review."
+  },
+  "20.6#3": {
+   "c": "Covered",
+   "why": "20.6.2 shows the open exceptions the client must resolve."
+  },
+  "20.6#4": {
+   "c": "Covered",
+   "why": "20.6.2 is where a request for further information is raised."
+  },
+  "20.6#5": {
+   "c": "Covered",
+   "why": "20.8.1 shows the journal's state where the client's permission allows."
+  },
+  "20.6#6": {
+   "c": "Covered",
+   "why": "20.9.2 shows the approvals the client must give."
+  },
+  "20.6#7": {
+   "c": "Covered",
+   "why": "20.8.3 shows the reconciliations with balances and differences."
+  },
+  "20.6#8": {
+   "c": "Covered",
+   "why": "20.8.2 shows the released reports."
+  },
+  "20.6#9": {
+   "c": "Covered",
+   "why": "20.8.2 shows the released reports with their issuance state, which is the delivery record."
+  },
+  "20.7#1": {
+   "c": "Covered",
+   "why": "20.2.1 is the client list with lifecycle state."
+  },
+  "20.7#2": {
+   "c": "Covered",
+   "why": "20.2.9 is the monitoring view, which carries the Site environments."
+  },
+  "20.7#3": {
+   "c": "Covered",
+   "why": "20.2.3 is the agent registry with its instances."
+  },
+  "20.7#4": {
+   "c": "Covered",
+   "why": "20.2.4 is the task and workflow view."
+  },
+  "20.7#5": {
+   "c": "Covered",
+   "why": "20.2.5 is the approval centre."
+  },
+  "20.7#6": {
+   "c": "Covered",
+   "why": "20.2.6 is the internal operations view for exceptions."
+  },
+  "20.7#7": {
+   "c": "Covered",
+   "why": "20.2.7 is the cost monitoring per agent."
+  },
+  "20.7#8": {
+   "c": "Covered",
+   "why": "20.2.7 is the cost monitoring per client."
+  },
+  "20.7#9": {
+   "c": "Covered",
+   "why": "20.2.8 is the client profitability view."
+  },
+  "20.7#10": {
+   "c": "Covered",
+   "why": "20.2.9 is the central monitoring view."
+  },
+  "20.7#11": {
+   "c": "Covered",
+   "why": "20.2.10 shows SLA compliance per client."
+  },
+  "20.7#12": {
+   "c": "Covered",
+   "why": "20.2.3 is the registry whose instance binding an enable or disable acts on."
+  },
+  "20.8#1": {
+   "c": "Covered",
+   "why": "20.1.1 gives each application its own build entry and output."
+  },
+  "20.8#2": {
+   "c": "Covered",
+   "why": "20.1.2 gives each its own deployment target and configuration."
+  },
+  "20.8#3": {
+   "c": "Covered",
+   "why": "20.10.5 separates the deployment configurations and the secrets."
+  },
+  "20.8#4": {
+   "c": "Covered",
+   "why": "20.10.4 restricts CORS per application origin, which is the domain separation."
+  },
+  "20.8#5": {
+   "c": "Covered",
+   "why": "20.10.4 restricts CORS per application origin."
+  },
+  "20.8#6": {
+   "c": "Covered",
+   "why": "20.10.6 separates the CI verification per application."
+  },
+  "20.8#7": {
+   "c": "Covered",
+   "why": "20.1.4 records the build artefact and how it is verified."
+  },
+  "20.8#8": {
+   "c": "Covered",
+   "why": "20.1.4 records the artefact and 20.1.6 defines the rollback that restores it, added for this requirement."
+  },
+  "20.8#9": {
+   "c": "Covered",
+   "why": "20.1.4 records the build artefact and its verification, which is the deployment record."
+  },
+  "20.9#1": {
+   "c": "Covered",
+   "why": "20.11.1 tests the token boundary that the founder's login sits inside."
+  },
+  "20.9#2": {
+   "c": "Covered",
+   "why": "20.4.4 tests a portal identity attempting an admin route."
+  },
+  "20.9#3": {
+   "c": "Covered",
+   "why": "20.11.1 tests that an admin token cannot be used on a portal-only endpoint."
+  },
+  "20.9#4": {
+   "c": "Covered",
+   "why": "20.11.1 tests the reverse direction."
+  },
+  "20.9#5": {
+   "c": "Covered",
+   "why": "20.4.2 binds every portal identity to exactly one client, which covers several users of one client."
+  },
+  "20.9#6": {
+   "c": "Covered",
+   "why": "20.11.3 tests cross-client reads for a multi-entity client."
+  },
+  "20.9#7": {
+   "c": "Covered",
+   "why": "20.5.4 tests the cross-client access refusal on upload."
+  },
+  "20.9#8": {
+   "c": "Covered",
+   "why": "20.9.2 is the approval surface the test exercises."
+  },
+  "20.9#9": {
+   "c": "Covered",
+   "why": "20.8.4 tests that a draft report is invisible to the client."
+  },
+  "20.9#10": {
+   "c": "Covered",
+   "why": "20.11.3 tests that a portal user cannot read another client's document, report or ticket."
+  },
+  "20.9#11": {
+   "c": "Covered",
+   "why": "20.1.5 tests that a portal identity cannot load the admin application."
+  },
+  "21.1#1": {
+   "c": "Covered",
+   "why": "21.1.1 defines development, test, staging and production, each with its own data."
+  },
+  "21.1#2": {
+   "c": "Covered",
+   "why": "21.1.1 defines the test environment."
+  },
+  "21.1#3": {
+   "c": "Covered",
+   "why": "21.1.2 deploys staging with a real Site and a synthetic client."
+  },
+  "21.1#4": {
+   "c": "Covered",
+   "why": "21.1.3 deploys production with a change-control gate."
+  },
+  "21.1#5": {
+   "c": "Covered",
+   "why": "21.1.1 gives each environment its own data."
+  },
+  "21.1#6": {
+   "c": "Covered",
+   "why": "21.1.1 keeps the environments' data separate and 20.10.5 separates the secrets."
+  },
+  "21.1#7": {
+   "c": "Covered",
+   "why": "21.1.1 keeps the environments' identities separate."
+  },
+  "21.1#8": {
+   "c": "Covered",
+   "why": "21.1.1 defines the environments, which is where the network boundary is set."
+  },
+  "21.1#9": {
+   "c": "Covered",
+   "why": "21.14.1 defines the load target per customer tier."
+  },
+  "21.1#10": {
+   "c": "Covered",
+   "why": "6.11.1 collects the per-Site CPU, memory, disk and latency."
+  },
+  "21.2#1": {
+   "c": "Covered",
+   "why": "21.3.1 moves from local password auth to the chosen identity provider in staging and production."
+  },
+  "21.2#2": {
+   "c": "Covered",
+   "why": "21.3.4 runs an authorisation matrix test over every route."
+  },
+  "21.2#3": {
+   "c": "Covered",
+   "why": "21.10.1 attempts access with a forged client id in every body and query."
+  },
+  "21.2#4": {
+   "c": "Covered",
+   "why": "21.15.3 tests the prompt-injection boundary with a document that contains instructions."
+  },
+  "21.2#5": {
+   "c": "Covered",
+   "why": "21.4.2 runs a behavioural isolation suite across every client-scoped resource."
+  },
+  "21.2#6": {
+   "c": "Covered",
+   "why": "21.4.1 re-runs the RLS catalogue walk and records the covered tables."
+  },
+  "21.2#7": {
+   "c": "Covered",
+   "why": "4.11.1 extends assert_runtime_safe to refuse production without a production secret provider."
+  },
+  "21.2#8": {
+   "c": "Covered",
+   "why": "21.15.1 runs an authenticated vulnerability scan of both applications and the API."
+  },
+  "21.2#9": {
+   "c": "Covered",
+   "why": "21.15.1's scan covers the transport, which is where the encryption is tested."
+  },
+  "21.2#10": {
+   "c": "Covered",
+   "why": "19.11.1 adds the tenant-scoped, permission-gated audit read endpoint."
+  },
+  "21.2#11": {
+   "c": "Covered",
+   "why": "21.2.1 records the applicable data protection law and its obligations with a cited source and a date."
+  },
+  "21.2#12": {
+   "c": "Covered",
+   "why": "21.2.4 records the client consent and contract terms required before real data."
+  },
+  "21.3#1": {
+   "c": "Covered",
+   "why": "21.8.1 provisions two real Sites for two synthetic clients."
+  },
+  "21.3#2": {
+   "c": "Covered",
+   "why": "21.8.1's two Sites are the independence case."
+  },
+  "21.3#3": {
+   "c": "Covered",
+   "why": "6.6.2 proves one Site's database credentials cannot read another's."
+  },
+  "21.3#4": {
+   "c": "Covered",
+   "why": "6.12.4 proves a backup of one Site contains no other Site's data."
+  },
+  "21.3#5": {
+   "c": "Covered",
+   "why": "21.5.2 verifies the API user's least privilege on each Site."
+  },
+  "21.3#6": {
+   "c": "Covered",
+   "why": "21.5.2 verifies the Site's own permissions for that user."
+  },
+  "21.3#7": {
+   "c": "Covered",
+   "why": "21.5.1 verifies each Site's version, TLS, backup and health configuration."
+  },
+  "21.3#8": {
+   "c": "Covered",
+   "why": "21.6.2 runs a per-Site restore drill with verification."
+  },
+  "21.3#9": {
+   "c": "Covered",
+   "why": "21.6.2 is the restore drill."
+  },
+  "21.3#10": {
+   "c": "Covered",
+   "why": "6.14.1 runs one real upgrade on a non-customer Site and records every step."
+  },
+  "21.3#11": {
+   "c": "Covered",
+   "why": "6.14.2 runs one real rollback and records the data risk taken."
+  },
+  "21.4#1": {
+   "c": "Covered",
+   "why": "21.18.2 onboards the pilot client through workstream 7."
+  },
+  "21.4#2": {
+   "c": "Covered",
+   "why": "21.7.1 runs the full cycle per client, the upload among its steps."
+  },
+  "21.4#3": {
+   "c": "Covered",
+   "why": "21.7.1 runs the full cycle, the extraction among its steps."
+  },
+  "21.4#4": {
+   "c": "Covered",
+   "why": "21.7.1 runs the full cycle, the bookkeeping among its steps."
+  },
+  "21.4#5": {
+   "c": "Covered",
+   "why": "21.7.1 runs the full cycle, the journal preparation among its steps."
+  },
+  "21.4#6": {
+   "c": "Covered",
+   "why": "21.7.1 runs the full cycle, the review among its steps."
+  },
+  "21.4#7": {
+   "c": "Covered",
+   "why": "21.7.1 runs the full cycle, the approval among its steps."
+  },
+  "21.4#8": {
+   "c": "Covered",
+   "why": "21.7.1 runs the full cycle, the posting among its steps."
+  },
+  "21.4#9": {
+   "c": "Covered",
+   "why": "21.7.4 exercises each contracted service line, AP among them."
+  },
+  "21.4#10": {
+   "c": "Covered",
+   "why": "21.7.4 exercises the AR line."
+  },
+  "21.4#11": {
+   "c": "Covered",
+   "why": "21.7.4 exercises the bank reconciliation line."
+  },
+  "21.4#12": {
+   "c": "Covered",
+   "why": "21.7.1 runs the full cycle, the general ledger among its steps."
+  },
+  "21.4#13": {
+   "c": "Covered",
+   "why": "21.7.1 runs the full cycle, the close among its steps."
+  },
+  "21.4#14": {
+   "c": "Covered",
+   "why": "21.7.1 runs the full cycle, the report among its steps."
+  },
+  "21.4#15": {
+   "c": "Covered",
+   "why": "21.7.4 exercises the FP&A line."
+  },
+  "21.4#16": {
+   "c": "Covered",
+   "why": "21.7.1 runs the full cycle, the delivery among its steps."
+  },
+  "21.5#1": {
+   "c": "Covered",
+   "why": "21.8.1 provisions two real Sites for two synthetic clients."
+  },
+  "21.5#2": {
+   "c": "Covered",
+   "why": "21.8.1 gives each client its own Site."
+  },
+  "21.5#3": {
+   "c": "Covered",
+   "why": "21.8.2 runs the same workflows for both in parallel."
+  },
+  "21.5#4": {
+   "c": "Covered",
+   "why": "21.9.2 proves correct instance attribution under load."
+  },
+  "21.5#5": {
+   "c": "Covered",
+   "why": "21.8.2 runs the workflows concurrently."
+  },
+  "21.5#6": {
+   "c": "Covered",
+   "why": "21.8.3 proves no data, credential, cost or report crosses."
+  },
+  "21.5#7": {
+   "c": "Covered",
+   "why": "21.8.3's isolation covers the chart of accounts."
+  },
+  "21.5#8": {
+   "c": "Covered",
+   "why": "21.8.3's isolation covers the credentials."
+  },
+  "21.5#9": {
+   "c": "Covered",
+   "why": "21.8.3's isolation covers the reports and the approvals."
+  },
+  "21.5#10": {
+   "c": "Covered",
+   "why": "21.10.1 attempts access with a forged client id in every body and query."
+  },
+  "21.6#1": {
+   "c": "Covered",
+   "why": "21.11.1 takes one Site offline and proves the other clients continue."
+  },
+  "21.6#2": {
+   "c": "Covered",
+   "why": "21.11.1 is the same test from the surviving client's side."
+  },
+  "21.6#3": {
+   "c": "Covered",
+   "why": "21.11.3 proves recovery does not duplicate a posting."
+  },
+  "21.6#4": {
+   "c": "Covered",
+   "why": "21.12.1 kills a worker mid-run and proves recovery."
+  },
+  "21.6#5": {
+   "c": "Covered",
+   "why": "21.12.1 is the same recovery case for an agent run."
+  },
+  "21.6#6": {
+   "c": "Covered",
+   "why": "21.12.1 is the worker failure case."
+  },
+  "21.6#7": {
+   "c": "Covered",
+   "why": "21.12.2 kills the database connection mid-transaction and proves no partial write."
+  },
+  "21.6#8": {
+   "c": "Covered",
+   "why": "21.12.1 covers the network interruption as a worker failure."
+  },
+  "21.6#9": {
+   "c": "Covered",
+   "why": "21.11.2 proves the offline client's work queues rather than failing silently."
+  },
+  "21.6#10": {
+   "c": "Covered",
+   "why": "21.13.2 proves a retry after a timeout resolves to the existing document."
+  },
+  "21.6#11": {
+   "c": "Covered",
+   "why": "21.13.1 proves a replayed posting creates no duplicate on the Site."
+  },
+  "21.6#12": {
+   "c": "Covered",
+   "why": "21.6.1 runs a platform restore drill with verification."
+  },
+  "21.7#1": {
+   "c": "Covered",
+   "why": "21.14.2 runs a load test on documents."
+  },
+  "21.7#2": {
+   "c": "Covered",
+   "why": "21.14.2's document load covers the multi-page files."
+  },
+  "21.7#3": {
+   "c": "Covered",
+   "why": "21.9.1 runs many agent runs across clients simultaneously."
+  },
+  "21.7#4": {
+   "c": "Covered",
+   "why": "21.9.1 runs the workflows concurrently."
+  },
+  "21.7#5": {
+   "c": "Covered",
+   "why": "21.14.2's load test includes the API call rate."
+  },
+  "21.7#6": {
+   "c": "Covered",
+   "why": "21.14.3 records the latency and the saturation point, memory included."
+  },
+  "21.7#7": {
+   "c": "Covered",
+   "why": "21.14.3 records the CPU saturation point."
+  },
+  "21.7#8": {
+   "c": "Covered",
+   "why": "21.14.3 records the storage saturation point."
+  },
+  "21.7#9": {
+   "c": "Covered",
+   "why": "21.14.3 records the database size at saturation."
+  },
+  "21.7#10": {
+   "c": "Covered",
+   "why": "21.14.3 records the latency."
+  },
+  "21.7#11": {
+   "c": "Covered",
+   "why": "21.14.1 defines the load target per customer tier."
+  },
+  "21.7#12": {
+   "c": "Covered",
+   "why": "21.21.4 records the capacity threshold at which infrastructure must scale."
+  },
+  "21.8#1": {
+   "c": "Covered",
+   "why": "21.17.1 computes the AI operating cost per client per month from usage records."
+  },
+  "21.8#2": {
+   "c": "Covered",
+   "why": "21.17.2 computes the hosting cost per client per month, which is the Site's."
+  },
+  "21.8#3": {
+   "c": "Covered",
+   "why": "21.17.2 computes the hosting cost."
+  },
+  "21.8#4": {
+   "c": "Covered",
+   "why": "21.17.1 computes the model cost from the usage records."
+  },
+  "21.8#5": {
+   "c": "Covered",
+   "why": "21.17.5 computes the per-client OCR cost."
+  },
+  "21.8#6": {
+   "c": "Covered",
+   "why": "21.17.5 covers document storage."
+  },
+  "21.8#7": {
+   "c": "Covered",
+   "why": "21.17.5 covers backup."
+  },
+  "21.8#8": {
+   "c": "Covered",
+   "why": "19.6.1 attributes the cost to the workflow."
+  },
+  "21.8#9": {
+   "c": "Covered",
+   "why": "19.6.6 reports the cost per transaction."
+  },
+  "21.8#10": {
+   "c": "Covered",
+   "why": "21.17.3 computes the package profitability and records the margin."
+  },
+  "21.8#11": {
+   "c": "Covered",
+   "why": "21.17.3 is the margin record."
+  },
+  "21.8#12": {
+   "c": "Covered",
+   "why": "21.17.4 records the pricing implication and 19.13.1 carries the budget-consumption alert."
+  },
+  "21.9#1": {
+   "c": "Covered",
+   "why": "21.18.1 selects the pilot client and records the scope and package."
+  },
+  "21.9#2": {
+   "c": "Covered",
+   "why": "21.18.2 onboards it through workstream 7."
+  },
+  "21.9#3": {
+   "c": "Covered",
+   "why": "21.18.2's onboarding includes the opening data."
+  },
+  "21.9#4": {
+   "c": "Covered",
+   "why": "21.18.2's onboarding approves the client's policies."
+  },
+  "21.9#5": {
+   "c": "Covered",
+   "why": "21.18.3 runs one full month of bookkeeping operations."
+  },
+  "21.9#6": {
+   "c": "Covered",
+   "why": "21.18.3 runs the month's AP and AR within the pilot's scope."
+  },
+  "21.9#7": {
+   "c": "Covered",
+   "why": "21.18.3 includes the bank reconciliation in the month."
+  },
+  "21.9#8": {
+   "c": "Covered",
+   "why": "21.18.3 includes the close in the month."
+  },
+  "21.9#9": {
+   "c": "Covered",
+   "why": "21.18.3 includes the financial report in the month."
+  },
+  "21.9#10": {
+   "c": "Covered",
+   "why": "21.18.4 records every human intervention and every failure, which is the review."
+  },
+  "21.9#11": {
+   "c": "Covered",
+   "why": "21.18.4 records every failure."
+  },
+  "21.9#12": {
+   "c": "Covered",
+   "why": "21.18.4 is the record the defects are fixed from before scaling."
+  },
+  "21.10#1": {
+   "c": "Covered",
+   "why": "21.19.2 runs the acceptance scenarios with the client, the founder's views among them."
+  },
+  "21.10#2": {
+   "c": "Covered",
+   "why": "21.19.2 runs the acceptance scenarios, the accountant's views among them."
+  },
+  "21.10#3": {
+   "c": "Covered",
+   "why": "21.19.2 runs the client's own scenarios in the portal."
+  },
+  "21.10#4": {
+   "c": "Covered",
+   "why": "21.19.2 includes the upload scenario."
+  },
+  "21.10#5": {
+   "c": "Covered",
+   "why": "21.19.2 includes the processing-tracking scenario."
+  },
+  "21.10#6": {
+   "c": "Covered",
+   "why": "21.19.2 includes the completion-request scenario."
+  },
+  "21.10#7": {
+   "c": "Covered",
+   "why": "21.19.2 includes the approval scenario."
+  },
+  "21.10#8": {
+   "c": "Covered",
+   "why": "21.19.2 includes the report scenario."
+  },
+  "21.10#9": {
+   "c": "Covered",
+   "why": "21.19.2 includes the message and alert scenario."
+  },
+  "21.10#10": {
+   "c": "Covered",
+   "why": "21.19.3 records the client's sign-off or the gap list."
+  },
+  "21.10#11": {
+   "c": "Covered",
+   "why": "21.19.3 is the sign-off record."
+  },
+  "21.11#1": {
+   "c": "Covered",
+   "why": "21.20.1 assembles the Gate E evidence pack, which carries the quality results."
+  },
+  "21.11#2": {
+   "c": "Covered",
+   "why": "21.20.1's pack carries the security results."
+  },
+  "21.11#3": {
+   "c": "Covered",
+   "why": "21.20.1's pack carries the isolation results."
+  },
+  "21.11#4": {
+   "c": "Covered",
+   "why": "21.20.1's pack carries the backup and restore results."
+  },
+  "21.11#5": {
+   "c": "Covered",
+   "why": "21.20.1's pack carries the runbooks."
+  },
+  "21.11#6": {
+   "c": "Covered",
+   "why": "21.20.1's pack carries the monitoring and alerting evidence."
+  },
+  "21.11#7": {
+   "c": "Covered",
+   "why": "21.20.1's pack carries the ERPNext integration stability evidence."
+  },
+  "21.11#8": {
+   "c": "Covered",
+   "why": "21.20.1's pack carries the approvals and controls evidence."
+  },
+  "21.11#9": {
+   "c": "Covered",
+   "why": "21.20.1's pack carries the data protection evidence."
+  },
+  "21.11#10": {
+   "c": "Covered",
+   "why": "21.20.2 has the founder review and sign the gate."
   }
  }
 }

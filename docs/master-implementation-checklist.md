@@ -3766,6 +3766,7 @@ Deliver two independently built, independently deployed applications with separa
 - [ ] 20.1.3 Remove every client-portal route from its bundle.
 - [ ] 20.1.4 Record the build artefact and how it is verified.
 - [ ] 20.1.5 Test that a portal identity cannot load it.
+- [ ] 20.1.6 Define the rollback for each application's deployment and prove it restores the previous build.
 
 #### 20.2 Company Admin: founder dashboard
 
@@ -4275,8 +4276,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1805 |
-| Numbered implementation tasks | 1607 |
+| Tasks written | 1806 |
+| Numbered implementation tasks | 1608 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4288,7 +4289,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- | --- | --- | --- |
 | Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 683 | 0 | Not started |
 | Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 800 | 0 | Not started |
-| Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 322 | 0 | Not started |
+| Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 323 | 0 | Not started |
 
 ### Workstream level
 
@@ -4313,7 +4314,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 17 | Build Specialized Financial Services | 68 | 0 | Missing | Not started |
 | 18 | Activate Risk, Quality and Compliance | 76 | 0 | Not implemented as an operating department | Not started |
 | 19 | Build Audit and Monitoring System | 83 | 0 | Partially implemented | Not started |
-| 20 | Separate Company Admin and Client Portal | 68 | 0 | Partially implemented | Not started |
+| 20 | Separate Company Admin and Client Portal | 69 | 0 | Partially implemented | Not started |
 | 21 | Production Readiness and Scaling | 95 | 0 | Missing | Not started |
 
 ### What a reader may conclude from this table
