@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-10T12:15:14+02:00",
-  "source_commit": "50d3ad7be4b7764b658356c9001cf680fb568cf8",
-  "inputs_hash": "sha256:b7c3ec859f1f8854d41aad69591e4a2116d3358d8a288781d95bbc2801b5116e",
+  "generated_at": "2026-12-10T13:33:27+02:00",
+  "source_commit": "26a908bea4577b92e68e045b5e0695b23c467fcb",
+  "inputs_hash": "sha256:3c63bf689310002eed36d180675877a432629587ee7f1bfb33bd39871328066a",
   "suite": {
-    "passed": 486,
+    "passed": 490,
     "skipped": 1,
     "failed": 0,
-    "total": 487
+    "total": 491
   },
   "migrations": {
     "head": "0037_rls_coverage",
@@ -16,8 +16,8 @@
     {
       "id": "suite",
       "ar": "حزمة الاختبارات",
-      "value": "486 / 1",
-      "sub": "486 عدّت، 1 متخطّي، 0 فشل"
+      "value": "490 / 1",
+      "sub": "490 عدّت، 1 متخطّي، 0 فشل"
     },
     {
       "id": "migrations",

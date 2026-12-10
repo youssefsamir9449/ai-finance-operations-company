@@ -17,8 +17,10 @@ from sqlalchemy import select
 from app.core.database import apply_scope, utcnow
 from app.modules.workflows.models import (
     RunStatus,
+    StepStatus,
     WorkflowDefinition,
     WorkflowRun,
+    WorkflowStep,
     WorkflowVersion,
 )
 from app.workflow_engine import consumer, engine, publisher
@@ -323,3 +325,40 @@ def test_the_publisher_takes_pending_rows_in_creation_order_up_to_its_limit(db, 
     assert publisher.publish_pending(db, limit=500) >= 1
     db.flush()
     assert rows[-1].status == OutboxStatus.PUBLISHED
+
+
+def test_a_missing_executor_fails_the_run_once_and_the_worker_leaves_it_alone(db, queue):
+    """R1 at the worker: the terminal failure is recorded once, never retried.
+
+    A task type with no registered executor cannot be fixed by waiting, so the
+    pass that meets it must fail the run and the sweep must not come back for it.
+    """
+    task_type = f"missing{uuid.uuid4().hex[:8]}"
+    version = _version(db, task_type)
+    run = engine.start_run(db, version=version, client_id=None)
+    _commit(db)
+
+    first = run_once(worker_id="worker-test")
+    assert first["processed"] >= 1, first
+    assert first["failed"] == 0, first
+
+    apply_scope(db, None, True)
+    db.refresh(run)
+    assert run.status is RunStatus.FAILED
+
+    step = db.execute(
+        select(WorkflowStep).where(WorkflowStep.workflow_run_id == run.id)
+    ).scalar_one()
+    assert step.status is StepStatus.FAILED
+    assert step.attempt_count == 1
+
+    second = run_once(worker_id="worker-test")
+    assert second["retried"] == 0, second
+    assert second["failed"] == 0, second
+
+    apply_scope(db, None, True)
+    db.refresh(step)
+    db.refresh(run)
+    assert step.status is StepStatus.FAILED
+    assert step.attempt_count == 1, "the worker retried a terminal failure"
+    assert run.status is RunStatus.FAILED

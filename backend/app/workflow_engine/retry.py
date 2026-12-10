@@ -17,6 +17,7 @@ class FailureCategory(str, enum.Enum):
     AUTHORIZATION_FAILURE = "authorization_failure"
     MODEL_OUTPUT_VALIDATION = "model_output_validation"
     UNKNOWN_FINANCIAL_RESULT = "unknown_financial_result"
+    UNREGISTERED_EXECUTOR = "unregistered_executor"
 
 
 class StepError(Exception):
@@ -59,6 +60,23 @@ class UnknownFinancialResult(StepError):
         super().__init__(message, FailureCategory.UNKNOWN_FINANCIAL_RESULT)
 
 
+class MissingExecutor(StepError):
+    """No executor is registered for the task type (finding F-08, remediation R1).
+
+    Fail closed. With no executor there is no work to do, so the placeholder that
+    used to answer success recorded a completed step and a successful run for a
+    workflow that did nothing. Registration is the only way in, and its absence is
+    terminal: nothing about a later attempt can register an executor.
+    """
+
+    def __init__(self, task_type: str):
+        super().__init__(
+            f"no executor is registered for task type {task_type}",
+            FailureCategory.UNREGISTERED_EXECUTOR,
+        )
+        self.task_type = task_type
+
+
 @dataclass(frozen=True)
 class RetryDecision:
     retry: bool
@@ -75,6 +93,7 @@ POLICY: dict[FailureCategory, tuple[int, int]] = {
     FailureCategory.INVALID_INPUT: (0, 0),
     FailureCategory.AUTHORIZATION_FAILURE: (0, 0),
     FailureCategory.UNKNOWN_FINANCIAL_RESULT: (0, 0),
+    FailureCategory.UNREGISTERED_EXECUTOR: (0, 0),
 }
 
 
