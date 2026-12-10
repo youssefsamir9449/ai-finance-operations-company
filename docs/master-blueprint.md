@@ -1,3 +1,17 @@
+> **DOCUMENT STATUS NOTICE — added 2026-12-11 (post-redesign documentation remediation). This notice is not part of the original document.**
+>
+> **Status: archived source document.** This is the founder's Master Company Blueprint v1.0 (received 2026-12-09), preserved verbatim as the historical source of the organization design. The seed registry (seven divisions, the 81 roles, the 11-row approval matrix) is derived from this text and stays in force.
+>
+> **What remains valid:** the organizational and departmental structure (Executive Office; Commercial & Growth; Client Experience; Finance Operations; Risk & Compliance; Technology & AI; Corporate Services), the reporting lines, the authority matrix, the operating boundaries in Part 1.6, and the package definitions. The post-redesign architecture does not redesign any of this.
+>
+> **What the accepted architecture adds on top:**
+> - ERPNext is the accounting system of record for each customer: one independently hosted ERPNext Site and database per customer, self-hosted and operated by the company, with several legal companies of the same customer inside one Site. The central platform is the company's operational control plane — customers, agents, tasks, workflows, approvals, evidence — and never a ledger: no general ledger, posting engine or balance computation is built inside it.
+> - The three agent scopes overlay the divisions: **Company Agents** (EX, CG, CX, CS, TA), **Client Finance Agents** (FO, bound to one customer), **Risk & Quality Agents** (RC, independent review without inherited access). A role name grants nothing; access comes from permission profiles and enforced boundaries.
+>
+> Authoritative architecture: `docs/architecture/master-architecture-blueprint.md` (section 4 holds the full scope mapping). Implementation status: `docs/master-implementation-checklist.md`. The text below this notice is the original document, unchanged.
+>
+> ---
+
 # MASTER COMPANY BLUEPRINT
 ## AI Finance Operations Agency
 

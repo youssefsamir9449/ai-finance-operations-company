@@ -1,5 +1,20 @@
 <!-- نص وثيقة SERVICE DELIVERY BLUEPRINT (SDB-001) كما وصل من صاحب المشروع بتاريخ 9 ديسمبر 2026 (نص فقط، بدون تعديل، بما في ذلك الملاحظة العربية في آخره). -->
 
+> **DOCUMENT STATUS NOTICE — added 2026-12-11 (post-redesign documentation remediation). This notice is not part of the original document.**
+>
+> **Status: archived source document.** SDB-001 is preserved verbatim. It remains the delivery reference for workflow procedures, required inputs, SLAs, exception management, handoffs and quality gates.
+>
+> **Reconciliation with the accepted architecture** (full contract in `docs/architecture/master-architecture-blueprint.md` section 5):
+> - **ERPNext is the accounting system of record.** Every workflow's posting stage (for example WF-01 Stage F) means posting in the customer's ERPNext Site through the approved path, and verification means retrieving the posted document name, posting date and confirmation **from the Site**. A manually recorded posting reference is a human attestation, never proof of an actual posting. The platform's journal drafts are preparation and evidence records, never a ledger.
+> - **Agent scope terminology:** Client Finance Agents (FO division) perform the delivery stages for one specific customer; Risk & Quality Agents (RC division) perform the independent reviews and gates; Company Agents (CX, CS and the other company divisions) handle the client-relationship, coordination and internal stages.
+> - **Customer lifecycle:** the accepted model adds ERPNext Site provisioning at onboarding, suspension, and offboarding with site handover or archival — all target state, none implemented yet (checklist workstreams 6, 7 and 21).
+> - Section 9.3's "the client's designated reporting platform" reads, under the accepted architecture, as the customer's ERPNext Site plus the contracted delivery channels.
+>
+> The text below this notice is the original document, unchanged.
+>
+> ---
+
+
 
 ننتقل الآن من تصميم المنتج التجاري إلى تصميم طريقة إنتاج الخدمة وتسليمها للعميل.
 

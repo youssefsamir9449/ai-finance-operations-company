@@ -1,5 +1,26 @@
 <!-- نص وثيقة MVP Business Blueprint v1.0 كما وصل من صاحب المشروع في رسالة واتساب بتاريخ 9 ديسمبر 2026 (نص فقط، بدون تعديل). -->
 
+> **إشعار حالة الوثيقة — أُضيف 2026-12-11 (معالجة التوثيق بعد إعادة التصميم). هذا الإشعار ليس جزءًا من الوثيقة الأصلية.**
+>
+> **الحالة: مؤرشفة كوثيقة مصدر.** هذه وثيقة المؤسس الأصلية بتاريخ 9 ديسمبر 2026، محفوظة حرفيًا كدليل تاريخي على مصدر خطة العمل. لم تعد هي المرجع المعتمد للقرارات المعمارية: المرجع المعتمد اليوم هو `docs/architecture/master-architecture-blueprint.md` (وثيقة المعمارية الموحدة)، وحالة التنفيذ في `docs/master-implementation-checklist.md`.
+>
+> **ما الذي تجاوزته القرارات المعتمدة في هذه الوثيقة:**
+>
+> - افتراض ملف العميل المثالي (القسم 2.2) أن نظام المحاسبة عند العميل "QuickBooks / Xero / Zoho / Odoo / Excel قابل للترحيل": القرار المعتمد هو أن **ERPNext هو النظام المحاسبي المعتمد لكل عميل** — Site مستقل لكل عميل بقاعدة بيانات مستقلة (وقد يضم أكثر من كيان قانوني لنفس العميل)، مستضاف ومشغَّل بواسطة شركتنا ذاتيًا، وليس عبر بنية ERPNext الخارجية ولا عبر خوادم العميل. QuickBooks وXero وZoho (وadapter الـ Odoo الموجود دون أي اتصال) ليست بدائل مكافئة داخل نطاق الـ MVP، ولا يجوز وصفها إلا كتكاملات مستقبلية محتملة.
+> - ما ورد عن عملاء السوق الدولي الذين يستخدمون "أنظمتها المحاسبية المعتمدة" (القسم 2.1)، وعن "تحديد نظام المحاسبة المستهدف" كبند مفتوح في خطة التسعين يومًا (القسم 12، المرحلة الأولى): هذا البند مُحسوم لصالح ERPNext، وخطة المؤسس (المرحلة الأولى، القسمان 5 و6) تنظم بناء adapter التكامل ونظام تجهيز مواقع ERPNext.
+> - المنصة المركزية هي مستوى التحكم التشغيلي للشركة وليست دفتر أستاذ محاسبيًا؛ لا يُبنى داخلها دفتر أستاذ موازٍ، وكل ترحيل فعلي يحدث في موقع ERPNext الخاص بالعميل ويُتحقق منه من الموقع نفسه، ومعرّف الترحيل المدخل يدويًا ليس دليلًا على ترحيل فعلي.
+>
+> **حدود واضحة:**
+>
+> - **نطاق الـ MVP:** إتمام البنية الأساسية (بنود العمل من 1 إلى 7 في قائمة التنفيذ): المعمارية، فصل الوكلاء، عزل الـ instances، إدارة الأسرار، adapter الـ ERPNext، التجهيز، وتهيئة العملاء.
+> - **المعمارية المعتمدة:** كاملةً في `docs/architecture/master-architecture-blueprint.md`.
+> - **التوسع المستقبلي:** تكاملات محاسبية أخرى (QuickBooks / Xero / Zoho) لعملاء يستخدمونها، وأسواق جديدة، وخدمات متخصصة — بعد إثبات الـ MVP.
+> - **مؤجل أو خارج النطاق:** تنفيذ المدفوعات (خارج نطاق الوكلاء نهائيًا)، التدقيق القانوني والتصديق والإقرارات الضريبية (حصرًا لمهنيين مرخصين)، وبناء منتج محاسبي موازٍ (FAD-08).
+>
+> كل ما بعد الفاصل التالي هو النص الأصلي كما وصل، دون أي تغيير.
+>
+> ---
+
 اتاكد ان المشروع بيقدر يعمل كدة "AI Finance Operations Agency
 MVP Business Blueprint | Version 1.0
 MVP Strategy
@@ -8,11 +29,11 @@ AI-Native Company
 Flexible Pricing
 
 اعتمدت اختياراتك الأربعة كأساس للتصميم:
-القرار	الاختيار المعتمد
-السوق	مصر والأسواق الدولية
-العملاء	جميع أنواع الشركات، مع تحديد قطاعات ذات أولوية للإطلاق
-الخدمات	دورة مالية ومحاسبية متكاملة
-التموضع	Flexible، باقات حسب حجم وتعقيد العميل
+القرار  الاختيار المعتمد
+السوق   مصر والأسواق الدولية
+العملاء جميع أنواع الشركات، مع تحديد قطاعات ذات أولوية للإطلاق
+الخدمات دورة مالية ومحاسبية متكاملة
+التموضع Flexible، باقات حسب حجم وتعقيد العميل
 
 القرار الاستراتيجي الأهم: هنصمم شركة تقدر تخدم قطاعات مختلفة، لكن مش هنبدأ بالتسويق لكل القطاعات بنفس القوة.
 
@@ -27,12 +48,12 @@ AI-Powered Finance Outsourcing as a Service
 1. Business Model
 1.1 مصادر الإيرادات
 الشركة سيكون لديها خمسة مصادر رئيسية للدخل:
-مصدر الإيراد	طريقة التحصيل
-Monthly Subscription	اشتراك شهري مقابل الخدمات المتكررة
-Setup & Onboarding Fee	رسوم تأسيس وتهيئة مرة واحدة
-Additional Transactions	رسوم إضافية عند تجاوز حدود الباقة
-Special Projects	مشروعات مستقلة مثل تنظيف الدفاتر أو إعادة بناء الحسابات
-Premium Financial Services	خدمات التحليل والتوقعات والميزانيات المتقدمة
+مصدر الإيراد    طريقة التحصيل
+Monthly Subscription    اشتراك شهري مقابل الخدمات المتكررة
+Setup & Onboarding Fee  رسوم تأسيس وتهيئة مرة واحدة
+Additional Transactions رسوم إضافية عند تجاوز حدود الباقة
+Special Projects        مشروعات مستقلة مثل تنظيف الدفاتر أو إعادة بناء الحسابات
+Premium Financial Services      خدمات التحليل والتوقعات والميزانيات المتقدمة
 
 1.2 نموذج التعاقد
 أقترح أن يكون التعاقد على أساس ثلاثة عناصر:
@@ -98,30 +119,30 @@ Currency: USD / GBP / EUR · Language: English
 التوصية التشغيلية: ابدأ بمصر وبسوق دولي واحد يتم اختياره بعد اختبار الطلب، بدل إطلاق حملات دولية في عشرات الدول في وقت واحد.
 2.2 Ideal Customer Profile
 العميل المثالي في البداية:
-الخاصية	المواصفات المستهدفة
-Business Size	Small to Medium Business
-Accounting System	QuickBooks / Xero / Zoho / Odoo / Excel قابل للترحيل
-Monthly Transactions	50–500 في البداية
-Legal Entities	كيان واحد في الباقة الأساسية
-Bank Accounts	1–3
-Accounting Team	لا يوجد فريق داخلي متكامل أو يوجد فريق صغير
-Reporting	تقارير شهرية مطلوبة
-Data Availability	مستندات وسجلات قابلة للمشاركة بصورة منظمة
-Buyer	Business Owner / CEO / Finance Manager
+الخاصية المواصفات المستهدفة
+Business Size   Small to Medium Business
+Accounting System       QuickBooks / Xero / Zoho / Odoo / Excel قابل للترحيل
+Monthly Transactions    50–500 في البداية
+Legal Entities  كيان واحد في الباقة الأساسية
+Bank Accounts   1–3
+Accounting Team لا يوجد فريق داخلي متكامل أو يوجد فريق صغير
+Reporting       تقارير شهرية مطلوبة
+Data Availability       مستندات وسجلات قابلة للمشاركة بصورة منظمة
+Buyer   Business Owner / CEO / Finance Manager
 
 هذه مواصفات استهداف أولية وليست شروطًا مطلقة لقبول العملاء.
 2.3 القطاعات المستهدفة
 لنبدأ بالقطاعات التالية:
-القطاع	الأولوية	سبب الاستهداف
-Consulting & Professional Services	مرتفعة	عمليات متكررة نسبيًا وبنية تكاليف مفهومة
-Marketing & Digital Agencies	مرتفعة	فواتير العملاء والموردين ومصاريف المشاريع
-IT & Software Companies	مرتفعة	إيرادات متكررة، اشتراكات، وتحليل الربحية
-Trading & Distribution	مرتفعة	AP/AR والمخزون وتسويات الموردين
-E-commerce	مرتفعة	حجم معاملات كبير ومطابقة المدفوعات والطلبات
-Real Estate	متوسطة	تعقيد أعلى في العقود والإيرادات
-Manufacturing	متوسطة	تكاليف إنتاج ومخزون وتكاليف غير مباشرة
-Healthcare	لاحقًا	حساسية البيانات ومتطلبات القطاع
-Financial Services	لاحقًا	تنظيم ورقابة أعلى
+القطاع  الأولوية        سبب الاستهداف
+Consulting & Professional Services      مرتفعة  عمليات متكررة نسبيًا وبنية تكاليف مفهومة
+Marketing & Digital Agencies    مرتفعة  فواتير العملاء والموردين ومصاريف المشاريع
+IT & Software Companies مرتفعة  إيرادات متكررة، اشتراكات، وتحليل الربحية
+Trading & Distribution  مرتفعة  AP/AR والمخزون وتسويات الموردين
+E-commerce      مرتفعة  حجم معاملات كبير ومطابقة المدفوعات والطلبات
+Real Estate     متوسطة  تعقيد أعلى في العقود والإيرادات
+Manufacturing   متوسطة  تكاليف إنتاج ومخزون وتكاليف غير مباشرة
+Healthcare      لاحقًا  حساسية البيانات ومتطلبات القطاع
+Financial Services      لاحقًا  تنظيم ورقابة أعلى
 
 2.4 العميل الذي ينبغي رفضه أو تسعيره بشكل خاص
 - شركة ترفض تقديم المستندات الأصلية.
@@ -132,19 +153,19 @@ Financial Services	لاحقًا	تنظيم ورقابة أعلى
 - شركة لا تسمح بالفصل بين صلاحيات الإعداد والموافقة.
 3. Service Catalog & Scope of Services
 سنقدم دورة مالية متكاملة، لكن نفصل الخدمات إلى Modules حتى يمكن تركيبها داخل باقات مختلفة.
-Module	الخدمات	المخرجات
-FIN-01 Bookkeeping	Data Entry, Classification, Journal Preparation	General Ledger
-FIN-02 Accounts Payable	Invoice Processing, Vendor Reconciliation, Aging	AP Register
-FIN-03 Accounts Receivable	Invoicing, Receipt Matching, Collection Tracking	AR Register
-FIN-04 Bank Reconciliation	Bank Statement Matching	Reconciliation Statements
-FIN-05 General Ledger	Accruals, Prepayments, Fixed Assets, Intercompany	Adjusted Trial Balance
-FIN-06 Month-End Close	Closing Checklist, Adjustments, Trial Balance	Closing Pack
-FIN-07 Financial Statements	Income Statement, Balance Sheet, Cash Flow	Financial Reporting Pack
-FIN-08 Management Reporting	KPIs, Variance Analysis, Financial Insights	Management Report
-FIN-09 Treasury	Cash Position, Cash Flow Forecast	Treasury Report
-FIN-10 FP&A	Budgeting, Forecasting, Profitability	FP&A Pack
-FIN-11 Payroll	Payroll Calculations, Payroll Journal	Payroll Register
-FIN-12 Tax Support	Tax Data Preparation, Reconciliation, Draft Calculations	Tax Supporting File
+Module  الخدمات المخرجات
+FIN-01 Bookkeeping      Data Entry, Classification, Journal Preparation General Ledger
+FIN-02 Accounts Payable Invoice Processing, Vendor Reconciliation, Aging        AP Register
+FIN-03 Accounts Receivable      Invoicing, Receipt Matching, Collection Tracking        AR Register
+FIN-04 Bank Reconciliation      Bank Statement Matching Reconciliation Statements
+FIN-05 General Ledger   Accruals, Prepayments, Fixed Assets, Intercompany       Adjusted Trial Balance
+FIN-06 Month-End Close  Closing Checklist, Adjustments, Trial Balance   Closing Pack
+FIN-07 Financial Statements     Income Statement, Balance Sheet, Cash Flow      Financial Reporting Pack
+FIN-08 Management Reporting     KPIs, Variance Analysis, Financial Insights     Management Report
+FIN-09 Treasury Cash Position, Cash Flow Forecast       Treasury Report
+FIN-10 FP&A     Budgeting, Forecasting, Profitability   FP&A Pack
+FIN-11 Payroll  Payroll Calculations, Payroll Journal   Payroll Register
+FIN-12 Tax Support      Tax Data Preparation, Reconciliation, Draft Calculations        Tax Supporting File
 
 3.1 ما الذي يعنيه Full-Service؟
 Full-Service لا يعني أن كل عميل سيحصل على كل الخدمات دون حدود.
@@ -178,11 +199,11 @@ Full-Service لا يعني أن كل عميل سيحصل على كل الخدم�
 4. Market Positioning & Competitive Advantage
 4.1 المنافسة
 أنت هتنافس مع أربع فئات:
-المنافس	نقطة قوته	نقطة تميزك الممكنة
-Traditional Accounting Firms	الخبرة المهنية والعلاقات	سرعة التشغيل والأتمتة
-Bookkeeping Outsourcing	تقديم خدمات محاسبية مستمرة	تكامل العمليات والتقارير
-Freelance Accountants	السعر والمرونة	استمرارية العملية والأنظمة
-AI Accounting Software	المعالجة الآلية	خدمة متكاملة وليست مجرد برنامج
+المنافس نقطة قوته       نقطة تميزك الممكنة
+Traditional Accounting Firms    الخبرة المهنية والعلاقات        سرعة التشغيل والأتمتة
+Bookkeeping Outsourcing تقديم خدمات محاسبية مستمرة      تكامل العمليات والتقارير
+Freelance Accountants   السعر والمرونة  استمرارية العملية والأنظمة
+AI Accounting Software  المعالجة الآلية خدمة متكاملة وليست مجرد برنامج
 
 في السوق الأمريكي، توجد مؤشرات منشورة لأسعار تبدأ من نحو $99 وتصل إلى $995 أو أكثر شهريًا حسب نطاق الخدمة، كما يعرض أحد تحليلات الأسعار لعام 2026 متوسطًا وسيطًا للسعر المنشور لخدمات Bookkeeping عند نحو $399 شهريًا. في بريطانيا توجد عروض متفاوتة من خدمات صغيرة إلى مقاعد Outsourcing كاملة. هذه ليست مقارنة مباشرة بين خدمات متماثلة، لكنها تساعدنا في وضع نقطة بداية للتسعير. 
 SF Business Solutions+2
@@ -299,18 +320,18 @@ More complex businesses
 
 مهم: الباقات الدولية أسعار اختبار أولي لعملاء B2B، وليست أسعارًا مناسبة تلقائيًا لكل دولة. يجب إعادة ضبطها بعد اختيار أول سوق أجنبي، وتحديد البرنامج المحاسبي المحلي، ومتطلبات الضرائب والتقارير.
 5.3 Additional Charges
-الخدمة الإضافية	طريقة التسعير
-Onboarding	رسوم تأسيس مرة واحدة
-Historical Bookkeeping Cleanup	حسب الأشهر وحجم التراكم
-Additional 100 Transactions	زيادة على الاشتراك
-Additional Bank Account	رسم شهري إضافي
-Additional Legal Entity	رسم منفصل لكل كيان
-Inventory Accounting	حسب عدد الأصناف وحجم الحركة
-Payroll Processing	حسب عدد الموظفين
-Tax Preparation Support	حسب الإقرار والدولة
-Budgeting & Forecasting Projects	سعر مشروع
-ERP Integration	رسوم تنفيذ وتكامل
-Urgent Closing	رسوم خدمة عاجلة متفق عليها
+الخدمة الإضافية طريقة التسعير
+Onboarding      رسوم تأسيس مرة واحدة
+Historical Bookkeeping Cleanup  حسب الأشهر وحجم التراكم
+Additional 100 Transactions     زيادة على الاشتراك
+Additional Bank Account رسم شهري إضافي
+Additional Legal Entity رسم منفصل لكل كيان
+Inventory Accounting    حسب عدد الأصناف وحجم الحركة
+Payroll Processing      حسب عدد الموظفين
+Tax Preparation Support حسب الإقرار والدولة
+Budgeting & Forecasting Projects        سعر مشروع
+ERP Integration رسوم تنفيذ وتكامل
+Urgent Closing  رسوم خدمة عاجلة متفق عليها
 
 5.4 Onboarding Fees
 الأسعار المبدئية المقترحة:
@@ -331,41 +352,41 @@ Urgent Closing	رسوم خدمة عاجلة متفق عليها
 6. Service Level Agreement (SLA)
 الـ SLA هو تعهد الشركة بمستوى محدد من الخدمة. لازم نفرق بين وقت استجابة الشركة ووقت حل المشكلة، وبين تأخر ناتج عن نقص المستندات من العميل.
 6.1 Onboarding SLA
-النشاط	المستهدف
-إرسال مستندات التأسيس المطلوبة	خلال يوم عمل
-فحص المستندات	يوم عمل
-إعداد Client Profile	يومي عمل
-إعداد Accounting Setup	2–3 أيام عمل
-إعداد Workflow والربط	2–4 أيام عمل
-إتمام التهيئة	5–10 أيام عمل
+النشاط  المستهدف
+إرسال مستندات التأسيس المطلوبة  خلال يوم عمل
+فحص المستندات   يوم عمل
+إعداد Client Profile    يومي عمل
+إعداد Accounting Setup  2–3 أيام عمل
+إعداد Workflow والربط   2–4 أيام عمل
+إتمام التهيئة   5–10 أيام عمل
 
 يبدأ احتساب المدة بعد استلام المستندات والصلاحيات والمعلومات المطلوبة كاملة.
 6.2 Transaction Processing SLA
-الخدمة	المستهدف
-Document Processing	يوم عمل من استلام مستند مكتمل
-Invoice Classification	يوم عمل
-AP / AR Recording	خلال يومي عمل
-Exception Identification	خلال يوم عمل
-Bank Reconciliation	خلال 5 أيام عمل من توافر كشوف البنك والدفاتر
-Vendor / Customer Reconciliation	خلال 3 أيام عمل من استلام البيانات المكتملة
+الخدمة  المستهدف
+Document Processing     يوم عمل من استلام مستند مكتمل
+Invoice Classification  يوم عمل
+AP / AR Recording       خلال يومي عمل
+Exception Identification        خلال يوم عمل
+Bank Reconciliation     خلال 5 أيام عمل من توافر كشوف البنك والدفاتر
+Vendor / Customer Reconciliation        خلال 3 أيام عمل من استلام البيانات المكتملة
 
 6.3 Month-End Closing SLA
-النشاط	الموعد المستهدف
-استلام مستندات نهاية الشهر	حتى يوم العمل الثالث
-استكمال تسجيل المعاملات	يوم العمل الخامس
-التسويات والمخصصات	يوم العمل السابع
-Trial Balance Review	يوم العمل الثامن
-Independent QA	يوم العمل التاسع
-Financial Closing Pack	يوم العمل العاشر
-Management Report	يوم العمل الثاني عشر
+النشاط  الموعد المستهدف
+استلام مستندات نهاية الشهر      حتى يوم العمل الثالث
+استكمال تسجيل المعاملات يوم العمل الخامس
+التسويات والمخصصات      يوم العمل السابع
+Trial Balance Review    يوم العمل الثامن
+Independent QA  يوم العمل التاسع
+Financial Closing Pack  يوم العمل العاشر
+Management Report       يوم العمل الثاني عشر
 
 هذه مواعيد مستهدفة وليست ضمانًا مطلقًا، ويجب أن تتغير وفق حجم العميل وطبيعة النشاط.
 6.4 Support Response SLA
-الأولوية	الحالة	وقت الاستجابة الأولية
-P1 Critical	تسريب بيانات أو توقف نظام أساسي أو خطر مالي عاجل	خلال ساعة عمل
-P2 High	تعطل خدمة رئيسية أو مشكلة تؤثر على التسليم	خلال 4 ساعات عمل
-P3 Normal	مشكلة تشغيلية عادية	يوم عمل
-P4 Low	استفسار أو طلب تحسين	يومي عمل
+الأولوية        الحالة  وقت الاستجابة الأولية
+P1 Critical     تسريب بيانات أو توقف نظام أساسي أو خطر مالي عاجل        خلال ساعة عمل
+P2 High تعطل خدمة رئيسية أو مشكلة تؤثر على التسليم      خلال 4 ساعات عمل
+P3 Normal       مشكلة تشغيلية عادية     يوم عمل
+P4 Low  استفسار أو طلب تحسين    يومي عمل
 
 الاستجابة لا تعني بالضرورة حل المشكلة خلال نفس المدة.
 6.5 SLA Exclusions
@@ -383,16 +404,16 @@ P4 Low	استفسار أو طلب تحسين	يومي عمل
 
 التكلفة الأساسية ستكون في التكنولوجيا، وتشغيل النماذج، والتكاملات، والأمان، والحصول على العملاء، والمراجعة المهنية عند الحاجة.
 7.1 Technology Costs
-بند التكلفة	الاستخدام
-AI API	تشغيل الوكلاء وتحليل المستندات والتقارير
-Workflow Automation	تشغيل وربط العمليات
-Cloud Hosting	تشغيل النظام المركزي
-Database	تخزين سجلات العملاء والمهام
-Document Processing	استخراج البيانات من المستندات
-Storage & Backups	حفظ الملفات والنسخ الاحتياطية
-CRM & Email	التواصل وإدارة العملاء
-Monitoring	مراقبة النظام والوكلاء
-Security	حماية الوصول والبيانات
+بند التكلفة     الاستخدام
+AI API  تشغيل الوكلاء وتحليل المستندات والتقارير
+Workflow Automation     تشغيل وربط العمليات
+Cloud Hosting   تشغيل النظام المركزي
+Database        تخزين سجلات العملاء والمهام
+Document Processing     استخراج البيانات من المستندات
+Storage & Backups       حفظ الملفات والنسخ الاحتياطية
+CRM & Email     التواصل وإدارة العملاء
+Monitoring      مراقبة النظام والوكلاء
+Security        حماية الوصول والبيانات
 
 مثال مهم: n8n لديه باقة Starter معلنة بـ €20 شهريًا وباقة Pro بـ €50 شهريًا عند الفوترة السنوية، كما توجد Community Edition للاستضافة الذاتية. هذه رسوم أداة واحدة وليست تكلفة الشركة بالكامل. 
 n8n.io+1
@@ -403,25 +424,25 @@ OpenAI API
 
 7.2 Direct Cost per Client
 الأرقام التالية افتراضات تخطيطية أولية، وليست فواتير فعلية أو عروض أسعار من الموردين.
-الباقة	مصر: تكلفة تشغيل متغيرة	الدولية: تكلفة تشغيل متغيرة
-Essential	EGP 2,500–4,000	$80–140
-Growth	EGP 5,000–8,000	$180–300
-Finance Partner	EGP 10,000–16,000	$400–650
+الباقة  مصر: تكلفة تشغيل متغيرة الدولية: تكلفة تشغيل متغيرة
+Essential       EGP 2,500–4,000 $80–140
+Growth  EGP 5,000–8,000 $180–300
+Finance Partner EGP 10,000–16,000       $400–650
 
 تشمل هذه التقديرات مخصصًا لاستهلاك AI، المعالجة والتخزين، التكاملات، التكاليف المتغيرة، ومراجعة أو تدخل إضافي عند الاستثناءات.
 
 لا تشمل كل تكاليف التأسيس أو المصروفات الإدارية الثابتة أو رواتب المالك.
 7.3 Fixed Operating Costs
 أنصح بتقسيمها إلى:
-البند	طبيعة التكلفة
-Core Infrastructure	شهرية
-Security & Backup	شهرية
-CRM & Communication	شهرية
-Marketing & Lead Generation	شهرية
-Legal & Compliance	تأسيسية ودورية
-External Professional Services	حسب الحاجة أو التعاقد
-Payment Processing	مرتبطة بالإيرادات
-Insurance	حسب التغطية والسوق
+البند   طبيعة التكلفة
+Core Infrastructure     شهرية
+Security & Backup       شهرية
+CRM & Communication     شهرية
+Marketing & Lead Generation     شهرية
+Legal & Compliance      تأسيسية ودورية
+External Professional Services  حسب الحاجة أو التعاقد
+Payment Processing      مرتبطة بالإيرادات
+Insurance       حسب التغطية والسوق
 
 للتخطيط الأولي، خصص ميزانية تشغيلية ثابتة في حدود EGP 30,000–45,000 شهريًا، لكن لا تعتبرها تكلفة مؤكدة. يجب استبدالها بعروض الأسعار والفواتير الفعلية بعد بناء النظام.
 
@@ -462,22 +483,22 @@ Gross Margin
 قبل المصروفات الثابتة والضرائب ومقابل وقت المؤسس. الأرقام لتوضيح طريقة الحساب وليست ربحًا مضمونًا.
 8.2 مثال محفظة من 10 عملاء في مصر
 نفترض التوزيع التالي:
-عدد العملاء	الباقة	السعر	إجمالي الإيراد
-4	Essential	EGP 8,500	EGP 34,000
-4	Growth	EGP 17,500	EGP 70,000
-2	Finance Partner	EGP 32,500	EGP 65,000
-	Total		EGP 169,000
+عدد العملاء     الباقة  السعر   إجمالي الإيراد
+4       Essential       EGP 8,500       EGP 34,000
+4       Growth  EGP 17,500      EGP 70,000
+2       Finance Partner EGP 32,500      EGP 65,000
+        Total           EGP 169,000
 
 Monthly Recurring Revenue
 EGP 169,000
 من 10 عملاء، دون رسوم الإعداد أو المشروعات الإضافية.
 
-البند	القيمة
-Revenue	169,000
-Direct Costs	65,200
-Gross Profit	103,800
-Gross Margin	61.4%
-Fixed Costs (assumed)	30,000–45,000
+البند   القيمة
+Revenue 169,000
+Direct Costs    65,200
+Gross Profit    103,800
+Gross Margin    61.4%
+Fixed Costs (assumed)   30,000–45,000
 
 
 Operating Profit قبل ضرائب الشركة ومقابل المالك
@@ -492,13 +513,13 @@ EGP 58,800–73,800
 
 لكن لا تحسب نقطة التعادل على هذا الأساس فقط قبل إدراج التكاليف القانونية والتأسيسية ومقابل وقتك الفعلي.
 8.4 Profitability Targets
-المؤشر	هدف أولي
-Gross Margin	55–65%
-Rework Rate	أقل من 5% بعد استقرار التشغيل
-Recurring Revenue	70%+ من إجمالي الإيراد
-Client Retention	90%+ سنويًا كهدف
-On-Time Delivery	95%+
-Unapproved Financial Actions	صفر
+المؤشر  هدف أولي
+Gross Margin    55–65%
+Rework Rate     أقل من 5% بعد استقرار التشغيل
+Recurring Revenue       70%+ من إجمالي الإيراد
+Client Retention        90%+ سنويًا كهدف
+On-Time Delivery        95%+
+Unapproved Financial Actions    صفر
 
 دي أهداف إدارية نريد اختبار إمكانية تحقيقها، وليست نتائج حالية.
 8.5 أهم قاعدة مالية
@@ -574,21 +595,21 @@ EUR-Lex
 
 10. Risk Register & Mitigation Plan
 دي المخاطر الأساسية التي يمكن أن توقف الشركة أو تؤثر في سمعتها.
-Risk	Severity	Required Control
-Licensing / Professional Restrictions	Critical	Legal Opinion قبل الإطلاق
-Client Data Leakage	Critical	Tenant Isolation + Encryption
-Unauthorized Payments	Critical	منع صلاحية الدفع المستقل
-Incorrect Accounting Treatment	High	Independent QA + Accounting Policies
-AI Hallucinations	High	Source Evidence + Validation
-Prompt Injection	High	Untrusted Input Isolation
-Cross-Border Data Violations	Critical	Data Transfer Assessment
-Client Document Delays	Medium	Client Input SLA
-Agent or API Failure	High	Retry Limits + Fallback
-Pricing Below Actual Cost	High	Customer-Level Cost Monitoring
-Founder Bottleneck	High	Delegation + Escalation Policy
-Customer Concentration	Medium	Diversified Client Portfolio
-Scope Creep	High	Contract Scope and Volume Limits
-Currency & Collection Risk	Medium	Advance Billing + Currency Policy
+Risk    Severity        Required Control
+Licensing / Professional Restrictions   Critical        Legal Opinion قبل الإطلاق
+Client Data Leakage     Critical        Tenant Isolation + Encryption
+Unauthorized Payments   Critical        منع صلاحية الدفع المستقل
+Incorrect Accounting Treatment  High    Independent QA + Accounting Policies
+AI Hallucinations       High    Source Evidence + Validation
+Prompt Injection        High    Untrusted Input Isolation
+Cross-Border Data Violations    Critical        Data Transfer Assessment
+Client Document Delays  Medium  Client Input SLA
+Agent or API Failure    High    Retry Limits + Fallback
+Pricing Below Actual Cost       High    Customer-Level Cost Monitoring
+Founder Bottleneck      High    Delegation + Escalation Policy
+Customer Concentration  Medium  Diversified Client Portfolio
+Scope Creep     High    Contract Scope and Volume Limits
+Currency & Collection Risk      Medium  Advance Billing + Currency Policy
 
 10.1 أهم الضوابط التي يجب تطبيقها
 Financial Controls
@@ -630,13 +651,13 @@ International Client
 
 ده يساعد في اختبار اختلاف اللغة والعملة والأنظمة المحاسبية ومستندات العملاء.
 11.2 Customer Acquisition Channels
-القناة	الوظيفة
-LinkedIn	الوصول إلى أصحاب الشركات والمديرين الماليين
-Cold Email	التواصل الموجه مع العملاء المحتملين
-Business Website	عرض الخدمات واستقبال الطلبات
-Referral Partnerships	شراكات مع مستشارين ومزودي ERP
-Accounting Software Partners	الوصول إلى مستخدمي أنظمة المحاسبة
-Industry Communities	بناء الثقة والوصول إلى قطاعات محددة
+القناة  الوظيفة
+LinkedIn        الوصول إلى أصحاب الشركات والمديرين الماليين
+Cold Email      التواصل الموجه مع العملاء المحتملين
+Business Website        عرض الخدمات واستقبال الطلبات
+Referral Partnerships   شراكات مع مستشارين ومزودي ERP
+Accounting Software Partners    الوصول إلى مستخدمي أنظمة المحاسبة
+Industry Communities    بناء الثقة والوصول إلى قطاعات محددة
 
 11.3 Sales Funnel
 100 Target Companies
@@ -705,55 +726,55 @@ New Paying Clients
 
 12.1 Go / No-Go Criteria
 لا نعتبر الـ MVP جاهزًا للبيع المستمر إلا بعد تحقق التالي:
-شرط الإطلاق	معيار النجاح
-Legal Readiness	تحديد قانونية الخدمات وهيكل تقديمها
-Data Protection	استيفاء المتطلبات المطبقة قبل المعالجة
-Client Isolation	اجتياز اختبارات عدم تسرب البيانات
-Accounting Testing	اجتياز الحالات المحاسبية الاختبارية
-Reconciliation	إمكانية تتبع الفروق إلى مصادرها
-Approval System	منع العمليات غير المعتمدة
-Reporting	اتساق التقارير مع ميزان المراجعة
-Cost Measurement	معرفة التكلفة الفعلية لكل عميل
-Service Delivery	تنفيذ دورة شهرية كاملة
-Commercial Validation	الحصول على عملاء مستعدين للدفع
+شرط الإطلاق     معيار النجاح
+Legal Readiness تحديد قانونية الخدمات وهيكل تقديمها
+Data Protection استيفاء المتطلبات المطبقة قبل المعالجة
+Client Isolation        اجتياز اختبارات عدم تسرب البيانات
+Accounting Testing      اجتياز الحالات المحاسبية الاختبارية
+Reconciliation  إمكانية تتبع الفروق إلى مصادرها
+Approval System منع العمليات غير المعتمدة
+Reporting       اتساق التقارير مع ميزان المراجعة
+Cost Measurement        معرفة التكلفة الفعلية لكل عميل
+Service Delivery        تنفيذ دورة شهرية كاملة
+Commercial Validation   الحصول على عملاء مستعدين للدفع
 
 
 13. KPI Dashboard for the Founder
 دي المؤشرات اللي ستتابعها يوميًا وشهريًا.
 Founder KPI Dashboard Specification
-Metric	المعنى	التكرار
-MRR	الإيراد الشهري المتكرر	شهري
-Gross Margin	هامش الربح الإجمالي	شهري
-Client Acquisition Cost	تكلفة اكتساب العميل	شهري
-Client Retention	الاحتفاظ بالعملاء	شهري
-On-Time Delivery	التسليم في الموعد	أسبوعي
-Rework Rate	إعادة تنفيذ العمل	أسبوعي
-Cost per Transaction	تكلفة المعاملة	أسبوعي
-Agent Failure Rate	معدل فشل المهام	يومي
-Unresolved Exceptions	الاستثناءات المفتوحة	يومي
-Pending Approvals	الموافقات المطلوبة منك	يومي
-Client Profitability	ربحية كل عميل	شهري
+Metric  المعنى  التكرار
+MRR     الإيراد الشهري المتكرر  شهري
+Gross Margin    هامش الربح الإجمالي     شهري
+Client Acquisition Cost تكلفة اكتساب العميل     شهري
+Client Retention        الاحتفاظ بالعملاء       شهري
+On-Time Delivery        التسليم في الموعد       أسبوعي
+Rework Rate     إعادة تنفيذ العمل       أسبوعي
+Cost per Transaction    تكلفة المعاملة  أسبوعي
+Agent Failure Rate      معدل فشل المهام يومي
+Unresolved Exceptions   الاستثناءات المفتوحة    يومي
+Pending Approvals       الموافقات المطلوبة منك  يومي
+Client Profitability    ربحية كل عميل   شهري
 
 
 لازم الـ Dashboard يعرض الأرقام الفعلية من قاعدة البيانات، وليس أرقامًا يكتبها الـ Agents عن أدائهم دون تحقق.
 
 14. القرارات التي نعتمدها في الإصدار الأول
-البند	القرار
-Company Model	AI-Powered Finance Outsourcing
-Human Workforce	Founder Only
-AI Workforce	Hierarchical Multi-Agent Organization
-Target Markets	Egypt + International
-Target Clients	SMEs across multiple sectors
-Initial Focus	Services, Agencies, IT, Trading
-Core Services	Bookkeeping, AP, AR, GL, Reconciliation, Reporting
-Advanced Services	FP&A, Treasury, Payroll, Tax Support
-Pricing	Flexible Subscription + Setup + Add-ons
-Billing	Monthly Advance Payment
-Initial Pilot	2 Egypt + 1 International Client
-Initial Human Approvals	Founder and authorized client representatives
-Technology	OpenAI API + Agent Framework + Workflow Engine + Central Database
-Quality Policy	Independent Validation and Traceable Evidence
-Expansion	Based on profitability and proven operational capacity
+البند   القرار
+Company Model   AI-Powered Finance Outsourcing
+Human Workforce Founder Only
+AI Workforce    Hierarchical Multi-Agent Organization
+Target Markets  Egypt + International
+Target Clients  SMEs across multiple sectors
+Initial Focus   Services, Agencies, IT, Trading
+Core Services   Bookkeeping, AP, AR, GL, Reconciliation, Reporting
+Advanced Services       FP&A, Treasury, Payroll, Tax Support
+Pricing Flexible Subscription + Setup + Add-ons
+Billing Monthly Advance Payment
+Initial Pilot   2 Egypt + 1 International Client
+Initial Human Approvals Founder and authorized client representatives
+Technology      OpenAI API + Agent Framework + Workflow Engine + Central Database
+Quality Policy  Independent Validation and Traceable Evidence
+Expansion       Based on profitability and proven operational capacity
 
 15. الخلاصة التجارية
 الـ MVP المقترح مش برنامج محاسبي جديد، ومش مكتب محاسبة تقليدي بيستخدم ChatGPT.
