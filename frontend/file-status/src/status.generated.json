@@ -1,35 +1,35 @@
 {
-  "generated_at": "2026-12-10T15:18:10+02:00",
-  "source_commit": "6dc5edf4b6f25ff3f763685db696d28127ece050",
-  "inputs_hash": "sha256:c81f63a4c3899faa15f2e057ab9951f99c89543dd267bbcab60d3c846ab31329",
+  "generated_at": "2026-12-10T17:38:03+02:00",
+  "source_commit": "4f90663ac65f2c6245e07b3b6b159eb810a01fc7",
+  "inputs_hash": "sha256:60fccff29a06114f49fcebb414e61704f6f9434d321891d9513c0646b5c33094",
   "suite": {
-    "passed": 507,
+    "passed": 512,
     "skipped": 1,
     "failed": 0,
-    "total": 508
+    "total": 513
   },
   "migrations": {
-    "head": "0037_rls_coverage",
-    "revisions": 38
+    "head": "0038_agent_instance_tenant",
+    "revisions": 39
   },
   "kpis": [
     {
       "id": "suite",
       "ar": "حزمة الاختبارات",
-      "value": "507 / 1",
-      "sub": "507 عدّت، 1 متخطّي، 0 فشل"
+      "value": "512 / 1",
+      "sub": "512 عدّت، 1 متخطّي، 0 فشل"
     },
     {
       "id": "migrations",
       "ar": "رأس الهجرات",
-      "value": "0037",
-      "sub": "0037_rls_coverage، 38 هجرة في السلسلة"
+      "value": "0038",
+      "sub": "0038_agent_instance_tenant، 39 هجرة في السلسلة"
     },
     {
       "id": "defects",
       "ar": "عيوب اتكشفت واتصلحت",
-      "value": "3",
-      "sub": "اتصلحوا في 0035 و0036 و0037"
+      "value": "4",
+      "sub": "اتصلحوا في 0035 و0036 و0037 و0038"
     },
     {
       "id": "blockers",
@@ -56,6 +56,12 @@
       "ar": "client_id بدون RLS في ops.task_dependencies وknowledge.knowledge_versions",
       "fixed_by": "0037",
       "short": "تغطية RLS"
+    },
+    {
+      "id": "DEF-04",
+      "ar": "الـrunner كان بيختار أحدث Agent Instance بالـagent_role_id بس وبيتجاهل client_id، فكل عميل جديد بيتسجّل على instance عميل تاني",
+      "fixed_by": "0038",
+      "short": "عزل الـinstance"
     }
   ],
   "blockers": [
