@@ -3102,6 +3102,7 @@ Give a client a budget, a forecast and a variance analysis that ties to its actu
 - [ ] 16.1.2 Define the budget versions (original, revised, approved).
 - [ ] 16.1.3 Record who may change a budget and with which approval.
 - [ ] 16.1.4 Test a revised budget that keeps the original retrievable.
+- [ ] 16.1.5 Add the product or service line as an optional budget dimension where the client budgets by line.
 
 #### 16.2 Budget templates
 
@@ -3134,6 +3135,7 @@ Give a client a budget, a forecast and a variance analysis that ties to its actu
 - [ ] 16.6.1 Build fixed and variable expense budgets.
 - [ ] 16.6.2 Map them to the expense accounts and cost centres.
 - [ ] 16.6.3 Test a budget with a step cost mid-year.
+- [ ] 16.6.4 Build the capital expenditure budget separately from the operating expense budget, with its own approval.
 
 #### 16.7 Cost centre and project budgets
 
@@ -4270,8 +4272,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1800 |
-| Numbered implementation tasks | 1602 |
+| Tasks written | 1802 |
+| Numbered implementation tasks | 1604 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4282,7 +4284,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
 | Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 683 | 0 | Not started |
-| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 796 | 0 | Not started |
+| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 798 | 0 | Not started |
 | Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
 
 ### Workstream level
@@ -4304,7 +4306,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 13 | Build Month-End and Year-End Closing | 67 | 0 | Missing | Not started |
 | 14 | Build Financial and Management Reporting | 77 | 0 | Partially implemented | Not started |
 | 15 | Build Treasury and Cash Management | 53 | 0 | Missing | Not started |
-| 16 | Build Financial Planning and Analysis | 66 | 0 | Missing | Not started |
+| 16 | Build Financial Planning and Analysis | 68 | 0 | Missing | Not started |
 | 17 | Build Specialized Financial Services | 66 | 0 | Missing | Not started |
 | 18 | Activate Risk, Quality and Compliance | 75 | 0 | Not implemented as an operating department | Not started |
 | 19 | Build Audit and Monitoring System | 83 | 0 | Partially implemented | Not started |

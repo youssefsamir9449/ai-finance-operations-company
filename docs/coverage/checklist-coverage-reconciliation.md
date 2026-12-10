@@ -11,7 +11,7 @@ rather than print a number that does not reconcile.
 | Source plan | `docs/coverage/source-plan-ar.md`, byte-identical to the uploaded file, sha256 `86f5ffc06aa3f019a1b718fa7497be549daae35c56f2574fcbd4c35d1f77c1f6` |
 | Mapping | `docs/coverage/mapping.json`, 1726 source entries mapped |
 | Baseline | `docs/coverage/baseline-6cc1850-items.txt`, the checklist at `6cc1850` on main |
-| Checklist now | 1602 numbered tasks, 1800 tasks in the 21 workstreams |
+| Checklist now | 1604 numbered tasks, 1802 tasks in the 21 workstreams |
 
 ## What the count is, and the correction this report owes
 
@@ -32,7 +32,7 @@ way, and four of its figures did not reconcile. Each is resolved here:
 | --- | --- | --- |
 | 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 823 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
 | 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 677, the numbered tasks no source requirement names. |
-| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 925 = 823 + 102. |
+| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 927 = 823 + 104. |
 | 855 by its own rows | The same two rows, counted once by one total and twice by the other. | There is one count, and it is asserted before the report is written. |
 
 ## Verdicts
@@ -55,11 +55,11 @@ as carried.
 
 | Classification | Requirements | Definition |
 | --- | --- | --- |
-| Covered | 1134 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
+| Covered | 1205 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
 | Partially Covered | 0 | The task does part of the requirement; the uncovered part is recorded against it. |
 | Not Covered | 0 | No task does what the requirement asks. |
 | Deferred | 2 | Postponed by a recorded decision, with the basis and the condition for reopening it. |
-| Unreviewed | 591 | Not yet read against its task. The audit is not finished while this is above zero. |
+| Unreviewed | 520 | Not yet read against its task. The audit is not finished while this is above zero. |
 | **Total** | **1727** | |
 
 ## The eleven figures
@@ -74,9 +74,9 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | 4 | Merged | 1194 | Atomic requirements sharing a baseline task, or carried by several tasks. |
 | 5 | Missing, then added | 137 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
 | 6 | Deferred | 2 | Atomic requirements not carried, with a recorded reason. |
-| 7 | Distinct checklist tasks referenced | 925 | Tasks named by any row, counted once. |
+| 7 | Distinct checklist tasks referenced | 927 | Tasks named by any row, counted once. |
 | 8 | Of those, in the baseline | 823 | Referenced tasks that already existed. |
-| 9 | Of those, added by this branch | 102 | Referenced tasks this branch adds; equal to the number of added tasks. |
+| 9 | Of those, added by this branch | 104 | Referenced tasks this branch adds; equal to the number of added tasks. |
 | 10 | Expansion tasks | 677 | Numbered tasks in the checklist that no source requirement names. |
 | 11 | Tasks carrying more than one requirement | 413 | Tasks named by two or more atomic requirements. |
 
@@ -86,11 +86,11 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- |
 | preserved + merged + missing + deferred = atomic requirements | 1727 | 1727 |
 | source entries + atomic splits = atomic requirements | 1727 | 1727 |
-| baseline targets + added targets = distinct targets | 925 | 925 |
-| distinct targets + expansion = numbered tasks in the checklist | 1602 | 1602 |
-| numbered tasks in the baseline + tasks added = numbered tasks now | 1602 | 1602 |
+| baseline targets + added targets = distinct targets | 927 | 927 |
+| distinct targets + expansion = numbered tasks in the checklist | 1604 | 1604 |
+| numbered tasks in the baseline + tasks added = numbered tasks now | 1604 | 1604 |
 | covered + partially covered + not covered + deferred + unreviewed = atomic requirements | 1727 | 1727 |
-| numbered + unnumbered = implementation tasks | 1800 | 1800 |
+| numbered + unnumbered = implementation tasks | 1802 | 1802 |
 
 Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 677 are expansion tasks that no source requirement names, and the same
@@ -115,7 +115,7 @@ Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 | 13 | Build Month-End and Year-End Closing | 83 | 83 | 12 | 68 | 3 | 0 | 58 |
 | 14 | Build Financial and Management Reporting | 82 | 82 | 17 | 65 | 0 | 0 | 68 |
 | 15 | Build Treasury and Cash Management | 57 | 57 | 7 | 48 | 2 | 0 | 45 |
-| 16 | Build Financial Planning and Analysis | 71 | 71 | 15 | 56 | 0 | 0 | 59 |
+| 16 | Build Financial Planning and Analysis | 71 | 71 | 15 | 56 | 0 | 0 | 61 |
 | 17 | Build Specialized Financial Services | 63 | 63 | 25 | 38 | 0 | 0 | 56 |
 | 18 | Activate Risk, Quality and Compliance | 104 | 104 | 12 | 75 | 17 | 0 | 66 |
 | 19 | Build Audit and Monitoring System | 136 | 136 | 12 | 95 | 29 | 0 | 73 |
@@ -201,6 +201,8 @@ because the traceability row says so.
 | 15.2.6 | 15.2#6 | Record restricted or blocked cash separately from available cash, per account. |
 | 15.8.5 | 15.4#8 | Produce the recommended actions for a projected shortfall (timing, collections, facilities) and record the client's deci |
 | 15.9.4 | 15.5#6, 15.5#7 | Support a scenario that changes the expense and revenue base, not only the timing of receipts and payments. |
+| 16.1.5 | 16.1#5 | Add the product or service line as an optional budget dimension where the client budgets by line. |
+| 16.6.4 | 16.2#6 | Build the capital expenditure budget separately from the operating expense budget, with its own approval. |
 | 18.4.4 | 18.3#2, 18.3#3, 18.3#4 | Audit the supplier, customer and intercompany reconciliations explicitly, not only the bank reconciliation. |
 | 18.4.5 | 18.3#6, 18.3#7 | Require evidence for every match and treat an unconfirmed automated match as unreconciled. |
 | 18.4.6 | 18.3#5 | Record each unresolved difference with its owner and require a decision before the reconciliation is accepted. |
@@ -489,7 +491,7 @@ each requirement survives.
 | 14.7.1 | 14.1#4, 14.2#5, 14.3#8, 14.4#1, 14.4#2, 14.4#10 | Support prior-period and prior-year comparatives from Site data or the captured history. |
 | 14.8.1 | 14.4#3, 14.4#4, 14.4#5, 14.4#6, 14.4#7, 14.4#8, 14.4#9 | Define the ratio set and their formulas. |
 | 14.10.1 | 14.5#1, 14.5#4, 16.7#8 | Define the management pack: P&L by dimension, cash, AR/AP, commentary. |
-| 14.11.1 | 14.4#1, 14.4#2, 14.4#10, 14.5#5, 14.5#8 | Define what commentary the agent writes and what it must never assert without data. |
+| 14.11.1 | 14.4#1, 14.4#2, 14.4#10, 14.5#5, 14.5#8, 16.7#4 | Define what commentary the agent writes and what it must never assert without data. |
 | 14.11.2 | 14.5#7, 14.5#9 | Require every claim in the commentary to cite the figure it refers to. |
 | 14.12.1 | 14.3#5, 14.6#7 | Define the schedules a report needs (fixed assets, debt, tax, related parties). |
 | 14.13.1 | 14.6#2, 14.6#5 | Reconcile every statement to the trial balance it came from. |
@@ -521,17 +523,17 @@ each requirement survives.
 | 15.10.1 | 15.6#1, 15.6#2, 15.6#3, 15.6#4 | Produce the treasury report for the client's package. |
 | 16.1.1 | 16.1#1, 16.1#2, 16.1#3, 16.1#4, 16.1#5, 16.1#6, 16.1#7 | Define the budget dimensions: entity, period, account, cost centre, project. |
 | 16.3.1 | 16.2#2, 16.3#1 | Use the closed periods from the Site as the baseline. |
-| 16.4.1 | 16.2#3, 16.3#4 | Capture the assumptions: growth, pricing, headcount, inflation, currency. |
+| 16.4.1 | 16.1#7, 16.2#3, 16.3#4 | Capture the assumptions: growth, pricing, headcount, inflation, currency. |
 | 16.6.1 | 16.2#5, 16.2#6 | Build fixed and variable expense budgets. |
 | 16.7.1 | 16.2#7, 16.2#8, 16.2#9 | Build budgets per cost centre and per project. |
 | 16.8.1 | 16.2#10, 16.2#11 | Route the budget for review and approval. |
 | 16.9.1 | 16.3#2, 16.3#3, 16.3#5, 16.3#6, 16.3#7 | Build the forecast from actuals plus assumptions, not from the budget alone. |
-| 16.11.1 | 16.4#1, 16.4#5, 16.8#3 | Compute the variance by account, dimension and period. |
-| 16.13.1 | 14.5#6, 16.4#3, 16.4#4 | Decompose the variance by price, volume and mix where the data allows. |
+| 16.11.1 | 16.4#1, 16.4#4, 16.4#5, 16.8#3 | Compute the variance by account, dimension and period. |
+| 16.13.1 | 14.5#6, 16.4#3 | Decompose the variance by price, volume and mix where the data allows. |
 | 16.13.3 | 16.4#6, 16.4#8 | Require the analysis to state what it cannot explain. |
 | 16.14.1 | 16.5#1, 16.5#7, 16.5#8 | Compute revenue and direct cost per customer. |
 | 16.15.1 | 16.5#2, 16.5#3 | Compute revenue and cost per product or service line. |
-| 16.16.1 | 16.5#4, 16.5#5 | Compute profitability per branch and per project. |
+| 16.16.1 | 16.1#6, 16.5#4, 16.5#5 | Compute profitability per branch and per project. |
 | 16.17.2 | 16.6#2, 16.6#3, 16.6#4, 16.6#5, 16.6#6 | Compute each scenario's effect on the statements. |
 | 16.17.3 | 16.6#7, 16.6#8, 16.8#6 | Present the scenarios with their assumptions. |
 | 16.18.1 | 16.5#10, 16.7#1, 16.7#2, 16.7#3, 16.7#4 | Define the insight set the agent produces (trends, outliers, risks). |

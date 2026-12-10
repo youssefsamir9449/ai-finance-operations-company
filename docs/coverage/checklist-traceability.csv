@@ -1123,77 +1123,77 @@ ref,component,workstream,original_item_ar,verdict,checklist_item,checklist_text_
 15.7#6,,15,اختبار السيناريوهات.,Merged,"15.9.2, 15.8.4",Record each scenario's assumptions and output. Test a shortfall that appears only under a delayed receipt.,Covered,15.9.2 records each scenario's output and 15.8.4 tests a shortfall that appears only under a delayed receipt.,,"Shares 15.9.2, 15.8.4 with other source requirements."
 15.7#7,,15,اختبار البيانات الناقصة.,Preserved,15.1.4,Test a report generated from a stale source and prove it says so.,Covered,15.1.4 tests a report generated from a stale source and proves it says so.,,
 15.7#8,,15,التأكد من عدم تنفيذ تحويلات بنكية بواسطة Agent غير مخول.,Preserved,15.12.2,Prove no agent can initiate a transfer.,Covered,15.12.2 proves no agent can initiate a transfer.,,
-16.1#1,,16,تحديد أنواع الموازنات.,Merged,16.1.1,"Define the budget dimensions: entity, period, account, cost centre, project.",Unreviewed,,,Shares 16.1.1 with other source requirements.
-16.1#2,,16,تحديد الفترات الزمنية.,Merged,16.1.1,"Define the budget dimensions: entity, period, account, cost centre, project.",Unreviewed,,,Shares 16.1.1 with other source requirements.
-16.1#3,,16,تحديد مراكز التكلفة.,Merged,16.1.1,"Define the budget dimensions: entity, period, account, cost centre, project.",Unreviewed,,,Shares 16.1.1 with other source requirements.
-16.1#4,,16,تحديد الأقسام.,Merged,16.1.1,"Define the budget dimensions: entity, period, account, cost centre, project.",Unreviewed,,,Shares 16.1.1 with other source requirements.
-16.1#5,,16,تحديد المنتجات والخدمات.,Merged,16.1.1,"Define the budget dimensions: entity, period, account, cost centre, project.",Unreviewed,,,Shares 16.1.1 with other source requirements.
-16.1#6,,16,تحديد الفروع والمشروعات.,Merged,16.1.1,"Define the budget dimensions: entity, period, account, cost centre, project.",Unreviewed,,,Shares 16.1.1 with other source requirements.
-16.1#7,,16,تحديد العملات.,Merged,16.1.1,"Define the budget dimensions: entity, period, account, cost centre, project.",Unreviewed,,,Shares 16.1.1 with other source requirements.
-16.1#8,,16,تحديد المسؤولين عن إعداد الموازنات.,Preserved,16.1.3,Record who may change a budget and with which approval.,Unreviewed,,,
-16.2#1,,16,إعداد Budget Templates.,Preserved,16.2.1,"Build a template per client type, mapped to the chart of accounts.",Unreviewed,,,
-16.2#2,,16,قراءة البيانات التاريخية من ERPNext.,Merged,16.3.1,Use the closed periods from the Site as the baseline.,Unreviewed,,,Shares 16.3.1 with other source requirements.
-16.2#3,,16,إعداد Budget Assumptions.,Merged,16.4.1,"Capture the assumptions: growth, pricing, headcount, inflation, currency.",Unreviewed,,,Shares 16.4.1 with other source requirements.
-16.2#4,,16,تجميع تقديرات الإيرادات.,Preserved,16.5.1,Build the revenue budget from volume and price assumptions.,Unreviewed,,,
-16.2#5,,16,تجميع تقديرات المصروفات.,Merged,16.6.1,Build fixed and variable expense budgets.,Unreviewed,,,Shares 16.6.1 with other source requirements.
-16.2#6,,16,تجميع تقديرات الاستثمار.,Merged,16.6.1,Build fixed and variable expense budgets.,Unreviewed,,,Shares 16.6.1 with other source requirements.
-16.2#7,,16,إعداد Cost Center Budgets.,Merged,16.7.1,Build budgets per cost centre and per project.,Unreviewed,,,Shares 16.7.1 with other source requirements.
-16.2#8,,16,إعداد Department Budgets.,Merged,16.7.1,Build budgets per cost centre and per project.,Unreviewed,,,Shares 16.7.1 with other source requirements.
-16.2#9,,16,إعداد Project Budgets.,Merged,16.7.1,Build budgets per cost centre and per project.,Unreviewed,,,Shares 16.7.1 with other source requirements.
-16.2#10,,16,مراجعة الموازنة.,Merged,16.8.1,Route the budget for review and approval.,Unreviewed,,,Shares 16.8.1 with other source requirements.
-16.2#11,,16,اعتماد الموازنة.,Merged,16.8.1,Route the budget for review and approval.,Unreviewed,,,Shares 16.8.1 with other source requirements.
-16.2#12,,16,حفظ إصدارات الموازنة.,Preserved,16.1.2,"Define the budget versions (original, revised, approved).",Unreviewed,,,
-16.3#1,,16,استخراج الأداء الفعلي السابق.,Merged,16.3.1,Use the closed periods from the Site as the baseline.,Unreviewed,,,Shares 16.3.1 with other source requirements.
-16.3#2,,16,تحليل اتجاهات الإيرادات.,Merged,16.9.1,"Build the forecast from actuals plus assumptions, not from the budget alone.",Unreviewed,,,Shares 16.9.1 with other source requirements.
-16.3#3,,16,تحليل اتجاهات المصروفات.,Merged,16.9.1,"Build the forecast from actuals plus assumptions, not from the budget alone.",Unreviewed,,,Shares 16.9.1 with other source requirements.
-16.3#4,,16,تحديد الافتراضات المستقبلية.,Merged,16.4.1,"Capture the assumptions: growth, pricing, headcount, inflation, currency.",Unreviewed,,,Shares 16.4.1 with other source requirements.
-16.3#5,,16,إعداد Revenue Forecast.,Merged,16.9.1,"Build the forecast from actuals plus assumptions, not from the budget alone.",Unreviewed,,,Shares 16.9.1 with other source requirements.
-16.3#6,,16,إعداد Expense Forecast.,Merged,16.9.1,"Build the forecast from actuals plus assumptions, not from the budget alone.",Unreviewed,,,Shares 16.9.1 with other source requirements.
-16.3#7,,16,إعداد Profit Forecast.,Merged,16.9.1,"Build the forecast from actuals plus assumptions, not from the budget alone.",Unreviewed,,,Shares 16.9.1 with other source requirements.
-16.3#8,,16,إعداد Cash Flow Forecast.,Merged,15.4.2,"Build the forecast from receivables, payables and known commitments.",Unreviewed,,,Shares 15.4.2 with other source requirements.
-16.3#9,,16,إعداد Rolling Forecast.,Preserved,16.10.1,Define the rolling horizon and the refresh cadence.,Unreviewed,,,
-16.3#10,,16,مراجعة التوقعات وتحديثها.,Preserved,16.10.3,Record each refresh and its delta.,Unreviewed,,,
-16.4#1,,16,مقارنة Actual بالـBudget.,Merged,16.11.1,"Compute the variance by account, dimension and period.",Unreviewed,,,Shares 16.11.1 with other source requirements.
-16.4#2,,16,مقارنة Actual بالـForecast.,Preserved,16.12.1,Compute the variance against the latest forecast.,Unreviewed,,,
-16.4#3,,16,تحديد الانحرافات الجوهرية.,Merged,16.13.1,"Decompose the variance by price, volume and mix where the data allows.",Unreviewed,,,Shares 16.13.1 with other source requirements.
-16.4#4,,16,تحديد الانحرافات المواتية وغير المواتية.,Merged,16.13.1,"Decompose the variance by price, volume and mix where the data allows.",Unreviewed,,,Shares 16.13.1 with other source requirements.
-16.4#5,,16,تحديد الحسابات المؤثرة.,Merged,16.11.1,"Compute the variance by account, dimension and period.",Unreviewed,,,Shares 16.11.1 with other source requirements.
-16.4#6,,16,تحليل أسباب الانحراف.,Merged,16.13.3,Require the analysis to state what it cannot explain.,Unreviewed,,,Shares 16.13.3 with other source requirements.
-16.4#7,,16,ربط النتائج بالحركات والمستندات.,Merged,16.19.1,"Record every input, assumption, version and calculation for each output.",Unreviewed,,,Shares 16.19.1 with other source requirements.
-16.4#8,,16,إعداد Variance Commentary.,Merged,16.13.3,Require the analysis to state what it cannot explain.,Unreviewed,,,Shares 16.13.3 with other source requirements.
-16.5#1,,16,تحليل الربحية حسب العميل.,Merged,16.14.1,Compute revenue and direct cost per customer.,Unreviewed,,,Shares 16.14.1 with other source requirements.
-16.5#2,,16,تحليل الربحية حسب المنتج.,Merged,16.15.1,Compute revenue and cost per product or service line.,Unreviewed,,,Shares 16.15.1 with other source requirements.
-16.5#3,,16,تحليل الربحية حسب الخدمة.,Merged,16.15.1,Compute revenue and cost per product or service line.,Unreviewed,,,Shares 16.15.1 with other source requirements.
-16.5#4,,16,تحليل الربحية حسب الفرع.,Merged,16.16.1,Compute profitability per branch and per project.,Unreviewed,,,Shares 16.16.1 with other source requirements.
-16.5#5,,16,تحليل الربحية حسب المشروع.,Merged,16.16.1,Compute profitability per branch and per project.,Unreviewed,,,Shares 16.16.1 with other source requirements.
-16.5#6,,16,تحليل الربحية حسب Cost Center.,Preserved,16.16.2,Record the allocation basis.,Unreviewed,,,
-16.5#7,,16,احتساب Gross Profit.,Merged,16.14.1,Compute revenue and direct cost per customer.,Unreviewed,,,Shares 16.14.1 with other source requirements.
-16.5#8,,16,احتساب Contribution Margin.,Merged,16.14.1,Compute revenue and direct cost per customer.,Unreviewed,,,Shares 16.14.1 with other source requirements.
-16.5#9,,16,تحليل التكاليف المباشرة وغير المباشرة.,Merged,17.9.1,Classify costs as direct or indirect per client policy.,Unreviewed,,,Shares 17.9.1 with other source requirements.
-16.5#10,,16,تحديد الأنشطة منخفضة الربحية.,Merged,16.18.1,"Define the insight set the agent produces (trends, outliers, risks).",Unreviewed,,,Shares 16.18.1 with other source requirements.
-16.6#1,,16,إنشاء السيناريوهات المالية.,Preserved,16.17.1,Define the scenarios the client cares about.,Unreviewed,,,
-16.6#2,,16,تحليل تغير الأسعار.,Merged,16.17.2,Compute each scenario's effect on the statements.,Unreviewed,,,Shares 16.17.2 with other source requirements.
-16.6#3,,16,تحليل تغير الكميات.,Merged,16.17.2,Compute each scenario's effect on the statements.,Unreviewed,,,Shares 16.17.2 with other source requirements.
-16.6#4,,16,تحليل تغير التكاليف.,Merged,16.17.2,Compute each scenario's effect on the statements.,Unreviewed,,,Shares 16.17.2 with other source requirements.
-16.6#5,,16,تحليل تغير الإيرادات.,Merged,16.17.2,Compute each scenario's effect on the statements.,Unreviewed,,,Shares 16.17.2 with other source requirements.
-16.6#6,,16,دراسة تأثير القرارات التشغيلية.,Merged,16.17.2,Compute each scenario's effect on the statements.,Unreviewed,,,Shares 16.17.2 with other source requirements.
-16.6#7,,16,مقارنة السيناريوهات.,Merged,16.17.3,Present the scenarios with their assumptions.,Unreviewed,,,Shares 16.17.3 with other source requirements.
-16.6#8,,16,توثيق الافتراضات والمخاطر.,Merged,16.17.3,Present the scenarios with their assumptions.,Unreviewed,,,Shares 16.17.3 with other source requirements.
-16.7#1,,16,تحديد النتائج الرئيسية.,Merged,16.18.1,"Define the insight set the agent produces (trends, outliers, risks).",Unreviewed,,,Shares 16.18.1 with other source requirements.
-16.7#2,,16,تحديد المخاطر المالية.,Merged,16.18.1,"Define the insight set the agent produces (trends, outliers, risks).",Unreviewed,,,Shares 16.18.1 with other source requirements.
-16.7#3,,16,تحديد فرص التحسين.,Merged,16.18.1,"Define the insight set the agent produces (trends, outliers, risks).",Unreviewed,,,Shares 16.18.1 with other source requirements.
-16.7#4,,16,إعداد التوصيات.,Merged,16.18.1,"Define the insight set the agent produces (trends, outliers, risks).",Unreviewed,,,Shares 16.18.1 with other source requirements.
-16.7#5,,16,ربط كل توصية بمصدر البيانات.,Preserved,16.18.2,Require every insight to cite its figures.,Unreviewed,,,
-16.7#6,,16,التمييز بين الحقيقة والافتراض والتوقع.,Merged,16.19.1,"Record every input, assumption, version and calculation for each output.",Unreviewed,,,Shares 16.19.1 with other source requirements.
-16.7#7,,16,إرسال النتائج للمراجعة.,Preserved,16.18.3,Route insights through review before delivery.,Unreviewed,,,
-16.7#8,,16,إعداد Management Report.,Merged,14.10.1,"Define the management pack: P&L by dimension, cash, AR/AP, commentary.",Unreviewed,,,Shares 14.10.1 with other source requirements.
-16.8#1,,16,اختبار Budget مقابل Actual.,Preserved,16.11.3,Test a variance at a period boundary.,Unreviewed,,,
-16.8#2,,16,اختبار Forecast Accuracy.,Preserved,16.9.3,Test a forecast revised mid-year.,Unreviewed,,,
-16.8#3,,16,اختبار Variance Calculations.,Merged,16.11.1,"Compute the variance by account, dimension and period.",Unreviewed,,,Shares 16.11.1 with other source requirements.
-16.8#4,,16,اختبار Profitability.,Preserved,16.14.3,Test a customer with a return and a discount.,Unreviewed,,,
-16.8#5,,16,اختبار تعدد العملات.,Merged,15.3.3,Test a rate change between statement and report.,Unreviewed,,,Shares 15.3.3 with other source requirements.
-16.8#6,,16,اختبار السيناريوهات.,Merged,16.17.3,Present the scenarios with their assumptions.,Unreviewed,,,Shares 16.17.3 with other source requirements.
-16.8#7,,16,التحقق من ربط التحليلات ببيانات ERPNext.,Preserved,16.19.3,Test reproduction of one budget and one variance report.,Unreviewed,,,
+16.1#1,,16,تحديد أنواع الموازنات.,Merged,16.1.1,"Define the budget dimensions: entity, period, account, cost centre, project.",Covered,16.1.1 defines the budget dimensions.,,Shares 16.1.1 with other source requirements.
+16.1#2,,16,تحديد الفترات الزمنية.,Merged,16.1.1,"Define the budget dimensions: entity, period, account, cost centre, project.",Covered,16.1.1 includes the period as a dimension.,,Shares 16.1.1 with other source requirements.
+16.1#3,,16,تحديد مراكز التكلفة.,Merged,16.1.1,"Define the budget dimensions: entity, period, account, cost centre, project.",Covered,16.1.1 includes the cost centre as a dimension.,,Shares 16.1.1 with other source requirements.
+16.1#4,,16,تحديد الأقسام.,Merged,16.1.1,"Define the budget dimensions: entity, period, account, cost centre, project.",Covered,"16.1.1 includes the cost centre, which carries the department.",,Shares 16.1.1 with other source requirements.
+16.1#5,,16,تحديد المنتجات والخدمات.,Merged,"16.1.1, 16.1.5","Define the budget dimensions: entity, period, account, cost centre, project. Add the product or service line as an optional budget dimension where the client budgets by line.",Covered,"16.1.1 defines the dimensions and 16.1.5 adds the product or service line as one, added for this requirement.",,"Shares 16.1.1, 16.1.5 with other source requirements."
+16.1#6,,16,تحديد الفروع والمشروعات.,Merged,"16.1.1, 16.16.1","Define the budget dimensions: entity, period, account, cost centre, project. Compute profitability per branch and per project.",Covered,"16.1.1 includes the project and the entity as dimensions, and 16.16.1 computes profitability per branch.",,"Shares 16.1.1, 16.16.1 with other source requirements."
+16.1#7,,16,تحديد العملات.,Merged,"16.1.1, 16.4.1","Define the budget dimensions: entity, period, account, cost centre, project. Capture the assumptions: growth, pricing, headcount, inflation, currency.",Covered,16.1.1 defines the dimensions and 16.4.1 captures the currency as a budget assumption.,,"Shares 16.1.1, 16.4.1 with other source requirements."
+16.1#8,,16,تحديد المسؤولين عن إعداد الموازنات.,Preserved,16.1.3,Record who may change a budget and with which approval.,Covered,"16.1.3 records who may change a budget and with which approval, which is the preparer's role.",,
+16.2#1,,16,إعداد Budget Templates.,Preserved,16.2.1,"Build a template per client type, mapped to the chart of accounts.",Covered,"16.2.1 builds a template per client type, mapped to the chart of accounts.",,
+16.2#2,,16,قراءة البيانات التاريخية من ERPNext.,Merged,16.3.1,Use the closed periods from the Site as the baseline.,Covered,16.3.1 uses the closed periods from the Site as the baseline.,,Shares 16.3.1 with other source requirements.
+16.2#3,,16,إعداد Budget Assumptions.,Merged,16.4.1,"Capture the assumptions: growth, pricing, headcount, inflation, currency.",Covered,16.4.1 captures the budget assumptions.,,Shares 16.4.1 with other source requirements.
+16.2#4,,16,تجميع تقديرات الإيرادات.,Preserved,16.5.1,Build the revenue budget from volume and price assumptions.,Covered,16.5.1 builds the revenue budget from volume and price assumptions.,,
+16.2#5,,16,تجميع تقديرات المصروفات.,Merged,16.6.1,Build fixed and variable expense budgets.,Covered,16.6.1 builds the fixed and variable expense budgets.,,Shares 16.6.1 with other source requirements.
+16.2#6,,16,تجميع تقديرات الاستثمار.,Merged,"16.6.1, 16.6.4","Build fixed and variable expense budgets. Build the capital expenditure budget separately from the operating expense budget, with its own approval.",Covered,"16.6.1 builds the expense budgets and 16.6.4 the capital expenditure budget, added for this requirement.",,"Shares 16.6.1, 16.6.4 with other source requirements."
+16.2#7,,16,إعداد Cost Center Budgets.,Merged,16.7.1,Build budgets per cost centre and per project.,Covered,16.7.1 builds budgets per cost centre.,,Shares 16.7.1 with other source requirements.
+16.2#8,,16,إعداد Department Budgets.,Merged,16.7.1,Build budgets per cost centre and per project.,Covered,"16.7.1 builds budgets per cost centre, which carries the department.",,Shares 16.7.1 with other source requirements.
+16.2#9,,16,إعداد Project Budgets.,Merged,16.7.1,Build budgets per cost centre and per project.,Covered,16.7.1 builds budgets per project.,,Shares 16.7.1 with other source requirements.
+16.2#10,,16,مراجعة الموازنة.,Merged,16.8.1,Route the budget for review and approval.,Covered,16.8.1 routes the budget for review.,,Shares 16.8.1 with other source requirements.
+16.2#11,,16,اعتماد الموازنة.,Merged,16.8.1,Route the budget for review and approval.,Covered,16.8.1 routes the budget for approval and 16.8.3 records the approval and its effective date.,,Shares 16.8.1 with other source requirements.
+16.2#12,,16,حفظ إصدارات الموازنة.,Preserved,16.1.2,"Define the budget versions (original, revised, approved).",Covered,"16.1.2 defines the budget versions, and 16.1.4 tests that a revised budget keeps the original retrievable.",,
+16.3#1,,16,استخراج الأداء الفعلي السابق.,Merged,16.3.1,Use the closed periods from the Site as the baseline.,Covered,16.3.1 uses the closed periods from the Site as the baseline.,,Shares 16.3.1 with other source requirements.
+16.3#2,,16,تحليل اتجاهات الإيرادات.,Merged,16.9.1,"Build the forecast from actuals plus assumptions, not from the budget alone.",Covered,"16.9.1 builds the forecast from actuals plus assumptions, which is the revenue trend.",,Shares 16.9.1 with other source requirements.
+16.3#3,,16,تحليل اتجاهات المصروفات.,Merged,16.9.1,"Build the forecast from actuals plus assumptions, not from the budget alone.",Covered,"16.9.1 builds the forecast from actuals plus assumptions, which is the expense trend.",,Shares 16.9.1 with other source requirements.
+16.3#4,,16,تحديد الافتراضات المستقبلية.,Merged,16.4.1,"Capture the assumptions: growth, pricing, headcount, inflation, currency.",Covered,16.4.1 captures the assumptions.,,Shares 16.4.1 with other source requirements.
+16.3#5,,16,إعداد Revenue Forecast.,Merged,16.9.1,"Build the forecast from actuals plus assumptions, not from the budget alone.",Covered,16.9.1 builds the revenue forecast.,,Shares 16.9.1 with other source requirements.
+16.3#6,,16,إعداد Expense Forecast.,Merged,16.9.1,"Build the forecast from actuals plus assumptions, not from the budget alone.",Covered,"16.9.1 builds the forecast, the expense side included.",,Shares 16.9.1 with other source requirements.
+16.3#7,,16,إعداد Profit Forecast.,Merged,16.9.1,"Build the forecast from actuals plus assumptions, not from the budget alone.",Covered,"16.9.1 builds the forecast from actuals plus assumptions, which yields the profit forecast.",,Shares 16.9.1 with other source requirements.
+16.3#8,,16,إعداد Cash Flow Forecast.,Merged,15.4.2,"Build the forecast from receivables, payables and known commitments.",Covered,"15.4.2 builds the cash forecast from receivables, payables and known commitments.",,Shares 15.4.2 with other source requirements.
+16.3#9,,16,إعداد Rolling Forecast.,Preserved,16.10.1,Define the rolling horizon and the refresh cadence.,Covered,16.10.1 defines the rolling horizon and the refresh cadence.,,
+16.3#10,,16,مراجعة التوقعات وتحديثها.,Preserved,16.10.3,Record each refresh and its delta.,Covered,"16.10.3 records each refresh and its delta, and 16.10.2 refreshes from the latest closed period.",,
+16.4#1,,16,مقارنة Actual بالـBudget.,Merged,16.11.1,"Compute the variance by account, dimension and period.",Covered,"16.11.1 computes the variance by account, dimension and period.",,Shares 16.11.1 with other source requirements.
+16.4#2,,16,مقارنة Actual بالـForecast.,Preserved,16.12.1,Compute the variance against the latest forecast.,Covered,16.12.1 computes the variance against the latest forecast.,,
+16.4#3,,16,تحديد الانحرافات الجوهرية.,Merged,16.13.1,"Decompose the variance by price, volume and mix where the data allows.",Covered,16.13.1 decomposes the variance and 16.13.3 requires the analysis to state what it cannot explain.,,Shares 16.13.1 with other source requirements.
+16.4#4,,16,تحديد الانحرافات المواتية وغير المواتية.,Merged,16.11.1,"Compute the variance by account, dimension and period.",Covered,"16.11.1 computes the variance by account, which carries its sign and therefore whether it is favourable.",,Shares 16.11.1 with other source requirements.
+16.4#5,,16,تحديد الحسابات المؤثرة.,Merged,16.11.1,"Compute the variance by account, dimension and period.",Covered,"16.11.1 computes the variance by account, which ranks the accounts that moved.",,Shares 16.11.1 with other source requirements.
+16.4#6,,16,تحليل أسباب الانحراف.,Merged,16.13.3,Require the analysis to state what it cannot explain.,Covered,"16.13.3 requires the analysis to state what it cannot explain, which is the cause analysis.",,Shares 16.13.3 with other source requirements.
+16.4#7,,16,ربط النتائج بالحركات والمستندات.,Merged,16.19.1,"Record every input, assumption, version and calculation for each output.",Covered,"16.19.1 records every input, assumption, version and calculation for each output.",,Shares 16.19.1 with other source requirements.
+16.4#8,,16,إعداد Variance Commentary.,Merged,16.13.3,Require the analysis to state what it cannot explain.,Covered,16.13.3 governs what the commentary may claim and 16.18.2 requires every claim to cite its figures.,,Shares 16.13.3 with other source requirements.
+16.5#1,,16,تحليل الربحية حسب العميل.,Merged,16.14.1,Compute revenue and direct cost per customer.,Covered,16.14.1 computes revenue and direct cost per customer.,,Shares 16.14.1 with other source requirements.
+16.5#2,,16,تحليل الربحية حسب المنتج.,Merged,16.15.1,Compute revenue and cost per product or service line.,Covered,16.15.1 computes revenue and cost per product line.,,Shares 16.15.1 with other source requirements.
+16.5#3,,16,تحليل الربحية حسب الخدمة.,Merged,16.15.1,Compute revenue and cost per product or service line.,Covered,16.15.1 computes revenue and cost per service line.,,Shares 16.15.1 with other source requirements.
+16.5#4,,16,تحليل الربحية حسب الفرع.,Merged,16.16.1,Compute profitability per branch and per project.,Covered,16.16.1 computes profitability per branch.,,Shares 16.16.1 with other source requirements.
+16.5#5,,16,تحليل الربحية حسب المشروع.,Merged,16.16.1,Compute profitability per branch and per project.,Covered,16.16.1 computes profitability per project.,,Shares 16.16.1 with other source requirements.
+16.5#6,,16,تحليل الربحية حسب Cost Center.,Preserved,16.16.2,Record the allocation basis.,Covered,16.16.2 records the allocation basis for the cost centre view.,,
+16.5#7,,16,احتساب Gross Profit.,Merged,16.14.1,Compute revenue and direct cost per customer.,Covered,"16.14.1 computes revenue and direct cost, which is the gross profit.",,Shares 16.14.1 with other source requirements.
+16.5#8,,16,احتساب Contribution Margin.,Merged,16.14.1,Compute revenue and direct cost per customer.,Covered,"16.14.1 computes revenue and direct cost per customer, which is the contribution margin.",,Shares 16.14.1 with other source requirements.
+16.5#9,,16,تحليل التكاليف المباشرة وغير المباشرة.,Merged,17.9.1,Classify costs as direct or indirect per client policy.,Covered,17.9.1 classifies costs as direct or indirect per the client's policy.,,Shares 17.9.1 with other source requirements.
+16.5#10,,16,تحديد الأنشطة منخفضة الربحية.,Merged,16.18.1,"Define the insight set the agent produces (trends, outliers, risks).",Covered,"16.18.1 defines the insight set, which is where a low-profitability line is surfaced.",,Shares 16.18.1 with other source requirements.
+16.6#1,,16,إنشاء السيناريوهات المالية.,Preserved,16.17.1,Define the scenarios the client cares about.,Covered,16.17.1 defines the scenarios the client cares about.,,
+16.6#2,,16,تحليل تغير الأسعار.,Merged,16.17.2,Compute each scenario's effect on the statements.,Covered,"16.17.2 computes the scenario's effect on the statements, a price change among them.",,Shares 16.17.2 with other source requirements.
+16.6#3,,16,تحليل تغير الكميات.,Merged,16.17.2,Compute each scenario's effect on the statements.,Covered,16.17.2 computes the effect of a volume change.,,Shares 16.17.2 with other source requirements.
+16.6#4,,16,تحليل تغير التكاليف.,Merged,16.17.2,Compute each scenario's effect on the statements.,Covered,16.17.2 computes the effect of a cost change.,,Shares 16.17.2 with other source requirements.
+16.6#5,,16,تحليل تغير الإيرادات.,Merged,16.17.2,Compute each scenario's effect on the statements.,Covered,16.17.2 computes the effect of a revenue change.,,Shares 16.17.2 with other source requirements.
+16.6#6,,16,دراسة تأثير القرارات التشغيلية.,Merged,16.17.2,Compute each scenario's effect on the statements.,Covered,16.17.2 computes the operational decision's effect on the statements.,,Shares 16.17.2 with other source requirements.
+16.6#7,,16,مقارنة السيناريوهات.,Merged,16.17.3,Present the scenarios with their assumptions.,Covered,16.17.3 presents the scenarios with their assumptions.,,Shares 16.17.3 with other source requirements.
+16.6#8,,16,توثيق الافتراضات والمخاطر.,Merged,16.17.3,Present the scenarios with their assumptions.,Covered,16.17.3 presents the assumptions and 16.19.1 records them with each output.,,Shares 16.17.3 with other source requirements.
+16.7#1,,16,تحديد النتائج الرئيسية.,Merged,16.18.1,"Define the insight set the agent produces (trends, outliers, risks).",Covered,"16.18.1 defines the insight set, the key findings among them.",,Shares 16.18.1 with other source requirements.
+16.7#2,,16,تحديد المخاطر المالية.,Merged,16.18.1,"Define the insight set the agent produces (trends, outliers, risks).",Covered,"16.18.1 defines the insight set, the risks among them.",,Shares 16.18.1 with other source requirements.
+16.7#3,,16,تحديد فرص التحسين.,Merged,16.18.1,"Define the insight set the agent produces (trends, outliers, risks).",Covered,"16.18.1 defines the insight set, which is where an improvement opportunity is surfaced.",,Shares 16.18.1 with other source requirements.
+16.7#4,,16,إعداد التوصيات.,Merged,"16.18.1, 14.11.1","Define the insight set the agent produces (trends, outliers, risks). Define what commentary the agent writes and what it must never assert without data.",Covered,16.18.1 defines the insights the agent produces and 14.11.1 the commentary that carries a recommendation.,,"Shares 16.18.1, 14.11.1 with other source requirements."
+16.7#5,,16,ربط كل توصية بمصدر البيانات.,Preserved,16.18.2,Require every insight to cite its figures.,Covered,16.18.2 requires every insight to cite its figures.,,
+16.7#6,,16,التمييز بين الحقيقة والافتراض والتوقع.,Merged,16.19.1,"Record every input, assumption, version and calculation for each output.",Covered,"16.19.1 records every input, assumption and version, which is what separates a fact from an assumption.",,Shares 16.19.1 with other source requirements.
+16.7#7,,16,إرسال النتائج للمراجعة.,Preserved,16.18.3,Route insights through review before delivery.,Covered,16.18.3 routes the insights through review before delivery.,,
+16.7#8,,16,إعداد Management Report.,Merged,14.10.1,"Define the management pack: P&L by dimension, cash, AR/AP, commentary.",Covered,"14.10.1 defines the management pack, the commentary among its parts.",,Shares 14.10.1 with other source requirements.
+16.8#1,,16,اختبار Budget مقابل Actual.,Preserved,16.11.3,Test a variance at a period boundary.,Covered,16.11.3 tests a variance at a period boundary.,,
+16.8#2,,16,اختبار Forecast Accuracy.,Preserved,16.9.3,Test a forecast revised mid-year.,Covered,16.9.3 tests a forecast revised mid-year.,,
+16.8#3,,16,اختبار Variance Calculations.,Merged,16.11.1,"Compute the variance by account, dimension and period.",Covered,"16.11.1 computes the variance the test checks, and 16.11.3 tests it at a boundary.",,Shares 16.11.1 with other source requirements.
+16.8#4,,16,اختبار Profitability.,Preserved,16.14.3,Test a customer with a return and a discount.,Covered,16.14.3 tests a customer with a return and a discount.,,
+16.8#5,,16,اختبار تعدد العملات.,Merged,15.3.3,Test a rate change between statement and report.,Covered,15.3.3 tests a rate change between the statement and the report.,,Shares 15.3.3 with other source requirements.
+16.8#6,,16,اختبار السيناريوهات.,Merged,16.17.3,Present the scenarios with their assumptions.,Covered,"16.17.3 presents the scenarios with their assumptions, which is what the test compares.",,Shares 16.17.3 with other source requirements.
+16.8#7,,16,التحقق من ربط التحليلات ببيانات ERPNext.,Preserved,16.19.3,Test reproduction of one budget and one variance report.,Covered,16.19.3 tests reproduction of one budget and one variance report from the recorded inputs.,,
 17.1#1,,17,حصر خدمات الرواتب.,Merged,17.1.1,Record which specialised services each engagement includes.,Unreviewed,,,Shares 17.1.1 with other source requirements.
 17.1#2,,17,حصر خدمات محاسبة التكاليف.,Merged,17.1.1,Record which specialised services each engagement includes.,Unreviewed,,,Shares 17.1.1 with other source requirements.
 17.1#3,,17,حصر خدمات الضرائب.,Merged,17.1.1,Record which specialised services each engagement includes.,Unreviewed,,,Shares 17.1.1 with other source requirements.

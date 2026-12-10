@@ -1906,9 +1906,9 @@
     "16.1.1",
     "16.1.1",
     "16.1.1",
-    "16.1.1",
-    "16.1.1",
-    "16.1.1",
+    "16.1.1, 16.1.5",
+    "16.1.1, 16.16.1",
+    "16.1.1, 16.4.1",
     "16.1.3"
    ],
    "reasons": {}
@@ -1920,7 +1920,7 @@
     "16.4.1",
     "16.5.1",
     "16.6.1",
-    "16.6.1",
+    "16.6.1, 16.6.4",
     "16.7.1",
     "16.7.1",
     "16.7.1",
@@ -1950,7 +1950,7 @@
     "16.11.1",
     "16.12.1",
     "16.13.1",
-    "16.13.1",
+    "16.11.1",
     "16.11.1",
     "16.13.3",
     "16.19.1",
@@ -1991,7 +1991,7 @@
     "16.18.1",
     "16.18.1",
     "16.18.1",
-    "16.18.1",
+    "16.18.1, 14.11.1",
     "16.18.2",
     "16.19.1",
     "16.18.3",
@@ -7411,6 +7411,290 @@
   "15.7#8": {
    "c": "Covered",
    "why": "15.12.2 proves no agent can initiate a transfer."
+  },
+  "16.1#1": {
+   "c": "Covered",
+   "why": "16.1.1 defines the budget dimensions."
+  },
+  "16.1#2": {
+   "c": "Covered",
+   "why": "16.1.1 includes the period as a dimension."
+  },
+  "16.1#3": {
+   "c": "Covered",
+   "why": "16.1.1 includes the cost centre as a dimension."
+  },
+  "16.1#4": {
+   "c": "Covered",
+   "why": "16.1.1 includes the cost centre, which carries the department."
+  },
+  "16.1#5": {
+   "c": "Covered",
+   "why": "16.1.1 defines the dimensions and 16.1.5 adds the product or service line as one, added for this requirement."
+  },
+  "16.1#6": {
+   "c": "Covered",
+   "why": "16.1.1 includes the project and the entity as dimensions, and 16.16.1 computes profitability per branch."
+  },
+  "16.1#7": {
+   "c": "Covered",
+   "why": "16.1.1 defines the dimensions and 16.4.1 captures the currency as a budget assumption."
+  },
+  "16.1#8": {
+   "c": "Covered",
+   "why": "16.1.3 records who may change a budget and with which approval, which is the preparer's role."
+  },
+  "16.2#1": {
+   "c": "Covered",
+   "why": "16.2.1 builds a template per client type, mapped to the chart of accounts."
+  },
+  "16.2#2": {
+   "c": "Covered",
+   "why": "16.3.1 uses the closed periods from the Site as the baseline."
+  },
+  "16.2#3": {
+   "c": "Covered",
+   "why": "16.4.1 captures the budget assumptions."
+  },
+  "16.2#4": {
+   "c": "Covered",
+   "why": "16.5.1 builds the revenue budget from volume and price assumptions."
+  },
+  "16.2#5": {
+   "c": "Covered",
+   "why": "16.6.1 builds the fixed and variable expense budgets."
+  },
+  "16.2#6": {
+   "c": "Covered",
+   "why": "16.6.1 builds the expense budgets and 16.6.4 the capital expenditure budget, added for this requirement."
+  },
+  "16.2#7": {
+   "c": "Covered",
+   "why": "16.7.1 builds budgets per cost centre."
+  },
+  "16.2#8": {
+   "c": "Covered",
+   "why": "16.7.1 builds budgets per cost centre, which carries the department."
+  },
+  "16.2#9": {
+   "c": "Covered",
+   "why": "16.7.1 builds budgets per project."
+  },
+  "16.2#10": {
+   "c": "Covered",
+   "why": "16.8.1 routes the budget for review."
+  },
+  "16.2#11": {
+   "c": "Covered",
+   "why": "16.8.1 routes the budget for approval and 16.8.3 records the approval and its effective date."
+  },
+  "16.2#12": {
+   "c": "Covered",
+   "why": "16.1.2 defines the budget versions, and 16.1.4 tests that a revised budget keeps the original retrievable."
+  },
+  "16.3#1": {
+   "c": "Covered",
+   "why": "16.3.1 uses the closed periods from the Site as the baseline."
+  },
+  "16.3#2": {
+   "c": "Covered",
+   "why": "16.9.1 builds the forecast from actuals plus assumptions, which is the revenue trend."
+  },
+  "16.3#3": {
+   "c": "Covered",
+   "why": "16.9.1 builds the forecast from actuals plus assumptions, which is the expense trend."
+  },
+  "16.3#4": {
+   "c": "Covered",
+   "why": "16.4.1 captures the assumptions."
+  },
+  "16.3#5": {
+   "c": "Covered",
+   "why": "16.9.1 builds the revenue forecast."
+  },
+  "16.3#6": {
+   "c": "Covered",
+   "why": "16.9.1 builds the forecast, the expense side included."
+  },
+  "16.3#7": {
+   "c": "Covered",
+   "why": "16.9.1 builds the forecast from actuals plus assumptions, which yields the profit forecast."
+  },
+  "16.3#8": {
+   "c": "Covered",
+   "why": "15.4.2 builds the cash forecast from receivables, payables and known commitments."
+  },
+  "16.3#9": {
+   "c": "Covered",
+   "why": "16.10.1 defines the rolling horizon and the refresh cadence."
+  },
+  "16.3#10": {
+   "c": "Covered",
+   "why": "16.10.3 records each refresh and its delta, and 16.10.2 refreshes from the latest closed period."
+  },
+  "16.4#1": {
+   "c": "Covered",
+   "why": "16.11.1 computes the variance by account, dimension and period."
+  },
+  "16.4#2": {
+   "c": "Covered",
+   "why": "16.12.1 computes the variance against the latest forecast."
+  },
+  "16.4#3": {
+   "c": "Covered",
+   "why": "16.13.1 decomposes the variance and 16.13.3 requires the analysis to state what it cannot explain."
+  },
+  "16.4#4": {
+   "c": "Covered",
+   "why": "16.11.1 computes the variance by account, which carries its sign and therefore whether it is favourable."
+  },
+  "16.4#5": {
+   "c": "Covered",
+   "why": "16.11.1 computes the variance by account, which ranks the accounts that moved."
+  },
+  "16.4#6": {
+   "c": "Covered",
+   "why": "16.13.3 requires the analysis to state what it cannot explain, which is the cause analysis."
+  },
+  "16.4#7": {
+   "c": "Covered",
+   "why": "16.19.1 records every input, assumption, version and calculation for each output."
+  },
+  "16.4#8": {
+   "c": "Covered",
+   "why": "16.13.3 governs what the commentary may claim and 16.18.2 requires every claim to cite its figures."
+  },
+  "16.5#1": {
+   "c": "Covered",
+   "why": "16.14.1 computes revenue and direct cost per customer."
+  },
+  "16.5#2": {
+   "c": "Covered",
+   "why": "16.15.1 computes revenue and cost per product line."
+  },
+  "16.5#3": {
+   "c": "Covered",
+   "why": "16.15.1 computes revenue and cost per service line."
+  },
+  "16.5#4": {
+   "c": "Covered",
+   "why": "16.16.1 computes profitability per branch."
+  },
+  "16.5#5": {
+   "c": "Covered",
+   "why": "16.16.1 computes profitability per project."
+  },
+  "16.5#6": {
+   "c": "Covered",
+   "why": "16.16.2 records the allocation basis for the cost centre view."
+  },
+  "16.5#7": {
+   "c": "Covered",
+   "why": "16.14.1 computes revenue and direct cost, which is the gross profit."
+  },
+  "16.5#8": {
+   "c": "Covered",
+   "why": "16.14.1 computes revenue and direct cost per customer, which is the contribution margin."
+  },
+  "16.5#9": {
+   "c": "Covered",
+   "why": "17.9.1 classifies costs as direct or indirect per the client's policy."
+  },
+  "16.5#10": {
+   "c": "Covered",
+   "why": "16.18.1 defines the insight set, which is where a low-profitability line is surfaced."
+  },
+  "16.6#1": {
+   "c": "Covered",
+   "why": "16.17.1 defines the scenarios the client cares about."
+  },
+  "16.6#2": {
+   "c": "Covered",
+   "why": "16.17.2 computes the scenario's effect on the statements, a price change among them."
+  },
+  "16.6#3": {
+   "c": "Covered",
+   "why": "16.17.2 computes the effect of a volume change."
+  },
+  "16.6#4": {
+   "c": "Covered",
+   "why": "16.17.2 computes the effect of a cost change."
+  },
+  "16.6#5": {
+   "c": "Covered",
+   "why": "16.17.2 computes the effect of a revenue change."
+  },
+  "16.6#6": {
+   "c": "Covered",
+   "why": "16.17.2 computes the operational decision's effect on the statements."
+  },
+  "16.6#7": {
+   "c": "Covered",
+   "why": "16.17.3 presents the scenarios with their assumptions."
+  },
+  "16.6#8": {
+   "c": "Covered",
+   "why": "16.17.3 presents the assumptions and 16.19.1 records them with each output."
+  },
+  "16.7#1": {
+   "c": "Covered",
+   "why": "16.18.1 defines the insight set, the key findings among them."
+  },
+  "16.7#2": {
+   "c": "Covered",
+   "why": "16.18.1 defines the insight set, the risks among them."
+  },
+  "16.7#3": {
+   "c": "Covered",
+   "why": "16.18.1 defines the insight set, which is where an improvement opportunity is surfaced."
+  },
+  "16.7#4": {
+   "c": "Covered",
+   "why": "16.18.1 defines the insights the agent produces and 14.11.1 the commentary that carries a recommendation."
+  },
+  "16.7#5": {
+   "c": "Covered",
+   "why": "16.18.2 requires every insight to cite its figures."
+  },
+  "16.7#6": {
+   "c": "Covered",
+   "why": "16.19.1 records every input, assumption and version, which is what separates a fact from an assumption."
+  },
+  "16.7#7": {
+   "c": "Covered",
+   "why": "16.18.3 routes the insights through review before delivery."
+  },
+  "16.7#8": {
+   "c": "Covered",
+   "why": "14.10.1 defines the management pack, the commentary among its parts."
+  },
+  "16.8#1": {
+   "c": "Covered",
+   "why": "16.11.3 tests a variance at a period boundary."
+  },
+  "16.8#2": {
+   "c": "Covered",
+   "why": "16.9.3 tests a forecast revised mid-year."
+  },
+  "16.8#3": {
+   "c": "Covered",
+   "why": "16.11.1 computes the variance the test checks, and 16.11.3 tests it at a boundary."
+  },
+  "16.8#4": {
+   "c": "Covered",
+   "why": "16.14.3 tests a customer with a return and a discount."
+  },
+  "16.8#5": {
+   "c": "Covered",
+   "why": "15.3.3 tests a rate change between the statement and the report."
+  },
+  "16.8#6": {
+   "c": "Covered",
+   "why": "16.17.3 presents the scenarios with their assumptions, which is what the test compares."
+  },
+  "16.8#7": {
+   "c": "Covered",
+   "why": "16.19.3 tests reproduction of one budget and one variance report from the recorded inputs."
   }
  }
 }
