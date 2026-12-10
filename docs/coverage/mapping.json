@@ -384,14 +384,14 @@
     "4.6.1",
     "4.3.3",
     "4.7.1",
-    "4.3.5",
+    "4.7.5",
     "4.6.4"
    ],
    "reasons": {}
   },
   "4.4": {
    "targets": [
-    "4.4.1",
+    "4.4.1, 6.8.1",
     "4.4.1",
     "4.4.3",
     "4.4.3",
@@ -3727,6 +3727,138 @@
   "3.6#8": {
    "c": "Covered",
    "why": "3.10.4 records every rejection with its error code and audit event."
+  },
+  "4.1#1": {
+   "c": "Covered",
+   "why": "4.1.1 defines put, get, rotate, revoke and describe in one interface, which is the four functions the requirement names plus metadata."
+  },
+  "4.1#2": {
+   "c": "Covered",
+   "why": "4.1.1 is the provider interface itself."
+  },
+  "4.1#3": {
+   "c": "Covered",
+   "why": "4.1.2 defines the naming scheme for a secret reference."
+  },
+  "4.1#4": {
+   "c": "Covered",
+   "why": "4.1.3 separates the reference from the value: code receives the reference and resolves it at the point of use."
+  },
+  "4.2#1": {
+   "c": "Covered",
+   "why": "4.2.1 implements the development provider reading from a file outside the repository."
+  },
+  "4.2#2": {
+   "c": "Covered",
+   "why": "4.2.1 is the provider that holds development credentials."
+  },
+  "4.2#3": {
+   "c": "Covered",
+   "why": "4.1.3 is the rule that retrieval happens through a reference."
+  },
+  "4.2#4": {
+   "c": "Covered",
+   "why": "4.2.2 makes the development provider refuse to load outside development."
+  },
+  "4.3#1": {
+   "c": "Covered",
+   "why": "4.3.1 lists the candidate providers with pricing and failure modes and 4.3.2 records the founder's choice."
+  },
+  "4.3#2": {
+   "c": "Covered",
+   "why": "4.6.1 defines who may create, read, rotate and revoke a secret and by which permission."
+  },
+  "4.3#3": {
+   "c": "Covered",
+   "why": "4.3.3 implements the chosen provider behind the interface."
+  },
+  "4.3#4": {
+   "c": "Covered",
+   "why": "4.7.1 defines the rotation interval per credential class."
+  },
+  "4.3#5": {
+   "c": "Covered",
+   "why": "4.7.5 records how the secret store is backed up and restored and proves a restore, added for this requirement."
+  },
+  "4.3#6": {
+   "c": "Covered",
+   "why": "4.6.4 tests that a caller without the permission is refused rather than given an empty result."
+  },
+  "4.4#1": {
+   "c": "Covered",
+   "why": "4.4.1 defines the credential a Site needs and 6.8.1 creates a dedicated API user per Site."
+  },
+  "4.4#2": {
+   "c": "Covered",
+   "why": "4.4.1 defines the API key and secret per environment."
+  },
+  "4.4#3": {
+   "c": "Covered",
+   "why": "4.4.3 stores only a reference, which puts the value in the secret manager."
+  },
+  "4.4#4": {
+   "c": "Covered",
+   "why": "4.4.3 is the rule that only a reference is stored on the client record."
+  },
+  "4.4#5": {
+   "c": "Covered",
+   "why": "4.5.1 adds the reference fields to the Site and integration records, which binds each reference to its client and Site."
+  },
+  "4.4#6": {
+   "c": "Covered",
+   "why": "4.4.6 defines the revocation procedure for offboarding and proves access stops."
+  },
+  "4.5#1": {
+   "c": "Covered",
+   "why": "4.9.1 defines redaction for API responses, which is the surface the frontend reads."
+  },
+  "4.5#2": {
+   "c": "Covered",
+   "why": "4.9.4 tests that an agent prompt never contains a credential."
+  },
+  "4.5#3": {
+   "c": "Covered",
+   "why": "4.9.1 defines redaction for logs and traces."
+  },
+  "4.5#4": {
+   "c": "Covered",
+   "why": "4.10.2 tests that the audit trail contains no secret value."
+  },
+  "4.5#5": {
+   "c": "Covered",
+   "why": "4.4.3 stores a reference in the database and never the value."
+  },
+  "4.5#6": {
+   "c": "Covered",
+   "why": "4.6.1 defines the permissions and 4.6.2 restricts access to the adapter's service identity."
+  },
+  "4.6#1": {
+   "c": "Covered",
+   "why": "4.3.4 proves the production provider in staging with a real credential, which exercises store and retrieve."
+  },
+  "4.6#2": {
+   "c": "Covered",
+   "why": "4.7.3 tests rotation against a stub Site through the cutover."
+  },
+  "4.6#3": {
+   "c": "Covered",
+   "why": "4.8.4 tests that a revoked credential cannot make a call even with a cached token."
+  },
+  "4.6#4": {
+   "c": "Covered",
+   "why": "4.5.4 tests that an unresolvable reference produces a specific, non-retryable error."
+  },
+  "4.6#5": {
+   "c": "Covered",
+   "why": "4.10.6 tests that one client's reference cannot resolve to another client's secret."
+  },
+  "4.6#6": {
+   "c": "Covered",
+   "why": "4.10.1 scans every API response shape for credential-shaped fields and 4.9.1 redacts the logs."
+  },
+  "4.6#7": {
+   "c": "Covered",
+   "why": "4.11.1 makes the runtime refuse production without a production secret provider."
   }
  }
 }
