@@ -561,7 +561,7 @@ python -m uvicorn app.main:app --port 8000
 
 ### 13. مفيش اختبارات آلية
 
-فيه `npm run typecheck` (`tsc --noEmit`) بيمشي نضيف، والـCI في المستودع بيشغّله مع `npm run build` على كل push، لكن مفيش test suite للواجهة ولا lint config. التحقق اللي اتعمل كان يدوي: مقارنة الأرقام بالوثيقة، حساب الحاسبة بإيد، ومراجعة بصرية بـscreenshots من الـbuild المحلي (`vite preview` و`vite dev`) ومن النسخة المستضافة.
+فيه `npm run typecheck` (`tsc --noEmit`) بيمشي نضيف، والـCI في المستودع بيشغّله مع `npm run build` عند تشغيله يدويًا من GitHub Actions، لكن مفيش test suite للواجهة ولا lint config. التحقق اللي اتعمل كان يدوي: مقارنة الأرقام بالوثيقة، حساب الحاسبة بإيد، ومراجعة بصرية بـscreenshots من الـbuild المحلي (`vite preview` و`vite dev`) ومن النسخة المستضافة.
 
 ### 14. الوصولية (Accessibility) مغطاة جزئيًا
 

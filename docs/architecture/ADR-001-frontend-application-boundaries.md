@@ -258,7 +258,7 @@ The IDs are stable so a later change can cite them. **D** is a documentation cla
 #### A1. The suite's state at this commit was not measured for this document
 
 - The `485 passed / 1 skipped / 0 failed` figure is quoted as the content of `status.generated.json`, from the run on `0701a59`. No pytest run was performed to write this file.
-- If wrong: the ADR would describe an older tree. The pull request that carries this document runs the suite and the two checks that guard the figures, so the state at the reviewed head is recorded in section 14.2.
+- If wrong: the ADR would describe an older tree. The recorded run in section 14.2 is historical evidence for its named head. The workflow now requires a manual `workflow_dispatch`, so a later pull request will not run it automatically.
 
 #### A2. Whether the File's API host answers today `[CLOSED by FIT-1]`
 
@@ -542,11 +542,11 @@ The head this revision was written against is `032deb7101438ecd6177b5b3189e3ad3f
 | frontend typecheck and build | success |
 | build the API image | success |
 
-Every push to the branch starts a new run, so both the run number and the head advance past what is written here. This record names the run that tested the commit it was reviewed at, not the run that will test the commit that carries it.
+At the time of the recorded run, pushes started new runs. The current workflow is manual-only (`workflow_dispatch`), so later pushes do not start runs automatically. This record names the historical run that tested the commit it was reviewed at.
 
 ### 14.3 Not verified, and therefore not claimed
 
-- Whether the suite is green at the commit that carries this file. The figure `485 passed / 1 skipped / 0 failed` is what `status.generated.json` records from the run on `0701a59`, and it is quoted as the file's content, not as a run performed by the author. The pull request runs the suite and the two checks that guard the figures, so the state at the reviewed head is measured in 14.2.
+- Whether the suite is green at the commit that carries this file. The figure `485 passed / 1 skipped / 0 failed` is what `status.generated.json` records from the run on `0701a59`, and it is quoted as the file's content, not as a run performed by the author. Section 14.2 records a historical run for its named head. The current workflow is manual-only, so this pull request does not run the suite automatically.
 - Whether the external API host the demonstration used before FIT-1 answers today. The File no longer names it, and nothing here depends on the answer.
 - What that external preview host was backed by. It is not claimed to have held production data and not claimed to have held synthetic data; the environment was never verified.
 - Whether the platform renders the published File identically to the browser build that was checked. The evidence in 14.4 is a browser measurement of a Files build of the same tree, plus the same-origin resource timeline; the renderer's behaviour at any later platform version is not asserted.
