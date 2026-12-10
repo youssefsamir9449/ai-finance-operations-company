@@ -4,7 +4,7 @@ TIS-001 Part 6 defines the API surface; this note records the exact shape of the
 contracts added in Milestone 8, and the one place where the API and the database
 deliberately use different names.
 
-## Review state and delivery state
+## Review state and publication state
 
 A report has two independent states, never one enum. The Founder's decision of
 9 December 2026 kept the build pack's column names and set the API's names, with
@@ -13,7 +13,7 @@ the translation in a single layer.
 | API field | Database column | Values |
 |---|---|---|
 | `review_status` | `finance.reporting_runs.validation_status` | `draft`, `pending_review`, `validated`, `rejected` |
-| `delivery_status` | `finance.reporting_runs.release_status` | `draft`, `released` |
+| `publication_status` | `finance.reporting_runs.release_status` | `draft`, `released` |
 
 Rules that hold this in place:
 
@@ -21,7 +21,7 @@ Rules that hold this in place:
   `backend/app/modules/reporting/router.py` is the only place the two columns
   are read into the two API fields. No other module exposes either name pair.
 * **The contract carries the API names.** `GET /openapi.json` publishes
-  `review_status` and `delivery_status` on `ReportingRunOut`; the column names
+  `review_status` and `publication_status` on `ReportingRunOut`; the column names
   appear nowhere in the schema of a reporting endpoint.
 * **A test enforces it.** `tests/test_reporting.py` walks the real bodies of
   every reporting endpoint and the published OpenAPI schema and fails if either
@@ -44,7 +44,7 @@ The same mapping is recorded per column in `docs/data-dictionary.md`.
 | GET | `/reporting-runs/{id}` | - | `ReportingRunOut` |
 | POST | `/reporting-runs/{id}/submit-review` | - | `ReportingRunOut` (`review_status` -> `pending_review`) |
 | POST | `/reporting-runs/{id}/validate` | `status`: `validated` or `rejected`, `reason` | `ReportingRunOut` |
-| POST | `/reporting-runs/{id}/release` | `approval_request_id` | `ReportingRunOut` (`delivery_status` -> `released`) |
+| POST | `/reporting-runs/{id}/release` | `approval_request_id` | `ReportingRunOut` (`publication_status` -> `released`) |
 
 `validated` means the report passed technical and quality review. It is not
 final approval: release still needs an approved approval request that names the

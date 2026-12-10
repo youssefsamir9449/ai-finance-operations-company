@@ -14,7 +14,7 @@ documents, monitor progress, review deliverables and make authorized decisions.
 | Deliverable review | built | a portal user with `reporting:read` sees a released report, with issuance and review as two separate states |
 | Authorized decisions | built | a client approval decided by the client is what authorizes a release; a requester cannot decide their own |
 | Support tickets | built | `core.support_requests`, open/list/read/update, forward-only status, corporate-only internal note |
-| Accounting adapter interface | built, nothing connected | `app.integrations.accounting`: the normalized operations and result shape from Part 13.2, a per-provider capability set, and a registry that is empty |
+| Accounting adapter interface and one Odoo adapter | built, nothing registered or connected | `app.integrations.accounting`: the normalized operations and result shape from Part 13.2, a per-provider capability set, a registry that is empty, and `odoo.py`, an Odoo adapter tested against a stub transport |
 | Email integration | not built | no provider credential exists; nothing sends mail from the product |
 
 ## Not built, and named as such
@@ -26,10 +26,14 @@ documents, monitor progress, review deliverables and make authorized decisions.
 - **Email integration** (Part 13.4). Requires a provider account, a sending
   identity and credentials, none of which exist. Outbound mail from the product
   is therefore impossible today, which is also why delivery cannot be recorded.
-- **A real accounting adapter.** No QuickBooks, Xero, Zoho or Odoo connection has
-  been made, no chart of accounts has been retrieved, and `POST
-  /integrations/accounting/{provider}/verify` answers 503 for every provider.
-  The seam exists so an adapter can be dropped in; an adapter does not exist.
+- **A real accounting connection.** No QuickBooks, Xero, Zoho or Odoo connection
+  has been made, no chart of accounts has been retrieved, and `POST
+  /integrations/accounting/{provider}/verify` answers 503 for every provider while
+  the registry is empty. The Odoo adapter implementation does exist
+  (`backend/app/integrations/accounting/odoo.py`, tested against a stub
+  transport), but it is not registered, has no real transport behind it, and
+  reaches no instance. The seam exists so a provider can be registered; no
+  provider is registered.
 - **Portal frontend, partly.** Built: `frontend/src/live/portal.tsx`, chosen by
   `root.tsx` for any identity without corporate scope, so a portal user lands on
   the portal and never on the founder dashboard. Nine tabs are wired: overview,
