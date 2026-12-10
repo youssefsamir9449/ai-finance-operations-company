@@ -298,8 +298,9 @@ def create_transaction_draft(
     """Prepare a transaction without posting it.
 
     The row is a draft: it holds what was extracted or keyed, and it is not a
-    posted entry. ``transaction_status`` is left NULL because no reference
-    document states the vocabulary of that column.
+    posted entry. ``transaction_status`` records the founder's six-value state
+    machine (migration 0025), which ``staged`` opens; ``posted`` is a state of
+    the journal entry, not of a prepared transaction.
     """
     _client(db, client_id, principal)
     ensure_client_may_hold_business_data(db, client_id, what="a transaction draft")

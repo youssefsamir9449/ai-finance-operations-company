@@ -157,13 +157,16 @@ these are its verbs.
 | GET | `/journal-drafts/{id}/evidence` | Each journal line with its document |
 | POST | `/journal-drafts/{id}/lines/{line_id}/evidence` | Point one line at its document |
 
-Rules enforced: a draft never posts anything, its `transaction_status` stays
-NULL because no reference document states that column's vocabulary (open
-question), the amount must be positive, and any document a draft or a journal
-line points at must belong to the same client (404 otherwise, so another
-tenant's document is not disclosed). A journal line's `source_reference` is
-checked on creation as well as through the link endpoint, and the link endpoint
-refuses a line that belongs to a different draft.
+Rules enforced: a draft never posts anything; it is created `staged`, the
+column being NOT NULL with that default (migration `0025`), and its status
+moves only through the founder's six values - `staged`, `mapping_required`,
+`ready_for_promotion`, `promoted`, `rejected`, `cancelled` - with `posted`
+refused by the database, because posting is a state of the journal entry, not
+of the prepared transaction; the amount must be positive; and any document a
+draft or a journal line points at must belong to the same client (404
+otherwise, so another tenant's document is not disclosed). A journal line's
+`source_reference` is checked on creation as well as through the link endpoint,
+and the link endpoint refuses a line that belongs to a different draft.
 
 ## 4. Staging-to-journal promotion (controlled action)
 
@@ -236,10 +239,11 @@ The exact rule set, stated so it can be answered without reading code:
 4. **Missing mapping.** Today the promotion refuses and names the missing side.
    Does he want that, or a fallback account, or a queue for a human to map it?
 5. **What happens after promotion.** The journal draft is created as
-   `journal_status = draft`. Whether it then needs a separate posting approval,
-   and whether the prepared transaction should record a status (its
-   `transaction_status` stays NULL today because the document does not name its
-   values), are both open.
+   `journal_status = draft`, and whether it then needs a separate posting
+   approval is open. The other half of this question is settled: the prepared
+   transaction does record a status, `staged` on creation and then one of the
+   founder's six values (migration `0025`). Recording that status is not a
+   posting approval, so nothing here posts anything.
 
 ## 5. What is proven
 
