@@ -82,7 +82,7 @@ That is the correct reading of the code. A screen exists for the general ledger,
 
 ### 1.6 Recommended next milestone
 
-**Milestone 10: Accounting Integration Foundation, one real per-client connection behind a secret store.** Named once, with its reasoning, in section 8.5. One safety fix should land before it and is not a milestone: R1, the missing-executor fail-closed guard in section 8.1, because the engine currently reports success for a step that did no work.
+**Milestone 10: Accounting Integration Foundation: a secure per-client accounting binding behind a secret store.** Named once, with its reasoning, in section 8.5. What it establishes: a per-client accounting binding that resolves to one provider, one Site reference and one credential reference held by name; the secret store interface with a local development provider and a refusal to start outside development without a production provider; one provider adapter behind the existing protocol; and a connection verification path proven against a stub transport. What it does not establish is a live connection to a customer's books: a real Site and a production credential need the hosting decision FD-3, the secret provider recorded as FD-2, and M11's provisioning. One safety fix should land before it and is not a milestone: R1, the missing-executor fail-closed guard in section 8.1, because the engine currently reports success for a step that did no work.
 
 It comes first because the product's core promise is that the agency operates a client's books, and today there is no path from a client record to any accounting system. Everything downstream in the target architecture (accounts payable, close, reporting with real numbers, agent workflows over real ledgers) is blocked behind it, and it is the only milestone that both creates a new capability and closes the two P1 security gaps (no secret store, no per-tenant integration identity) that the capability would otherwise create.
 
@@ -361,7 +361,7 @@ Status vocabulary and confidence are as defined at the top. "Evidence" names the
 | Observability | health endpoints, structured logs, cost records | metrics, tracing, alerting, SLA | absent | Missing | P2 | `docs/tis-001-coverage.md` Part 16 | High |
 | Backup and recovery | dump, restore, digest comparison, RLS and grant checks proven | PITR, WAL, drills, off-site | no PITR, no script, no bucket | Partially implemented | P1 | `tests/test_dump_restore.py`, `docs/operations/runbook.md` section 2 | High |
 | Environments and deployment | local only; compose with postgres 16 and the API | staging and production on a chosen platform | never deployed; no service definition | Missing | P1 | `docker-compose.yml`, `docs/deployment-config.md` | High |
-| CI | five jobs: backend suite and two figure checks, frontend typecheck and build, migration chain from an empty database, credential scan, image build | same plus a deployment job | no registry push, no frontend image, no deploy job | Implemented | P3 | `.github/workflows/ci.yml`; whether it is green on the reviewed head is unmeasured here, because this environment has no CI access | Medium |
+| CI | five jobs: backend suite and two figure checks, frontend typecheck and build, migration chain from an empty database, credential scan, image build | same plus a deployment job | no registry push, no frontend image, no deploy job | Implemented | P3 | `.github/workflows/ci.yml`; green on the reviewed head `8ddd16e` in run 48528133594, all five jobs, backend job 486 passed and 1 skipped | High |
 | Status Dashboard | board generated and published, platform reporting access PRIVATE; app view calls an external host that was down when checked | generated board plus synthetic demonstration | deviation from ADR-001 section 6.2, and the host is unavailable | Inconsistent | P1 | `frontend/file-status/src/api/config.ts`, section 11.2 of this document | High |
 | Documentation accuracy | five statements contradict the tree | documents describe the tree | see F-01 to F-05 | Inconsistent | P2 | section 5 | High |
 
@@ -430,12 +430,12 @@ Predicates are hand-written in migrations. Two shapes exist: `corporate_scope OR
 
 ### 6.3 Behavioural tenant isolation
 
-`backend/tests/test_tenant_isolation.py` implements the eight checks of TIS-001 Part 5.4 one test each: cross-client read, cross-client modify, cross-client document access, cross-client knowledge retrieval, cross-client task access, rejected cross-client relationships, rejected unauthorized tenant changes, and no tenant context leaking through connection pooling. `test_rls_coverage.py::test_a_dependency_row_is_invisible_to_another_tenant` adds a direct probe of the table that had no policy before migration 0037.
+TIS-001 Part 5.4 describes eight tenant-isolation requirements. `backend/tests/test_tenant_isolation.py` carries eight tests whose names map to them one to one, but the names are not all accurate descriptions of what runs. Seven of the eight exercise a refusal through the HTTP API or the runtime engine: a cross-client read, a cross-client modify, a cross-client document visibility check through the runtime, a cross-client task read, a rejected cross-client relationship, a rejected unauthorized tenant change, and a pooling test that makes sequential requests as two tenants and asserts each sees only its own rows. `test_rls_coverage.py::test_a_dependency_row_is_invisible_to_another_tenant` adds a direct probe of the table that had no policy before migration 0037.
 
-One of those eight names overstates what it proves, and the distinction matters. `test_client_a_agent_cannot_retrieve_client_b_knowledge` drives `gateway.execute("read_document")` against a document owned by another tenant and asserts a `tenant_violation`. It is a cross-tenant **document tool** isolation test. It never queries `knowledge.knowledge_versions`, and no test in the suite does. So:
+The eighth is the one whose name overstates what it proves. `test_client_a_agent_cannot_retrieve_client_b_knowledge` drives `gateway.execute("read_document")` against a document owned by another tenant and asserts a `tenant_violation`. It is a cross-tenant **document tool** isolation test. It never queries `knowledge.knowledge_versions`, and no test in the suite does. So:
 
 - the tool-level isolation it proves is real and valuable: an agent scoped to one tenant cannot read another tenant's document through the tool gateway;
-- the behavioural isolation of `knowledge.knowledge_versions` is **unproven**. The table has a forced policy from migration 0037 and passes the structural walk, and nothing exercises it at runtime.
+- the behavioural isolation of `knowledge.knowledge_versions` is **unproven**, and so is the TIS-001 requirement that the test is named for: cross-client knowledge retrieval has no behavioural test at all. The table has a forced policy from migration 0037 and passes the structural walk, and nothing exercises it at runtime.
 
 **Gap.** These are samples of endpoints and tables, not a matrix, and nothing adds a case when a new endpoint arrives. The compensating control is `test_permission_matrix.py`, which does walk every GET route without a path parameter, but it tests permission refusal rather than cross-tenant row visibility. Finding F-12 carries the naming and coverage correction.
 
@@ -536,7 +536,7 @@ Absent: point-in-time recovery, WAL archiving, an off-site bucket, a scheduled j
 
 ## 8. Implementation Roadmap
 
-The work is organised in three tracks, because the items differ in kind and must not be sequenced as if they were one chain.
+The work is organised in four tracks, because the items differ in kind and must not be sequenced as if they were one chain.
 
 | Track | Items | When | Why it sits here |
 | --- | --- | --- | --- |
@@ -622,7 +622,7 @@ Each item below is written so it can be handed to a future agent as its whole pr
 
 ### 8.5 M10 (recommended next milestone on the accounting critical path): Accounting Integration Foundation
 
-**Objective.** Make it possible for the platform to hold one client's accounting system connection safely: a per-tenant binding to an external Site, a credential that lives behind a secret store interface and never in a row, and a first provider adapter that can be verified without pretending a connection exists.
+**Objective.** Make it possible for the platform to hold one client's accounting system connection safely: a per-tenant binding to an external Site, a credential that lives behind a secret store interface and never in a row, and a first provider adapter that can be verified without pretending a connection exists. Acceptance runs against a stub transport; this milestone does not open a connection to a real customer Site, which needs M11 and the hosting decision FD-3.
 
 **Why this one first.** Three independent lines of evidence converge on it. The business operates client books, and no code path reaches any accounting system (C-01, section 3.3). The binding data that exists is client-level and free text, so it cannot survive a second legal entity or a provider change (F-09, F-10). And the first credential creates a security requirement that does not exist yet (F-11). Every later milestone reads or writes a client's ledger, so this one is on the critical path of all of them, while it can be built and proven without a live ERPNext instance.
 
@@ -630,7 +630,7 @@ Each item below is written so it can be handed to a future agent as its whole pr
 1. **Secret store interface, with no provider assumption.** One interface; a local development provider; credentials referenced by name, never by value; and a startup refusal, outside development, when no production provider is configured. That refusal mirrors `Settings.assert_runtime_safe`, which already refuses to boot with local auth outside development. Selecting the concrete production provider is deliberately not part of this milestone: the provider choice follows the hosting decision FD-3 and is recorded as FD-2, because a managed secret manager is usually chosen from the hosting platform.
 2. **Entity-level external binding.** An external company reference on `core.client_entities` (or a new table keyed by entity), a provider code constrained to the registry's vocabulary, and a Site reference on the client's accounting configuration.
 3. **A provider adapter** behind the existing `AccountingAdapter` protocol and `Transport`, with declared capabilities, following the pattern `odoo.py` already sets. Which provider is FD-1.
-4. **A real `verify_connection` path.** `POST /integrations/accounting/{provider}/verify` returns a typed result for a configured binding and a typed refusal for an unconfigured one, and the refusal names what is missing.
+4. **A working `verify_connection` path, proven against a stub transport.** `POST /integrations/accounting/{provider}/verify` returns a typed result for a configured binding and a typed refusal for an unconfigured one, and the refusal names what is missing. No live accounting system is contacted.
 5. **A connection health record per client**, so the founder's dashboard can answer which clients are connected.
 
 **Gaps resolved.** F-09, F-10, F-11, and the adapter half of C-01.
@@ -981,7 +981,7 @@ Milestone 10 (section 8.5) is complete when all of the following hold. This is t
 
 ### 13.2 Starting point
 
-`main` at `100001f51b81b6078dccb416e4b7da957fb661a8`, branch `docs/architecture-gap-analysis` cut from it, working tree clean at the cut.
+`main` at `100001f51b81b6078dccb416e4b7da957fb661a8`, branch `docs/architecture-gap-analysis` cut from it, working tree clean at the cut. The document was last reviewed and corrected at branch head `8ddd16eaa79c1f913a73164a80db91f5e7d8ddb0`, and CI passed on that commit (run 48528133594, run number 74, five jobs).
 
 ### 13.3 Checks actually run, with results
 
@@ -1003,10 +1003,11 @@ Milestone 10 (section 8.5) is complete when all of the following hold. This is t
 | Preview host availability | `curl` to `https://preview-chat-29dc44b7-7813-4a6d-af4d-ad1d5e294ac3.space-z.ai/api/v1/health` and `/` | HTTP 502 both, 2026-12-10 12:25 EET |
 | Files publication access | read the File's publication metadata from the hosting platform for https://files.instinct.com/9b29z7hceo6b | platform returned `access: PRIVATE`, generation 28, revision `filerevision-01M9E914K3AM6G1GNC9VV1SFKT` (a reported setting, not an enforced guarantee) |
 | Line counts | `wc -l` over `backend/app` and `frontend/src` | 17,855 and 12,358 |
+| CI on the reviewed head | GitHub Actions run 48528133594 (run 74, pull_request event) at `8ddd16e` | success; all five jobs passed, backend job 486 passed, 1 skipped, 0 failed |
 
 ### 13.4 What was not run, and why
 
-- **The backend test suite, locally.** Its dependencies are not installed in this analysis environment, and section 11 of the task prohibits installing dependencies, so no test was run here. The 486 passed, 1 skipped, 0 failed figure is quoted from `frontend/file-status/src/status.generated.json`, which records the run at `50d3ad7`. CI on this branch's first head did run the suite and reported 486 passed and 1 skipped across five jobs, all successful; that CI result is the only executed test evidence for the document itself, and it measures the repository at that commit, not the claims in this document.
+- **The backend test suite, locally.** Its dependencies are not installed in this analysis environment, and section 11 of the task prohibits installing dependencies, so no test was run here by hand. Two different things are often confused in that sentence, so they are separated here. The generated figures file `frontend/file-status/src/status.generated.json` records a run at `50d3ad7`, which is its own source commit and is not the head of this pull request. CI on this pull request's head `8ddd16e` ran the suite itself in run 48528133594 and reported 486 passed, 1 skipped, 0 failed. That CI run is the executed test evidence for the reviewed head; the figures file was not regenerated by this documentation change and still names `50d3ad7` as its source. Neither result measures the claims in this document, only the repository at those commits.
 - **`build_status.py --check`.** It requires a junit file from a pytest run, so it could not be executed without the suite.
 - **The frontend build and typecheck.** `npm ci` installs dependencies, which the task prohibits.
 - **Anything against a live ERPNext, Odoo, Auth0 or bank.** None exists, and none is authorized.
