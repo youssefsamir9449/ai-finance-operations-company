@@ -1,5 +1,19 @@
 <!-- نص وثيقة AGENT WORKFORCE SPECIFICATION (AWS-001 v1.0) كما وصل من صاحب المشروع في ملف بتاريخ 9 ديسمبر 2026 (نص فقط، بدون تعديل). -->
 
+> **DOCUMENT STATUS NOTICE — added 2026-12-11 (post-redesign documentation remediation). This notice is not part of the original document.**
+>
+> **Status: archived source document.** AWS-001 is preserved verbatim. The 81 role specifications remain the workforce reference: every role below is still a valid logical role, and no role is deleted or renamed by the post-redesign architecture.
+>
+> **What the accepted architecture adds on top:**
+> - The **three agent scopes** overlay the divisions: **Company Agents** (EX, CG, CX, CS, TA — run the agency itself), **Client Finance Agents** (FO — accounting and finance work for one specific customer, within that customer's data and legal-entity permissions), **Risk & Quality Agents** (RC — independent review, monitoring and challenge, with no inherited access). The full 81-role mapping is section 4.2 of `docs/architecture/master-architecture-blueprint.md`.
+> - **A role name grants nothing.** Access comes from permission profiles, per-permission client scope, approval requirements and enforced data boundaries — not from titles. Every role must be read together with the ten control dimensions (scope, customer binding, legal-entity authorization, permitted tools, data access, memory and session isolation, approvals, prohibited cross-scope actions, auditability, independent review).
+> - One logical role may exist as several operational instances, one per client, each with its own context, permissions, sessions and execution record.
+> - What is enforced in code today and what is still design-only is recorded in section 4.4 of the master architecture blueprint; the three-scope separation as a code-level mechanism is not implemented yet (checklist workstream 2).
+>
+> Authoritative architecture: `docs/architecture/master-architecture-blueprint.md`. Implementation status: `docs/master-implementation-checklist.md`. The text below this notice is the original document, unchanged.
+>
+> ---
+
 # AI FINANCE OPERATIONS AGENCY
 # AGENT WORKFORCE SPECIFICATION
 

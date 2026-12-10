@@ -23,6 +23,24 @@ without an account to test it against would be a guess, and the deployment
 differences (backup and PITR behaviour) depend on which image the account can
 actually run.
 
+## The accepted ERPNext architecture (target state — added 2026-12-11)
+
+*(Post-redesign documentation remediation. The section above records the platform-hosting decisions of 2026-12-09; this section records what the accepted architecture adds on top. Nothing in either section is provisioned. Note the tension this leaves: the checklist Decision Register lists the staging and production deployment platform as `Open` (FD-30), so the 2026-12-09 Railway choice is pending reconfirmation under the accepted architecture.)*
+
+| Piece | Intended architecture (target state, none provisioned) |
+| --- | --- |
+| Central platform | One backend API, the founder dashboard, the client portal and the shared platform PostgreSQL database — the operational control plane, never a ledger. |
+| Platform database | One shared PostgreSQL with forced row-level security per tenant (implemented today in the local stack), separate from every customer's ERPNext database. |
+| Customer accounting | An independently provisioned, company-operated ERPNext Site and database **per customer**; several legal companies of the same customer may live inside one Site. No Site is shared between customers; vendor-hosted or customer-operated instances are never production (FAD-01). |
+| Isolation tier | Shared host with containers vs a host per customer is the open decision FD-09. |
+| Secrets | A secret store interface holding per-Site credentials by reference; the production provider is the open decision FD-02. Today secrets are environment variables only and no per-customer credential exists. |
+| Backups | Platform backups plus per-Site backups and restore drills, with the data-loss window stated to the client (Gate E). The B2 decisions above cover the platform side only. |
+| ERPNext provisioning | An automated provisioning system creating and configuring each customer's Site (checklist workstream 6); the ERPNext/Frappe major version is the open decision FD-14. No provisioning code exists. |
+| Monitoring | Platform health, per-Site health, integration health, cost per client, alerting with owners (checklist workstreams 19 and 21). |
+| Operational responsibility | Installation, upgrades, maintenance, backup, restore and recovery of every Site are the company's responsibility, proven by runbooks and drills (FAD-01). |
+
+Implemented today, kept strictly separate from every row above: a local `docker-compose.yml` stack (PostgreSQL 16 + the API), no ERPNext service, no Redis service, no worker service, no staging or production environment, and no deploy job in CI. No statement in this document may be read as a production-readiness claim.
+
 ## Environment guards (implemented, tested)
 
 `app/core/config.py` refuses to boot when the environment and configuration
@@ -37,7 +55,7 @@ disagree, and `app/core/pg_version.py` refuses to run against the wrong server.
 | Real client data | While `ALLOW_REAL_CLIENT_DATA` is off, `POST /clients` refuses any record whose `data_classification` is not `synthetic`. The column is a code-only addition to `core.clients`. | same |
 | Secrets | Nothing secret is in the repository; every value comes from the environment. | `.gitignore`, `.env.example` |
 
-**PostgreSQL, stated plainly: tested and deployed on 16, targeted at 19, unverified on 19.**
+**PostgreSQL, stated plainly: tested locally on 16, targeted at 19, unverified on 19.** *(Correction 2026-12-11: this line previously read "tested and deployed on 16" — inaccurate, since nothing has been deployed; the suite and the local stack run 16.)*
 CI runs `postgres:16` and the local compose stack is pinned to 16 for the same reason.
 Nothing has run on 19. Closing that gap means provisioning a 19 server, running the full
 suite against it, running the migration chain up and back down there, and only then

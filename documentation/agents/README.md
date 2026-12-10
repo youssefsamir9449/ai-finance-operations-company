@@ -1,1 +1,1 @@
-Placeholder (TIS-001 Part 3.1).
+Placeholder (TIS-001 Part 3.1). The workforce specification is [docs/agent-workforce-specification.md](../../docs/agent-workforce-specification.md) (81 roles, archived source). The three-scope mapping (Company Agents, Client Finance Agents, Risk & Quality Agents) and the ten control dimensions are section 4 of the [Master Architecture Blueprint](../../docs/architecture/master-architecture-blueprint.md).

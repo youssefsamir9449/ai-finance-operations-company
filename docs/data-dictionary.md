@@ -12,6 +12,11 @@ name means the report reached the client: sending it is not built.
 
 Tables: 59.
 
+*(Maintained note, added 2026-12-11 — the generator does not know this, and the note must be restored by hand after any regeneration.)*
+
+- **Scope:** this dictionary maps the platform's own operational records — preparation, staging, evidence, approval, workflow and audit records. It is not an accounting dictionary: each customer's books live in that customer's ERPNext Site and database, and no table here is a ledger or a balance authority (`docs/architecture/master-architecture-blueprint.md`, section 3). A `journal_status` of `posted` with an `external_posting_id` is a recorded human attestation to a posting performed in the accounting system, never a platform-side posting.
+- **Coverage:** the file is generated from `backend/app/modules/*/models.py` only, so it maps the modelled tables, not the whole migrated database (tables created by migrations without a module model — several `ops`, `monitoring`, `integrations` and `knowledge` tables — are absent; the drift is inventoried by `backend/scripts/schema_drift.py` and summarized in the database and integrations audit of the baseline). Sections headed `None.` are tables whose model declares no schema; they live in the database's default `public` schema.
+
 ## core.organizations
 
 | Column | Type | Null | Key | Notes |

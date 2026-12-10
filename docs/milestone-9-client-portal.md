@@ -34,6 +34,8 @@ documents, monitor progress, review deliverables and make authorized decisions.
   transport), but it is not registered, has no real transport behind it, and
   reaches no instance. The seam exists so a provider can be registered; no
   provider is registered.
+
+  *(Decision annotation, added 2026-12-11: under the accepted architecture the accounting system of record is each customer's independently hosted, company-operated ERPNext Site — decided as FD-01 in `docs/master-implementation-checklist.md`, consolidated in `docs/architecture/master-architecture-blueprint.md` section 3. The adapter seam above is what checklist workstream 5 will build against; the Odoo adapter's disposition is the open decision FD-08. Nothing on this page changes: no provider is registered and no connection exists.)*
 - **Portal frontend, partly.** Built: `frontend/src/live/portal.tsx`, chosen by
   `root.tsx` for any identity without corporate scope, so a portal user lands on
   the portal and never on the founder dashboard. Nine tabs are wired: overview,

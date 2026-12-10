@@ -1,1 +1,1 @@
-Placeholder (TIS-001 Part 3.1).
+Placeholder (TIS-001 Part 3.1). Security and isolation posture is documented in [docs/deployment-config.md](../../docs/deployment-config.md) (environment guards), [docs/operations/runbook.md](../../docs/operations/runbook.md) (security operations) and section 6 of the [architecture gap analysis](../../docs/architecture/architecture-gap-analysis.md) (tenant isolation, verified). The accepted agent-scope boundaries are section 4 of the [Master Architecture Blueprint](../../docs/architecture/master-architecture-blueprint.md).

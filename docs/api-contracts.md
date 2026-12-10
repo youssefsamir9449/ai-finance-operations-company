@@ -61,6 +61,18 @@ report, and the refusal message says exactly that.
 who keeps it can re-check it later. It excludes the external posting reference,
 so a confirmation taken before the posting still verifies after it.
 
+*What the confirmation is and is not (annotation added 2026-12-11): the POST
+records a caller-supplied `external_posting_id` against an approved request. No
+call leaves the process, no accounting system is contacted, and nothing verifies
+the reference against one. `posted: true` therefore means "a person stated this
+was posted", and `confirmation_hash` proves only that the local draft did not
+change — never that an external posting exists. Under the accepted architecture
+the bar is higher (Gate C in `docs/master-implementation-checklist.md`): the
+customer's ERPNext Site's posted document name, its posting date, and a
+confirmation retrieved from that Site. Until the ERPNext adapter exists, no
+posting confirmation from this API is evidence of an actual posting, and no
+document may describe it as one.*
+
 ## Documents (TIS-001 Part 6.10)
 
 | Method | Endpoint | Notes |
@@ -109,7 +121,10 @@ of the journal entry, not of the prepared transaction. The database enforces bot
 the NOT NULL and the value list (migration `0025`).
 
 Promotion creates a journal **draft** and nothing else. Posting needs its own
-approved request, and a requester may not decide their own approval.
+approved request, and a requester may not decide their own approval. The draft's
+own `posted` state, when it appears, is the recorded attestation described under
+Posting confirmations — the platform itself posts nothing, and under the
+accepted architecture the posting happens in the customer's ERPNext Site.
 
 ## Documents: the scan gate
 

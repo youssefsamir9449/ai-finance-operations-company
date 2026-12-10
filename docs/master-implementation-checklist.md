@@ -12,6 +12,7 @@
 | Prepared by | Agent implementation task, 2026-12-10 |
 | Repository | `youssefsamir9449/ai-finance-operations-company` |
 | Baseline inspected | `main` at `4f90663ac65f2c6245e07b3b6b159eb810a01fc7` (2026-12-10 16:28:41 +0200, "Merge pull request #10 from youssefsamir9449/ci/manual-workflows") |
+| Baseline re-derived | `main` at `fc61ad75ac98824427688626786fe0e98567589c` (2026-12-10 21:03 +0200, merge of the checklist coverage reconciliation); see section 4.6, added 2026-12-11 |
 | Inspection date | 2026-12-10 |
 | Change class | Documentation only. No application source, model, migration, API contract, workflow, CI file or deployment file is changed by this document. |
 | Authority | The founder's instruction of 2026-12-10 to convert the approved implementation plan into a complete hierarchical execution checklist, preserving the foundational architectural decisions. |
@@ -241,6 +242,32 @@ What the checklist therefore requires in workstream 3: correct resolution by (ro
 | The OIDC / Auth0 path | No tenant exists; never run | Workstream 21, identity tasks |
 | The 81 seeded roles' completeness against the workforce specification | Role rows were counted, not compared field by field | Task 2.1.2 |
 | Whether documentation elsewhere contradicts the tree | Not audited in this pass | Task 1.1.4 |
+
+### 4.6 Baseline re-derived at `fc61ad75` (added 2026-12-11)
+
+*(Added by the post-redesign documentation remediation. Sections 4.1 to 4.5 above stay exactly as written: they record the tree at `4f90663` on 2026-12-10 and are not rewritten. This section re-derives the same facts at the remediation baseline so the document keeps describing the tree it sits in. No task, status, gate or decision anywhere in this checklist is changed by it.)*
+
+The repository was re-read at `fc61ad75ac98824427688626786fe0e98567589c` (`main`, 2026-12-10 21:03 +0200, the merge of the checklist coverage reconciliation). Facts verified by commands run against that tree:
+
+| Fact | Value at `fc61ad75` | Where it was read |
+| --- | --- | --- |
+| Mapped tables | 67 (`__tablename__` declarations) | `backend/app/**/*.py` |
+| Alembic revisions | 39, head `0038_agent_instance_tenant` | `backend/migrations/versions/` |
+| Route registrations | 175 (unchanged) | `backend/app/**/router.py`, `backend/app/modules/tasks/run_router.py`, `backend/app/core/health.py` |
+| Test files / declared test functions | 68 / 540 | `backend/tests/` |
+| Last recorded suite result | 565 passed, 1 skipped, 0 failed, generated 2026-12-10T19:44:52+02:00 at `7b81263` (recorded figure; not run for this section) | `frontend/file-status/src/status.generated.json` |
+| ERPNext references in the repository | Eight files: this checklist, the gap analysis, the generated coverage artifacts under `docs/coverage/`, and one test that counts checklist rows (`backend/tests/test_checklist_counts.py`). Still no code, no configuration, no migration, no adapter. | `grep -ril erpnext .` |
+| Accounting providers registered | None (unchanged); the verify endpoint still answers 503 for every provider | `backend/app/integrations/accounting/registry.py` |
+| Workflow business executors | None (unchanged) | `backend/app/workflow_engine/engine.py` |
+| Secret storage | Environment variables only (unchanged) | `backend/app/core/config.py` |
+| CI | Unchanged: `workflow_dispatch` only, no deploy job | `.github/workflows/ci.yml` |
+
+Corrections to statements that were true at `4f90663` and read differently now:
+
+1. **The Agent Instance selection defect described in section 4.4 is fixed in code.** Migration `0038_agent_instance_tenant` binds instances per `(agent_role_id, client_id, instance_name)` with a unique index, `backend/app/agent_runtime/runner.py` resolves the instance inside the task's tenant, and `backend/tests/test_agent_instance_isolation.py` and `backend/tests/test_agent_instance_visibility.py` cover the cross-client cases. Workstream 3's tasks remain unchecked: this section is not their acceptance evidence, and the workstream's own acceptance line still governs.
+2. **The ERPNext-reference rows in section 4.2 and workstream 1's status prose** ("only in the prose of the gap analysis") were true at `4f90663`. At `fc61ad75` this checklist itself, its generated coverage artifacts and one test name carry the word, while the substantive claim — no ERPNext code, configuration, migration or adapter — still holds.
+3. **The suite figure** moved from 507 (at `6dc5edf`) to the generated board's 565 passed, 1 skipped (recorded at `7b81263`). Recorded, not run here.
+4. **The documentation tree changed on 2026-12-11:** the four founder source blueprints now carry reconciliation notices (their line counts differ slightly from the figures in workstream 1's status prose and the Source Documents table, which record the `4f90663` inspection); the gap analysis gained its section 14 post-redesign reconciliation; the deployment, operations, API, milestone and README documents were reconciled the same day. The per-document classification register (RETAIN / UPDATE / SUPERSEDE / ARCHIVE) is section 8 of `docs/architecture/master-architecture-blueprint.md`, the tier-1 architecture consolidation; this checklist remains the tier-2 execution-status authority, and every task in it stays unchecked.
 
 ---
 

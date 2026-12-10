@@ -1,8 +1,21 @@
 # Proposal 0001: give the account-code mapping table the approved composite key
 
-Status: **proposed, not applied**. Written at the founder's instruction of
+Status: **proposed, not applied** at the time of writing. Written at the founder's instruction of
 2026-12-09. The migration below has not been run, and the API refuses to record a
 rule until it is approved and applied.
+
+> **SUPERSEDED — annotation added 2026-12-11 (post-redesign documentation remediation).**
+>
+> This proposal was applied as migration **`0031_mapping_rules_v2`** (the founder decision's
+> "second revision"): the table now carries the approved composite key (`entity_id`,
+> `transaction_type`, `proposed_account_code`) with `debit_account_code` /
+> `credit_account_code` and a draft / approved / retired lifecycle, `created_by`
+> NOT NULL, creation and approval separated by the database, and a **partial**
+> unique index over `draft` and `approved` only — so the `NULLS NOT DISTINCT`
+> requirement sketched below for PostgreSQL 15+ was not needed, and the applied
+> revision runs on PostgreSQL 16. The text below is preserved unchanged as the
+> historical record of the proposal. The current shape is documented in
+> `docs/data-dictionary.md` (`finance.account_code_mappings`).
 
 ## Why
 

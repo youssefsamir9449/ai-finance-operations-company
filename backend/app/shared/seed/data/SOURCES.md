@@ -13,7 +13,12 @@ Every row in the database comes from one of four documents. Nothing was invented
 
 The copies committed under `../docs/` are the same text: the master blueprint is
 byte-identical, and the other two differ only by CRLF line endings and a two-line
-HTML comment the web app added at the top.
+HTML comment the web app added at the top. On 2026-12-11 the post-redesign
+remediation additionally placed a clearly marked status notice above the original
+text in the committed copies of the master, agent-workforce and service-delivery
+blueprints (and in the MVP business blueprint, which is not one of the four
+sources in this table). The original text under each notice is unchanged, and
+the SHA-256 values above remain the hashes of the documents as received.
 
 ## Generated files
 

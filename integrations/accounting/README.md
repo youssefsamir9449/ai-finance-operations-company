@@ -6,6 +6,8 @@ adapter's tests run against a stub transport. `GET /api/v1/integrations/accounti
 reports what is registered; a deployment that has not been configured returns an
 empty list.
 
+*(Decision annotation, added 2026-12-11: under the accepted architecture the accounting system of record is each customer's independently hosted, company-operated ERPNext Site — decided as FD-01 and FAD-01/FAD-03 in `docs/master-implementation-checklist.md`; the consolidated statement is `docs/architecture/master-architecture-blueprint.md`, section 3. This directory's Odoo adapter is therefore an existing but unconnected provider — not the chosen system, and either a secondary provider for Odoo-using clients or code to retire (open decision FD-08; FAD-08 forbids growing it into a second accounting product). QuickBooks Online, Xero and Zoho Books remain potential future integrations only, never equivalent MVP backends. Nothing in the status above changes: no adapter is registered, no credential exists, no instance has been contacted, and no ERPNext adapter exists yet — that is checklist workstream 5.)*
+
 ## What exists
 
 | Provider | Adapter | Verified against |

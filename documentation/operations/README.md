@@ -1,1 +1,1 @@
-Placeholder (TIS-001 Part 3.1).
+Placeholder (TIS-001 Part 3.1). The operations runbook is [docs/operations/runbook.md](../../docs/operations/runbook.md); deployment configuration is [docs/deployment-config.md](../../docs/deployment-config.md).
