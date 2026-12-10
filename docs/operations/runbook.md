@@ -50,8 +50,45 @@ major version, and restoring a database larger than the test fixture. All
   - **PROVEN**
 - Daily and monthly spend per agent role, and the budget stop - **PROVEN**
   (`tests/test_budgets.py`)
+- A limit is measured inside the tenant that spent it, and the company ceiling
+  covers every tenant together - **PROVEN** (`tests/test_tenant_budgets.py`)
 - Real provider invoices reconciled against recorded cost - **NEEDS ACCOUNT**.
   No model call has ever been made, so no invoice exists to reconcile.
+
+### The agent instance merge (0038)
+
+Migration 0038 merges duplicate `core.agent_instances` rows and moves every
+reference onto the row it keeps. Its first version moved four tables and missed
+`ops.tasks`, whose foreign key is `ON DELETE SET NULL`, so a task assigned to a
+duplicate came back unassigned after the upgrade. The merge was corrected in
+place on 2026-12-10, before it reached any environment that outlives a test run.
+
+A database that already ran the earlier version is stamped at
+`0038_agent_instance_tenant`, so Alembic will not run the corrected merge there.
+Nothing recovers the assignment automatically: the duplicate row it pointed at is
+gone, and the migration never recorded which row that was. Check first, in that
+order, whether anything was lost:
+
+```sql
+-- 1. was this database stamped at 0038 by the earlier version?
+SELECT version_num FROM alembic_version;
+
+-- 2. tasks that are assigned but name no instance, in a tenant whose only
+--    instance for the supervising role is the one that was kept
+SELECT t.id, t.task_code, t.client_id, t.supervising_agent_role_id
+  FROM ops.tasks t
+ WHERE t.assigned_agent_instance_id IS NULL
+   AND t.status = 'assigned'
+   AND t.supervising_agent_role_id IS NOT NULL;
+```
+
+Row 2 is a candidate, not a finding: a task can be `assigned` with no instance for
+reasons of its own. Repair one only where the operator knows which instance the
+task belonged to, and set it by hand, in one transaction, with the change noted
+against the task. Guessing from `supervising_agent_role_id` is possible and is not
+done here: an attribution restored by inference is worse than one that is known
+to be missing. A Development database needs none of this - it is rebuilt from the
+seed.
 
 ## 4. Kill switch
 
