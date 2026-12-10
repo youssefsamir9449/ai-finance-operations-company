@@ -1256,6 +1256,7 @@ Create, configure, secure, monitor, back up, upgrade and retire an independent E
 - [ ] 6.3.4 Record the template's runtime and its preconditions.
 - [ ] 6.3.5 Test the template on a clean host and record the result.
 - [ ] 6.3.6 Record the default language, timezone and locale settings applied to a new Site, and where they come from.
+- [ ] 6.3.7 Install the additional Frappe apps a Site needs from the template, and prove a Site created from it has each one at the pinned version.
 
 #### 6.4 Version management
 
@@ -1272,6 +1273,7 @@ Create, configure, secure, monitor, back up, upgrade and retire an independent E
 - [ ] 6.5.3 Record the Site's identifiers (site name, host, database name) on the platform record.
 - [ ] 6.5.4 Test a failed creation and prove it leaves no half-registered Site.
 - [ ] 6.5.5 Record the creation time and its audit event.
+- [ ] 6.5.6 Validate the client's onboarding data before creating anything (name, currency, country, fiscal year, chart template) and refuse creation with a specific error when a field is missing.
 
 #### 6.6 Independent database creation
 
@@ -1312,6 +1314,7 @@ Create, configure, secure, monitor, back up, upgrade and retire an independent E
 - [ ] 6.10.4 Record the firewall rules and the review that proves they match the design in 1.15.
 - [ ] 6.10.5 Test that an unauthorised source cannot reach the Site.
 - [ ] 6.10.6 Monitor and record failed login attempts on each Site and alert on a burst.
+- [ ] 6.10.7 Set and record the filesystem permissions on the Site's files and its backup path, and prove a non-owner process cannot read them.
 
 #### 6.11 Resource monitoring
 
@@ -4234,8 +4237,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1764 |
-| Numbered implementation tasks | 1566 |
+| Tasks written | 1767 |
+| Numbered implementation tasks | 1569 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4245,7 +4248,7 @@ The only progress this document recognises is a checked task whose evidence exis
 
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
-| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 676 | 0 | Not started |
+| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 679 | 0 | Not started |
 | Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 767 | 0 | Not started |
 | Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
 
@@ -4258,7 +4261,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 3 | Fix Agent Instance Isolation and Runtime | 68 | 0 | Implemented with a known defect | Not started |
 | 4 | Build Secret Management | 63 | 0 | Missing | Not started |
 | 5 | Build the ERPNext Integration Adapter | 119 | 0 | Missing | Not started |
-| 6 | Build the ERPNext Provisioning System | 99 | 0 | Missing | Not started |
+| 6 | Build the ERPNext Provisioning System | 102 | 0 | Missing | Not started |
 | 7 | Build Client Accounting Onboarding | 109 | 0 | Scaffold only | Not started |
 | 8 | Build the Document Intelligence System | 116 | 0 | Partially implemented | Not started |
 | 9 | Implement the First Complete General Ledger Workflow (WF-01) | 111 | 0 | Partially implemented | Not started |

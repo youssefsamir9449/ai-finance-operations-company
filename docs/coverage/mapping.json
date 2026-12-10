@@ -574,7 +574,7 @@
     "1.13.7",
     "1.13.7",
     "1.13.7",
-    "6.11.1"
+    "6.11.1, 1.12.9"
    ],
    "reasons": {
     "5": "MariaDB operation has no item; the term never appears in the checklist. Covered by the re-added 1.13.7.",
@@ -588,7 +588,7 @@
     "6.3.1",
     "6.3.2",
     "6.3.2",
-    "1.14.7",
+    "6.3.7",
     "6.7.3",
     "6.3.6",
     "6.7.2",
@@ -623,14 +623,14 @@
   },
   "6.4": {
    "targets": [
-    "6.5.1",
+    "6.5.6",
     "6.5.1",
     "6.6.1",
     "6.5.1",
     "6.7.2",
     "6.7.1",
-    "6.7.1",
-    "6.5.4",
+    "6.7.1, 6.3.1",
+    "6.16.1, 6.5.4",
     "6.16.1",
     "5.7.1"
    ],
@@ -669,10 +669,10 @@
     "6.10.4",
     "6.10.2",
     "6.10.2",
-    "6.10.3",
+    "6.10.7",
     "6.12.4",
     "6.10.6",
-    "6.8.4"
+    "6.8.4, 4.7.1"
    ],
    "reasons": {
     "7": "Nothing monitors login attempts on a Site, although the original names it as a security control. Re-added as 6.10.6."
@@ -699,7 +699,7 @@
     "6.15.2",
     "6.15.2",
     "6.16.1",
-    "6.16.2",
+    "6.16.2, 19.16.1",
     "6.14.1",
     "6.16.2",
     "6.13.1",
@@ -4143,6 +4143,330 @@
   "5.9#7": {
    "c": "Covered",
    "why": "5.22.2 exposes it to the console, which is where the company admin sees it."
+  },
+  "6.1#1": {
+   "c": "Covered",
+   "why": "6.1.1 chooses the host model for the first customer and records it."
+  },
+  "6.1#2": {
+   "c": "Covered",
+   "why": "6.1.2 provisions the base host with the OS baseline and patching policy."
+  },
+  "6.1#3": {
+   "c": "Covered",
+   "why": "6.3.1 writes the installation template that installs the chosen version reproducibly."
+  },
+  "6.1#4": {
+   "c": "Covered",
+   "why": "6.2.1 compares Bench with container-per-site on the criteria the decision needs."
+  },
+  "6.1#5": {
+   "c": "Covered",
+   "why": "1.13.7 records how MariaDB is operated per Site."
+  },
+  "6.1#6": {
+   "c": "Covered",
+   "why": "1.13.7 records how Redis is operated per Site."
+  },
+  "6.1#7": {
+   "c": "Covered",
+   "why": "1.13.7 records how the background workers are operated per Site."
+  },
+  "6.1#8": {
+   "c": "Covered",
+   "why": "1.13.7 records how the scheduler is operated per Site."
+  },
+  "6.1#9": {
+   "c": "Covered",
+   "why": "6.11.1 collects per-Site CPU, memory and disk use and 1.12.9 records the sizing a Site needs at each capacity threshold."
+  },
+  "6.2#1": {
+   "c": "Covered",
+   "why": "6.3.1 is the base template."
+  },
+  "6.2#2": {
+   "c": "Covered",
+   "why": "6.3.2 pins every version in the template, Frappe among them."
+  },
+  "6.2#3": {
+   "c": "Covered",
+   "why": "6.3.2 pins the ERPNext version too."
+  },
+  "6.2#4": {
+   "c": "Covered",
+   "why": "6.3.7 installs the additional apps from the template and proves a new Site has them at the pinned versions, added for this requirement."
+  },
+  "6.2#5": {
+   "c": "Covered",
+   "why": "6.7.3 configures the accounting settings the adapter depends on, which is the environment default that matters."
+  },
+  "6.2#6": {
+   "c": "Covered",
+   "why": "6.3.6 records the default language, timezone and locale applied to a new Site."
+  },
+  "6.2#7": {
+   "c": "Covered",
+   "why": "6.7.2 sets the company currency and fiscal year from the client's onboarding data."
+  },
+  "6.2#8": {
+   "c": "Covered",
+   "why": "6.3.2 is the record of pinned versions per component."
+  },
+  "6.3#1": {
+   "c": "Covered",
+   "why": "6.19.1 exposes the provisioning service as API operations."
+  },
+  "6.3#2": {
+   "c": "Covered",
+   "why": "6.19.1 includes the create operation."
+  },
+  "6.3#3": {
+   "c": "Covered",
+   "why": "6.19.1 includes reading the environment's state."
+  },
+  "6.3#4": {
+   "c": "Covered",
+   "why": "6.19.1 includes retrying a failed step."
+  },
+  "6.3#5": {
+   "c": "Covered",
+   "why": "6.19.1 includes stopping an environment."
+  },
+  "6.3#6": {
+   "c": "Covered",
+   "why": "6.19.1 includes verifying readiness."
+  },
+  "6.3#7": {
+   "c": "Covered",
+   "why": "6.19.2 binds every provisioning step to a task and a workflow run."
+  },
+  "6.3#8": {
+   "c": "Covered",
+   "why": "6.19.3 records every provisioning step and outcome in the audit trail, including failures and retries."
+  },
+  "6.4#1": {
+   "c": "Covered",
+   "why": "6.5.6 validates the client's onboarding data before creating anything and refuses creation with a specific error, added for this requirement."
+  },
+  "6.4#2": {
+   "c": "Covered",
+   "why": "6.5.1 creates the Site with a name and database of its own."
+  },
+  "6.4#3": {
+   "c": "Covered",
+   "why": "6.6.1 creates one database per Site with its own owner role."
+  },
+  "6.4#4": {
+   "c": "Covered",
+   "why": "6.5.1 creates the administrator user as part of site creation."
+  },
+  "6.4#5": {
+   "c": "Covered",
+   "why": "6.7.2 applies the initial company, currency, fiscal year and tax template."
+  },
+  "6.4#6": {
+   "c": "Covered",
+   "why": "6.7.1 installs the ERPNext application on the new Site."
+  },
+  "6.4#7": {
+   "c": "Covered",
+   "why": "6.7.1 installs through the template, which runs the migrations the pinned version needs."
+  },
+  "6.4#8": {
+   "c": "Covered",
+   "why": "6.16.1 defines activation as a verified Site with a green health check and 6.5.4 proves a failed creation leaves no half-registered Site."
+  },
+  "6.4#9": {
+   "c": "Covered",
+   "why": "6.16.1 requires the API user to work before a Site is called active."
+  },
+  "6.4#10": {
+   "c": "Covered",
+   "why": "5.7.1 implements verify against a real Site, which is the API connectivity check."
+  },
+  "6.5#1": {
+   "c": "Covered",
+   "why": "6.8.1 creates a dedicated API user per Site with the least-privilege role."
+  },
+  "6.5#2": {
+   "c": "Covered",
+   "why": "6.8.2 generates the credential and stores it through the secret store."
+  },
+  "6.5#3": {
+   "c": "Covered",
+   "why": "6.8.1's least-privilege role carries the read permissions the adapter needs and no more."
+  },
+  "6.5#4": {
+   "c": "Covered",
+   "why": "6.8.1's role is the one that permits draft preparation, defined in 4.4.4."
+  },
+  "6.5#5": {
+   "c": "Covered",
+   "why": "6.8.1's role follows the approval model, so posting rights are what 4.4.4 grants."
+  },
+  "6.5#6": {
+   "c": "Covered",
+   "why": "6.8.1 grants only the least-privilege role, which is the exclusion of unneeded permissions."
+  },
+  "6.5#7": {
+   "c": "Covered",
+   "why": "6.8.2 stores the credential through the secret store."
+  },
+  "6.5#8": {
+   "c": "Covered",
+   "why": "6.8.4 tests that the API user cannot administer the Site or read another Site."
+  },
+  "6.7#1": {
+   "c": "Covered",
+   "why": "6.10.1 issues and renews a TLS certificate per Site host."
+  },
+  "6.7#2": {
+   "c": "Covered",
+   "why": "6.10.4 records the firewall rules and the review that proves they match the design."
+  },
+  "6.7#3": {
+   "c": "Covered",
+   "why": "6.10.2 restricts inbound access to the platform's egress addresses and the founder's admin path."
+  },
+  "6.7#4": {
+   "c": "Covered",
+   "why": "6.10.2 is the restriction on the API surface as well."
+  },
+  "6.7#5": {
+   "c": "Covered",
+   "why": "6.10.7 sets and records the filesystem permissions on the Site's files and proves a non-owner cannot read them, added for this requirement."
+  },
+  "6.7#6": {
+   "c": "Covered",
+   "why": "6.12.4 proves a backup of one Site contains no other Site's data."
+  },
+  "6.7#7": {
+   "c": "Covered",
+   "why": "6.10.6 monitors and records failed login attempts and alerts on a burst."
+  },
+  "6.7#8": {
+   "c": "Covered",
+   "why": "6.8.4 proves the API credential cannot administer the Site and 4.7.1 sets the rotation interval per credential class."
+  },
+  "6.8#1": {
+   "c": "Covered",
+   "why": "6.12.1 schedules a database and files backup per Site at a stated frequency."
+  },
+  "6.8#2": {
+   "c": "Covered",
+   "why": "6.12.1 backs up the files as well as the database."
+  },
+  "6.8#3": {
+   "c": "Covered",
+   "why": "6.12.2 encrypts backups and stores them off the Site host."
+  },
+  "6.8#4": {
+   "c": "Covered",
+   "why": "6.12.5 records the retention period per backup class."
+  },
+  "6.8#5": {
+   "c": "Covered",
+   "why": "6.12.3 records backup success and failure as a monitored signal."
+  },
+  "6.8#6": {
+   "c": "Covered",
+   "why": "6.13.1 documents and scripts a full restore of one Site onto a clean host."
+  },
+  "6.8#7": {
+   "c": "Covered",
+   "why": "6.13.2 runs the restore drill and records the time and the verification."
+  },
+  "6.8#8": {
+   "c": "Covered",
+   "why": "6.13.1 is the whole-Site restore."
+  },
+  "6.8#9": {
+   "c": "Covered",
+   "why": "6.13.1 is the written recovery procedure."
+  },
+  "6.9#1": {
+   "c": "Covered",
+   "why": "6.15.2 records the provisioning state machine."
+  },
+  "6.9#2": {
+   "c": "Covered",
+   "why": "6.15.2 has the installing state."
+  },
+  "6.9#3": {
+   "c": "Covered",
+   "why": "6.15.2 has the configured state."
+  },
+  "6.9#4": {
+   "c": "Covered",
+   "why": "6.15.2 has the verified state."
+  },
+  "6.9#5": {
+   "c": "Covered",
+   "why": "6.16.1 defines activation."
+  },
+  "6.9#6": {
+   "c": "Covered",
+   "why": "19.16.1 writes a runbook per recurring operation and 6.14.1 records the upgrade steps, which are the maintenance operations a Site has."
+  },
+  "6.9#7": {
+   "c": "Covered",
+   "why": "6.14.1 runs one real upgrade on a non-customer Site and records every step."
+  },
+  "6.9#8": {
+   "c": "Covered",
+   "why": "6.16.2 defines suspension."
+  },
+  "6.9#9": {
+   "c": "Covered",
+   "why": "6.13.1 is the recovery procedure."
+  },
+  "6.9#10": {
+   "c": "Covered",
+   "why": "6.17.4 records the retention period and the deletion approval."
+  },
+  "6.9#11": {
+   "c": "Covered",
+   "why": "6.17.1 defines offboarding end to end."
+  },
+  "6.10#1": {
+   "c": "Covered",
+   "why": "6.18.1 writes the end-to-end test that provisions a first Site."
+  },
+  "6.10#2": {
+   "c": "Covered",
+   "why": "6.18.1 runs the same path for a second client."
+  },
+  "6.10#3": {
+   "c": "Covered",
+   "why": "6.6.4 tests database isolation with a direct connection attempt."
+  },
+  "6.10#4": {
+   "c": "Covered",
+   "why": "6.12.4 proves file isolation through the backup."
+  },
+  "6.10#5": {
+   "c": "Covered",
+   "why": "6.8.4 tests that one Site's API user cannot read another Site."
+  },
+  "6.10#6": {
+   "c": "Covered",
+   "why": "6.5.4 tests a failed creation and proves it leaves no half-registered Site."
+  },
+  "6.10#7": {
+   "c": "Covered",
+   "why": "6.15.3 tests an interrupted provisioning run and proves it resumes."
+  },
+  "6.10#8": {
+   "c": "Covered",
+   "why": "6.16.4 tests suspension and reactivation including an in-flight posting."
+  },
+  "6.10#9": {
+   "c": "Covered",
+   "why": "6.17.3 implements credential revocation and proves access stops immediately."
+  },
+  "6.10#10": {
+   "c": "Covered",
+   "why": "6.17.5 tests the full offboarding path."
   }
  }
 }
