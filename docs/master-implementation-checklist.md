@@ -1896,6 +1896,7 @@ This is the mandatory acceptance gate before the accounting department scales. N
 - [ ] 9.3.3 Record every transition as a task event and an outbox row in one transaction.
 - [ ] 9.3.4 Prove a worker crash mid-step resumes without a duplicate.
 - [ ] 9.3.5 Record the run's trace: steps, agent runs, tool calls, approvals, postings.
+- [ ] 9.3.6 Determine the accounting period a transaction belongs to from its document date and the client's open periods, and refuse a transaction that falls in no open period rather than picking one.
 
 #### 9.4 Document Intelligence Agent (FO-04)
 
@@ -4212,7 +4213,9 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1753 |
+| Tasks written | 1747 |
+| Numbered implementation tasks | 1549 |
+| Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
 | Overall status | Not started |
@@ -4222,8 +4225,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
 | Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 662 | 0 | Not started |
-| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 766 | 0 | Not started |
-| Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 325 | 0 | Not started |
+| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 767 | 0 | Not started |
+| Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 318 | 0 | Not started |
 
 ### Workstream level
 
@@ -4237,7 +4240,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 6 | Build the ERPNext Provisioning System | 99 | 0 | Missing | Not started |
 | 7 | Build Client Accounting Onboarding | 109 | 0 | Scaffold only | Not started |
 | 8 | Build the Document Intelligence System | 116 | 0 | Partially implemented | Not started |
-| 9 | Implement the First Complete General Ledger Workflow (WF-01) | 110 | 0 | Partially implemented | Not started |
+| 9 | Implement the First Complete General Ledger Workflow (WF-01) | 111 | 0 | Partially implemented | Not started |
 | 10 | Build Accounts Payable | 75 | 0 | Missing | Not started |
 | 11 | Build Accounts Receivable | 68 | 0 | Missing | Not started |
 | 12 | Build Bank Reconciliation and GL Operations | 76 | 0 | Partially implemented | Not started |
@@ -4249,7 +4252,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 18 | Activate Risk, Quality and Compliance | 75 | 0 | Not implemented as an operating department | Not started |
 | 19 | Build Audit and Monitoring System | 83 | 0 | Partially implemented | Not started |
 | 20 | Separate Company Admin and Client Portal | 68 | 0 | Partially implemented | Not started |
-| 21 | Production Readiness and Scaling | 99 | 0 | Missing | Not started |
+| 21 | Production Readiness and Scaling | 92 | 0 | Missing | Not started |
 
 ### What a reader may conclude from this table
 
