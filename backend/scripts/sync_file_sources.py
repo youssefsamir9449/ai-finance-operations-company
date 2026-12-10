@@ -6,9 +6,19 @@ to carry its own copies of the app's modules. Copies are where drift lives, so
 they are not source: this script writes them from `frontend/src`, and the check
 mode fails when a copy differs from what it would write.
 
-Nothing here is hand-edited. The four renderer adaptations are applied by this
-script, by name, with the reason, so a copy that stops matching is a build
-failure rather than a mystery.
+Nothing here is hand-edited. The renderer adaptations are applied by this script,
+by name, with the reason, so a copy that stops matching is a build failure rather
+than a mystery.
+
+One file is deliberately *not* a copy: the File's API client. ADR-001 section 6.2
+(FIT-1) requires the published demonstration to run on synthetic local data, so
+`frontend/file-status/src/api/client.ts` is a Demo Stub that answers from
+`frontend/file-status/src/demo/fixtures.ts` and has no network transport at all.
+It used to be a copy of `frontend/src/api/client.ts` with its base URL patched to
+an external host; it is now hand-maintained for the Files project, this script
+never writes it, and `backend/tests/test_status_board.py` fails if it comes back
+into `COPIES`. The payload types stay synchronized: the stub and the screens must
+agree on the API contract, and that contract lives in `api/types.ts`.
 
     python scripts/sync_file_sources.py            # write the copies
     python scripts/sync_file_sources.py --check    # fail if any copy differs
@@ -38,8 +48,11 @@ COPIES = {
     "workforce.ts": "workforce.ts",
     "workforce-views.tsx": "workforce-views.tsx",
     "App.tsx": "deck-app.tsx",
+    # The API contract, still a copy: the File's Demo Stub and the screens must
+    # answer the same shapes the operational client does.
     "api/types.ts": "api/types.ts",
-    "api/client.ts": "api/client.ts",
+    # api/client.ts is intentionally absent: the File carries a hand-maintained
+    # Demo Stub there (ADR-001 6.2 / FIT-1), not a copy of the live client.
 }
 
 # The live app's screens, copied and then adapted for the Files renderer.
@@ -56,9 +69,7 @@ LIVE = (
 )
 
 # Prepended to a copy after its patches: the import a patch relies on.
-PREPEND = {
-    "api/client.ts": "import { API_BASE_URL } from './config';\n",
-}
+PREPEND: dict[str, str] = {}
 
 # name -> [(source text, replacement, why)]
 PATCHES: dict[str, list[tuple[str, str, str]]] = {
@@ -112,13 +123,6 @@ const DEV_EMAIL = (ENV.VITE_DEV_LOGIN_EMAIL as string | undefined) ?? '';
 const DEV_PASSWORD = (ENV.VITE_DEV_LOGIN_PASSWORD as string | undefined) ?? '';
 const DEV_HINT_ENABLED = ENV.DEV === true && Boolean(DEV_EMAIL && DEV_PASSWORD);""",
             "no import.meta.env in a static bundle",
-        ),
-    ],
-    "api/client.ts": [
-        (
-            "const BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? '/api/v1';",
-            "const BASE: string = API_BASE_URL;",
-            "the File has no import.meta.env; its base URL is one constant in api/config.ts",
         ),
     ],
 }

@@ -3,20 +3,25 @@
  *
  * This file is hand-maintained for the Files project. It is the entry the Files
  * renderer builds (`src/App.tsx` exporting `App`), it is not generated, and it is
- * not one of the copies `backend/scripts/sync_file_sources.py` writes. The board
- * is `board.tsx`; the application view is the live app's own `Root` from
- * `./root`, which is a copy of `frontend/src/root.tsx` and is kept in step by the
- * same script.
+ * not one of the copies `backend/scripts/sync_file_sources.py` writes.
  *
- * What the application view is today: the real application screens, not a demo
- * stub. `./api/client.ts` is the real client, a copy with its base URL taken from
- * `./api/config.ts`, and that constant names an external API host. The File
- * carries no credential: whoever opens it signs in on the app's own login screen.
+ * The two views, and why they are different things:
  *
- * ADR-001 (`docs/architecture/ADR-001-frontend-application-boundaries.md`) requires
- * the application demonstration to use synthetic data through an isolated Demo
- * Stub. This page does not meet that requirement yet: it is a documented
- * deviation from the record, and restoring the stub is deferred to FIT-1 there.
+ * 1. `./board` is the engineering-status board: this repository's test, migration,
+ *    defect and blocker figures, generated into `status.generated.json` by a real
+ *    run. Nothing on it is invented.
+ * 2. `./root` is the application demonstration. Its screens are the operational
+ *    app's own screens, copied from `frontend/src` by the sync script, but their
+ *    data boundary is `./api/client`, a Demo Stub that answers from
+ *    `./demo/fixtures` in memory. ADR-001 section 6.2 (FIT-1) requires exactly
+ *    that: the demonstration must not authenticate against, read from, or write
+ *    to any real backend or external API. It carries no host, no token and no
+ *    network transport, so it works with no backend running at all.
+ *
+ * What a visitor gets in the application view: a synthetic founder identity in
+ * the founder shell, a synthetic client identity in the client portal, and a
+ * switch between the two. Every action is a local simulation that a reload
+ * discards, which the permanent banner states and each screen repeats.
  *
  * The opening view can be picked with the route `/app` or the hash `#app`. The
  * hash is only read, never written: the platform owns the fragment on a preview
@@ -25,6 +30,7 @@
 import { useState } from 'react';
 import { StatusBoard } from './board';
 import { Root as LiveApp } from './root';
+import { DEMO_PERSONAS, getPersona, setPersona, type DemoPersona } from './demo/session';
 import './style.css';
 import './live/live.css';
 import './demo.css';
@@ -44,8 +50,20 @@ function opensOnApp(): boolean {
   return (host?.location?.hash ?? '').replace('#', '') === 'app';
 }
 
+/** The one sentence the demonstration may never hide. */
+const DEMO_NOTICE =
+  'عرض تجريبي ببيانات اصطناعية فقط. لا يوجد اتصال بالخادم أو ببيانات العملاء الحقيقية. الإجراءات محاكاة محلية وتُمسح عند إعادة التحميل.';
+
 export function App() {
   const [view, setView] = useState<View>(() => (opensOnApp() ? 'app' : 'board'));
+  const [persona, setPersonaState] = useState<DemoPersona>(() => getPersona());
+
+  function choosePersona(next: DemoPersona) {
+    setPersona(next);
+    // Remounting the demonstration re-reads the synthetic identity, so no screen
+    // can keep showing the previous persona's data.
+    setPersonaState(next);
+  }
 
   return (
     <div className="fs-root">
@@ -66,13 +84,36 @@ export function App() {
             aria-selected={view === 'app'}
             onClick={() => setView('app')}
           >
-            التطبيق (متصل بالـAPI الحقيقي)
+            التطبيق (عرض تجريبي ببيانات اصطناعية)
           </button>
         </div>
+        {view === 'app' ? (
+          <>
+            <div className="fs-switch" role="group" aria-label="شخصية العرض التجريبي" data-persona-switch>
+              <span className="fs-switch-label">الشخصية:</span>
+              {DEMO_PERSONAS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-persona={item.id}
+                  title={item.description}
+                  aria-pressed={persona === item.id}
+                  aria-selected={persona === item.id}
+                  onClick={() => choosePersona(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <p className="fs-demo-banner" role="note" data-demo-banner>
+              <strong>بيانات اصطناعية.</strong> {DEMO_NOTICE}
+            </p>
+          </>
+        ) : null}
       </div>
       {view === 'app' ? (
         <div className="fs-app">
-          <LiveApp />
+          <LiveApp key={persona} />
         </div>
       ) : (
         <StatusBoard />

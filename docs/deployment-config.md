@@ -80,6 +80,14 @@ falls back to an in-memory token when storage throws inside the sandbox. A
 deployment that wants the same behaviour sets the same variable in its own
 environment.
 
+**That exception is no longer needed by the File, and the default stays closed.**
+Since FIT-1 the Status Dashboard's application demonstration runs on synthetic
+fixtures through a Demo Stub and makes no API call, so nothing in the published
+File depends on `Origin: null`. The measurement above is kept because it is the
+reason the repository default refuses that origin: a sandboxed iframe anywhere
+would be covered by allowing it, and the bearer token would be the only
+protection left.
+
 ## Identity
 
 - Staging and Production: Auth0 as the OIDC provider. Founder account with
