@@ -1,38 +1,66 @@
-# file-status — the published status board
+# file-status: the published status board
 
 This directory is the source of the File published at
 <https://files.instinct.com/9b29z7hceo6b> (PRIVATE, owner only).
 
 It is a **File project**, not part of the `frontend/` Vite build and not served
 by the backend. The platform's Files renderer compiles these `.tsx` sources with
-esbuild and renders them in headless Chrome. There is no `package.json`, no dev
-server and no backend wiring: the page reads nothing at run time.
+esbuild and renders them in headless Chrome. There is no `package.json` and no
+dev server. The board view reads nothing at run time; the application view calls
+an external API, which is the deviation described below.
 
 ## Two views behind one switch
 
 `src/App.tsx` is the page (the Files build also needs `src/main.tsx`, which mounts
 the same component). It renders:
 
-* **حالة الشغل** — the status board from `src/board.tsx`, whose figures are
+* **حالة الشغل**: the status board from `src/board.tsx`, whose figures are
   generated (see below);
-* **التطبيق** — the live app's own screens from `frontend/src/live/`, running
-  against a demo stub instead of the backend.
+* **التطبيق**: the application view, which is the live app's own `Root` from
+  `src/root.tsx`, the same gate the app uses.
 
-A File is static and cannot reach the API, so `src/api/client.ts` here is a stub
-that answers every call the screens make from `src/stub/seed.ts`. It exports the
-same names with the same signatures as `frontend/src/api/client.ts`: switching
-back to the real backend is replacing that one file. The seed is invented to
-exercise the screens, it is never measured, and every screen that reads it sits
-under a sticky banner that says so in Arabic, above the app, on every tab.
+### What the application view is today
 
-The copies are build output, not source. The Files build cannot resolve an import
-from outside the project directory (it answers `Could not resolve "../../src/..."`),
-so `backend/scripts/sync_file_sources.py` writes every copy from `frontend/src`
-and applies the four renderer adaptations by name, with the reason: `shell.tsx`
-(the blueprint tab points at `deck-app.tsx`), `ui.tsx` (the renderer's React has
-no `useSyncExternalStore`), `login.tsx` (no `import.meta.env` in a static bundle)
-and `views.tsx` (the hint lines that claimed a direct read from `ops.tasks` and
-friends now say the data is demo).
+It renders the real application screens, not a reduced copy: the same
+`AuthProvider`, login screen, founder shell and client portal as
+`frontend/src/live/`. `src/api/client.ts` is the real client written by the sync
+script, and it calls the external API host named in `src/api/config.ts`, signing
+in on the app's own login screen. There is no `src/stub/` directory, no seed data,
+and no demonstration banner. A hosted File sends `Origin: null`, so the
+application view only works where the deployment allows that origin; see
+"Cross-origin access" in `docs/deployment-config.md`.
+
+### What ADR-001 requires, and the deviation
+
+ADR-001 (`docs/architecture/ADR-001-frontend-application-boundaries.md`) records
+that the Status Dashboard's application demonstration must use synthetic data
+through an isolated Demo Stub, must not connect to real client production data,
+and must be identified as synthetic. The engineering-status board above it is
+separate from that demonstration and presents generated figures.
+
+The current implementation does not meet the demonstration requirement: it is the
+real client against an external host. That is a documented deviation from ADR-001,
+and restoring the isolated demonstration is deferred to FIT-1 in that record.
+Nothing here asserts what the external host is backed by; its environment has not
+been verified.
+
+## The copies are build output
+
+The Files build cannot resolve an import from outside the project directory (it
+answers `Could not resolve "../../src/..."`), so
+`backend/scripts/sync_file_sources.py` writes every copy from `frontend/src` and
+applies four renderer adaptations by name, with the reason:
+
+| Copy | Adaptation | Why |
+| --- | --- | --- |
+| `shell.tsx` | the blueprint tab imports `../deck-app` | the File carries the deck as a copy |
+| `ui.tsx` | `useLastRefreshAt` reads through `useState` and `useEffect` | the renderer's React has no `useSyncExternalStore` |
+| `login.tsx` | `import.meta.env` lookups replaced by an empty record | no `import.meta.env` in a static bundle |
+| `api/client.ts` | `BASE` becomes `API_BASE_URL` from `./config`, with the import prepended | the File has no `import.meta.env`; its base URL is one constant in `api/config.ts` |
+
+`root.tsx`, the gate that chooses the founder shell or the client portal, is a
+straight copy in the same list, so it cannot drift from `frontend/src/root.tsx`
+without the check failing.
 
 Do not edit a copy: edit `frontend/src` and run
 
@@ -41,14 +69,15 @@ cd backend && python scripts/sync_file_sources.py
 ```
 
 CI runs the same script with `--check` and fails when a copy stops matching its
-source, and `backend/tests/test_status_board.py` checks it again from the suite.
+source, and `backend/tests/test_status_board.py` checks it again from the suite,
+including the root copy.
 
 ## The figures are generated, never typed
 
 `src/status.generated.json` is written by `backend/scripts/build_status.py` from
 
 * the junit XML of a real pytest run (suite passed / skipped / failed),
-* the revision graph in `backend/alembic/versions` (migration head),
+* the revision graph in `backend/migrations/versions` (migration head),
 * `status-log.json` here (defect and blocker rows, which are records of events,
   not counts).
 
@@ -89,30 +118,34 @@ repository and the founder's rule is that no secret lives in the repo.
 
 ## What is in here
 
-* `src/App.tsx` — the page: the switch, the demo banner, and the two views
-* `src/main.tsx` — the entry the Files build requires; mounts the same `App`
-* `src/board.tsx` — the board: tabs, founder view, approvals, tasks, map, structure,
+* `src/App.tsx`: the page, the switch between the two views, and the hand-written
+  header comment that records the deviation
+* `src/main.tsx`: the entry the Files build requires; mounts the same `App`
+* `src/root.tsx`: the founder-or-portal gate, a copy of `frontend/src/root.tsx`
+* `src/board.tsx`: the board: tabs, founder view, approvals, tasks, map, structure,
   and the generated status strip at the top
-* `src/live/` — the live app's screens, copied from `frontend/src/live/`
-* `src/deck-app.tsx` — the blueprint deck the app's blueprint tab renders
-* `src/api/client.ts` — the demo stub; `src/api/types.ts` — the API's types
-* `src/stub/seed.ts` — the demo data, invented, never measured
-* `src/blueprint.ts` — the blueprint document data (roles, divisions, agents,
+* `src/live/`: the live app's screens, copied from `frontend/src/live/`
+* `src/deck-app.tsx`: the blueprint deck the app's blueprint tab renders
+* `src/api/client.ts`: the real API client, a copy with its base URL taken from
+  `config.ts`; `src/api/types.ts`: the API's types
+* `src/api/config.ts`: the one constant naming the external API host
+* `src/blueprint.ts`: the blueprint document data (roles, divisions, agents,
   tasks, approvals, departments, memory notes)
-* `src/workforce.ts`, `src/workforce-views.tsx` — the agents tab
-* `src/commercial.ts`, `src/commercial-views.tsx` — packages, clients, KPI board
-* `src/ops.ts`, `src/ops-views.tsx` — the operations tab
-* `src/scene.tsx` — the isometric office scene
-* `src/style.css` — all styles, including the status strip
-* `src/status.generated.json` — the generated figures (do not edit by hand)
-* `status-log.json` — the defect and blocker records the figures are counted from
-* `src/preview.jpg` — the link-card image used when publishing
+* `src/workforce.ts`, `src/workforce-views.tsx`: the agents tab
+* `src/commercial.ts`, `src/commercial-views.tsx`: packages, clients, KPI board
+* `src/ops.ts`, `src/ops-views.tsx`: the operations tab
+* `src/scene.tsx`: the isometric office scene
+* `src/style.css`: all styles, including the status strip; `src/demo.css`: styles
+  the page loads for the two-view switch
+* `src/status.generated.json`: the generated figures (do not edit by hand)
+* `status-log.json`: the defect and blocker records the figures are counted from
+* `src/preview.jpg`: the link-card image used when publishing
 
 ## Relationship to `frontend/`
 
 `frontend/` is the application the backend serves at `/app`, and its blueprint
 tab renders the same deck from `frontend/src/`. The view modules here are copies
 of `frontend/src/` ones and `backend/tests/test_status_board.py` fails if they
-stop matching. `blueprint.ts` is deliberately *not* pinned: this copy is the
-published revision's data, and `frontend/src/blueprint.ts` carries a newer set of
-sample tasks. Unifying the two data sets is a decision, not a copy.
+stop matching. `blueprint.ts` is one of those copies: it is listed in `COPIES` and
+the check fails if it stops matching `frontend/src/blueprint.ts`, so a change to
+the app's blueprint data reaches this File on the next sync.

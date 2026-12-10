@@ -30,17 +30,39 @@ documents, monitor progress, review deliverables and make authorized decisions.
   been made, no chart of accounts has been retrieved, and `POST
   /integrations/accounting/{provider}/verify` answers 503 for every provider.
   The seam exists so an adapter can be dropped in; an adapter does not exist.
-- **Portal frontend.** Built: `frontend/src/live/portal.tsx`, chosen by
+- **Portal frontend, partly.** Built: `frontend/src/live/portal.tsx`, chosen by
   `root.tsx` for any identity without corporate scope, so a portal user lands on
-  the portal and never on the founder dashboard. Five screens: overview,
-  documents (with upload), reports, support, approvals. What it does not have:
-  reconciliations, contract and billing, communications and service-status
-  detail, all of which remain unbuilt portal functions from Part 8.4.
+  the portal and never on the founder dashboard. Nine tabs are wired: overview,
+  documents (with upload), reports, service status, reconciliations, support,
+  approvals, contract, messages.
+
+  | Tab | Screen | What stands behind it |
+  |---|---|---|
+  | Overview | `PortalOverview` | counts of documents, issued reports and open tickets, plus `BoundaryCheck`, which asks the server what this account may see, and a panel that says report delivery is not activated |
+  | Documents | `PortalDocuments` | upload ticket, versions, checksums; a file still unscanned says it is waiting for the scan |
+  | Reports | `PortalReports` | released reports, with issuance and review as separate states |
+  | Service status | `PortalServiceStatus` | what arrived, what was issued, what is waiting, read from the system's own records |
+  | Reconciliations | `PortalReconciliations` | reconciliation rows with their balances and difference |
+  | Support | `PortalSupport` | open and read your own tickets; an internal note never reaches a portal caller |
+  | Approvals | `PortalApprovals` | the client decisions that authorize a release |
+  | Contract | `PortalContract` | the contract as recorded, and an invoice panel that says the system holds no invoices |
+  | Messages | `PortalMessages` | the team's notes on your tickets; no email and no multi-party thread |
+
+  A wired tab is the weakest of four separate claims, and this page keeps them
+  apart: the tab is built in the frontend, the workflow behind it runs end to end,
+  the backend capability exists at all, and what is left is future work. Nine tabs
+  establish the first for all nine, and the second only where the table above says
+  built and proven; where the third is missing, the screen says so instead of
+  hiding the gap.
+
+  Still unbuilt, and unchanged by the tabs: email and multi-party communications,
+  invoice and billing detail beyond the contract record, report delivery, and the
+  rest of the Part 8.4 portal functions.
 
 ## What the acceptance line would need
 
 "Securely submit documents, monitor progress, review deliverables, make
-authorized decisions" is now true in a browser for a portal identity, for the
-five screens above. Proven from the browser, not only the API: a portal user bound
+authorized decisions" is now true in a browser for a portal identity, for the nine
+tabs above. Proven from the browser, not only the API: a portal user bound
 to one client gets 404 for another client's ticket list and ticket, and an
 internal note that exists on the same ticket never appears in the portal.

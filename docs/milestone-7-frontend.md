@@ -1,20 +1,46 @@
 # Frontend: live founder dashboard
 
 The founder dashboard no longer reads sample data. Every screen below loads from
-the API at request time, and none of them renders without a session.
+the API at request time, and none of them renders without a session. The one
+exception is the blueprint deck, which is static reference material and says so on
+the page.
 
 ## What exists
 
-| Screen | Route (hash) | Backend |
+Sixteen founder tabs, all in `frontend/src/live/shell.tsx`, chosen by the hash,
+all behind the session gate in `src/root.tsx`. They are listed here in the order
+the navigation shows them; the screens this milestone shipped are marked (M7) and
+the rest were added by later milestones.
+
+| Tab | Route (hash) | Backend |
 | --- | --- | --- |
-| Login | — | `POST /auth/login`, `GET /auth/me` |
-| Company overview (F-01) | `#overview` | `GET /dashboard/company` |
-| Approval center (F-07) | `#approvals` | `GET /approvals/queues`, `POST /approvals/{id}/approve`, `POST /approvals/{id}/reject` |
-| Task center (F-05) | `#tasks` | `GET /tasks` |
-| Agent monitoring (F-09) | `#agents` | `GET /agents`, `GET /dashboard/agents` |
-| Exception center (F-08) | `#exceptions` | `GET /exceptions`, `POST /exceptions/{id}/escalate`, `POST /exceptions/{id}/resolve` |
-| Security controls (Part 14.6) | `#security` | `GET /security/controls`, engage / release |
-| Blueprint deck | `#blueprint` | none: static reference material, labelled as such on the page |
+| Company overview (F-01) | `#overview` | `GET /dashboard/company` (M7) |
+| Approval center (F-07) | `#approvals` | `GET /approvals/queues`, `POST /approvals/{id}/approve`, `POST /approvals/{id}/reject` (M7) |
+| Reports | `#reports` | `api.reportingRuns`, `approvedApprovals`, `submitReport`, `validateReport`, `releaseReport` |
+| Documents | `#documents` | `initiateUpload`, `documents`, `documentVersions`, `requestExtraction`, `validateExtraction`, `downloadUrl` |
+| Ledger | `#ledger` | `transactionDrafts`, `journalDrafts`, `journalEvidence`, `promoteTransaction`, `accountCodeMappings` |
+| Task center (F-05) | `#tasks` | `GET /tasks` (M7) |
+| Agent monitoring (F-09) | `#agents` | `GET /agents`, `GET /dashboard/agents`, `agentsPerformance` (M7) |
+| Organization (F-02) | `#organization` | `departments`, `positions`, `reportingRelationships` |
+| Workforce (F-03) | `#workforce` | `agentInstances`, `agentVersions`, `activateAgent`, `suspendAgent` |
+| Clients (F-04) | `#clients` | `clients`, `createClient`, `updateClient` |
+| Workflows (F-06) | `#workflows` | `workflows`, `workflowRuns`, `pauseWorkflowRun`, `resumeWorkflowRun`, `cancelWorkflowRun` |
+| System health (F-10) | `#health` | `systemHealth`, `controls` |
+| Exception center (F-08) | `#exceptions` | `GET /exceptions`, `POST /exceptions/{id}/escalate`, `POST /exceptions/{id}/resolve` (M7) |
+| Budgets | `#budgets` | `budgets` |
+| Security controls (Part 14.6) | `#security` | `GET /security/controls`, engage / release (M7) |
+| Blueprint deck | `#blueprint` | none: static reference material, labelled as such on the page (M7) |
+
+Backend entries with no `GET /…` path are methods on the client in
+`frontend/src/api/client.ts`.
+
+Login is not a tab: `src/root.tsx` renders the login screen in place of the shell
+until `AuthProvider` has a session (`POST /auth/login`, `GET /auth/me`).
+
+The client portal is a second navigation in the same bundle, not a founder tab:
+`frontend/src/live/portal.tsx` has nine tabs, and `src/root.tsx` gives it to any
+identity without corporate scope, so a portal user never reaches the founder
+screens. `docs/milestone-9-client-portal.md` records what stands behind each tab.
 
 ## The client (`frontend/src/api/client.ts`)
 
@@ -77,5 +103,7 @@ Screenshots: `live-01-login.png` … `live-07-after-approval.png`.
   development (see `docs/deployment-config.md`).
 - The blueprint deck keeps its sample data on purpose; it is reference material
   for the design, and the page says so above it.
-- Client-facing screens (client approvals, document views) are not built; only
-  the founder screens named above are live.
+- Client-facing screens exist as the portal (nine tabs, see
+  `docs/milestone-9-client-portal.md`), not inside the founder navigation. What the
+  portal does not have: email or multi-party threads, invoice and billing detail
+  beyond the contract record, and report delivery.
