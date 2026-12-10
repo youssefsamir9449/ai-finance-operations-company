@@ -3325,3 +3325,656 @@ The posted payroll journal with its register, the allocation report, the reviewe
 
 - Which jurisdictions are supported at launch (FD-28).
 - Whether payroll is in the first package or an add-on only.
+
+---
+
+## Phase 3: Risk, Operations and Production Scale
+
+**Objective:** make the department independently controlled, fully observable, cleanly separated across applications, and able to run several isolated customers in production.
+
+**Entry condition:** Gate D passed. **Exit condition:** Gate E passed.
+
+---
+
+## 18. Activate Risk, Quality and Compliance
+
+### Objective
+
+Make the Risk & Quality department a working control layer: independent review of real work, controls testing, fraud and anomaly detection, regulatory tracking, and evidence a client or an auditor can inspect.
+
+### Existing implementation status
+
+`Not implemented as an operating department`. RC-01 to RC-08 are registered roles with missions and prohibitions in the workforce specification; the approval engine exists with five queues, segregation of duties and payload-hash binding; the exception module exists. What does not exist: review execution, review evidence packs, controls testing, anomaly detection, regulatory source management, privacy procedures, and any test that independence is enforced.
+
+### Detailed checklist
+
+#### 18.1 Department independence
+
+- [ ] 18.1.1 Define the independence rule in code: a reviewer's identity is never the producer's identity, at agent and at human level.
+- [ ] 18.1.2 Define the reporting line: Risk & Quality reports to the founder, not to the finance operations chain.
+- [ ] 18.1.3 Remove any permission that would let a Risk & Quality agent write to the work it reviews.
+- [ ] 18.1.4 Test independence for each review type.
+- [ ] 18.1.5 Record the independence model in an ADR.
+
+#### 18.2 RC-01 to RC-08 responsibilities
+
+- [ ] 18.2.1 Define each role's scope, inputs, outputs and authority from the workforce specification.
+- [ ] 18.2.2 Map each role to the workflow stages it reviews.
+- [ ] 18.2.3 Record the review checklist per role.
+- [ ] 18.2.4 Record the escalation path when a review fails.
+- [ ] 18.2.5 Prove each role can execute at least one real review end to end.
+
+#### 18.3 Accounting quality review
+
+- [ ] 18.3.1 Define the sampling method for journals and invoices.
+- [ ] 18.3.2 Review a sample against policy, evidence and mapping.
+- [ ] 18.3.3 Record the finding, its severity and its remediation.
+- [ ] 18.3.4 Test a deliberately defective entry and prove the review catches it.
+
+#### 18.4 Reconciliation audit
+
+- [ ] 18.4.1 Audit a sample of reconciliations for completeness and correctness.
+- [ ] 18.4.2 Re-perform the reconciliation independently where the risk warrants it.
+- [ ] 18.4.3 Record the result and the difference found.
+
+#### 18.5 Financial reporting review
+
+- [ ] 18.5.1 Review statements against the trial balance and the disclosed policies.
+- [ ] 18.5.2 Check comparatives, rounding and presentation.
+- [ ] 18.5.3 Record the review and its conclusion.
+
+#### 18.6 Internal controls testing
+
+- [ ] 18.6.1 Define the control set: segregation of duties, approval completeness, posting authority, master data change.
+- [ ] 18.6.2 Test each control on a schedule and record the result.
+- [ ] 18.6.3 Record a failed control as a finding with an owner and a date.
+
+#### 18.7 Fraud and anomaly detection
+
+- [ ] 18.7.1 Define the anomaly rules: duplicate payment, unusual supplier, changed bank details, round amounts, after-hours postings.
+- [ ] 18.7.2 Run the rules over each period's activity.
+- [ ] 18.7.3 Route a hit to a human investigation, never an automatic accusation.
+- [ ] 18.7.4 Record the investigation and its outcome.
+- [ ] 18.7.5 Test each rule with a seeded case.
+
+#### 18.8 Compliance research
+
+- [ ] 18.8.1 Define the regulatory questions the company must track per jurisdiction.
+- [ ] 18.8.2 Assign each question an owner and a review cadence.
+- [ ] 18.8.3 Record each finding with its source, its date and its applicability.
+- [ ] 18.8.4 Refuse to state a regulatory requirement without a cited source and a date.
+
+#### 18.9 Regulatory source management
+
+- [ ] 18.9.1 Keep a register of authoritative sources per jurisdiction.
+- [ ] 18.9.2 Record when each source was last checked.
+- [ ] 18.9.3 Detect and record a change in a source.
+- [ ] 18.9.4 Record the impact assessment of a change on existing clients.
+
+#### 18.10 Privacy and data protection
+
+- [ ] 18.10.1 Define the personal data the platform holds and where.
+- [ ] 18.10.2 Define the lawful basis and the retention per data class.
+- [ ] 18.10.3 Define the subject access and deletion procedures.
+- [ ] 18.10.4 Record the cross-border data flows, including any external model or OCR provider.
+- [ ] 18.10.5 Test a deletion request end to end, including backups' retention rule.
+
+#### 18.11 Exception severity and escalation
+
+- [ ] 18.11.1 Define severity levels and their response times.
+- [ ] 18.11.2 Route each severity to its owner and its escalation path.
+- [ ] 18.11.3 Record the escalation and its resolution.
+- [ ] 18.11.4 Test an unacknowledged critical exception and prove it escalates.
+
+#### 18.12 Human review and professional approval
+
+- [ ] 18.12.1 Define which outputs require a qualified human's approval (tax, statutory accounts, payroll).
+- [ ] 18.12.2 Record the approver's qualification.
+- [ ] 18.12.3 Refuse to release an output that requires qualification without it.
+- [ ] 18.12.4 Test the refusal.
+
+#### 18.13 Audit evidence
+
+- [ ] 18.13.1 Define the evidence pack for a client audit: journals, documents, approvals, reconciliations, reviews.
+- [ ] 18.13.2 Make the pack exportable per period and per entity.
+- [ ] 18.13.3 Test an export and its completeness.
+- [ ] 18.13.4 Record the pack's hash so tampering is detectable.
+
+#### 18.14 Independent review tests
+
+- [ ] 18.14.1 Write a test that a producer cannot review its own work, for each review type.
+- [ ] 18.14.2 Write a test that a review cannot be recorded without evidence.
+- [ ] 18.14.3 Write a test that a failed review blocks the downstream step.
+- [ ] 18.14.4 Record the results with the commit.
+
+### Dependencies
+
+Workstreams 9 and 14 (there must be real work to review). Blocks 21.
+
+### Expected deliverables
+
+1. An independence model enforced in code.
+2. Review checklists and executed reviews per RC role.
+3. Controls testing with a schedule and results.
+4. Anomaly rules with investigation records.
+5. A regulatory and privacy register with sources and dates.
+
+### Acceptance criteria
+
+- [ ] Each RC role has executed at least one real review with recorded evidence.
+- [ ] Independence is enforced by a test that fails if the producer reviews its own work.
+- [ ] A failed control becomes a finding with an owner and a date.
+- [ ] Every regulatory statement carries a source and a date.
+- [ ] An audit evidence pack can be exported and verified.
+
+### Required testing
+
+- [ ] Independence tests per review type.
+- [ ] Seeded anomaly cases.
+- [ ] Evidence-pack export and completeness test.
+- [ ] Deletion request test.
+
+### Evidence of completion
+
+Executed reviews with evidence, the controls register, the anomaly investigations, the regulatory register, and the test results.
+
+### Deferred decisions
+
+- Which qualifications the company requires for statutory approval (FD-29).
+- Whether an external audit firm reviews the first year's output.
+
+---
+
+## 19. Build Audit and Monitoring System
+
+### Objective
+
+Make every action attributable, every cost visible, every failure detected, and every client's health observable, with a read surface the founder and a client's auditor can use.
+
+### Existing implementation status
+
+`Partially implemented`. `audit.audit_events` and `audit.access_logs` are append-only, enforced by a trigger and revoked `UPDATE`/`DELETE` (migration 0013); denied requests and failed logins are recorded on their own transaction. `monitoring.usage_records`, `cost_records` and `budgets` exist with warn at 70 percent, throttle at 85, stop at 100. Health endpoints exist. Missing: an audit read API (finding F-07: the audit module has no router), metrics, tracing, alerting, SLA measurement, ERPNext health aggregation, a central operational dashboard, and retention procedures.
+
+### Detailed checklist
+
+#### 19.1 Agent execution logs
+
+- [ ] 19.1.1 Record per run: instance, role, version, client, engagement, model, tokens, tool calls, outcome.
+- [ ] 19.1.2 Record per tool call: name, category, approval reference, result.
+- [ ] 19.1.3 Make the log queryable by client, agent and time.
+- [ ] 19.1.4 Define retention and redaction.
+- [ ] 19.1.5 Test that no credential or full document body appears.
+
+#### 19.2 Task and workflow traces
+
+- [ ] 19.2.1 Record every task and workflow transition with its actor and time.
+- [ ] 19.2.2 Make a run reconstructable from its trace.
+- [ ] 19.2.3 Record the failure point of a failed run explicitly.
+- [ ] 19.2.4 Test the reconstruction of one failed run.
+
+#### 19.3 Client and engagement attribution
+
+- [ ] 19.3.1 Attribute every cost and every action to a client and an engagement.
+- [ ] 19.3.2 Refuse an action with no client attribution where one is required.
+- [ ] 19.3.3 Test an unattributed run and prove it fails closed.
+
+#### 19.4 Agent performance
+
+- [ ] 19.4.1 Define the metrics: runs, success rate, average duration, tool calls per run, review rejection rate.
+- [ ] 19.4.2 Compute them per agent and per client.
+- [ ] 19.4.3 Record the baseline before any optimisation claim.
+
+#### 19.5 Model usage and token consumption
+
+- [ ] 19.5.1 Record tokens per run, per model, per client.
+- [ ] 19.5.2 Detect an anomalous consumption pattern.
+- [ ] 19.5.3 Record the anomaly and its response.
+
+#### 19.6 Cost per agent, client and workflow
+
+- [ ] 19.6.1 Extend cost attribution to workflow and client level, not only instance.
+- [ ] 19.6.2 Produce the cost report per client per period.
+- [ ] 19.6.3 Compare the cost against the package price and record the margin.
+- [ ] 19.6.4 Test the attribution on a multi-step workflow.
+
+#### 19.7 SLA monitoring
+
+- [ ] 19.7.1 Define the SLA per workflow from the service delivery blueprint.
+- [ ] 19.7.2 Measure actual against SLA per client.
+- [ ] 19.7.3 Escalate a breach.
+- [ ] 19.7.4 Record the breach and its cause.
+
+#### 19.8 ERPNext health monitoring
+
+- [ ] 19.8.1 Aggregate Site health: reachability, latency, version, last error.
+- [ ] 19.8.2 Alert on a degraded or unreachable Site.
+- [ ] 19.8.3 Record the alert and the recovery.
+- [ ] 19.8.4 Test a Site outage and prove the platform degrades without corrupting a posting.
+
+#### 19.9 Integration monitoring
+
+- [ ] 19.9.1 Monitor every external integration: model provider, storage, scanner, mail, ERPNext.
+- [ ] 19.9.2 Record failures, retries and their outcomes.
+- [ ] 19.9.3 Alert on a failure rate above a threshold.
+
+#### 19.10 Failure and retry monitoring
+
+- [ ] 19.10.1 Count failures by class and by workflow step.
+- [ ] 19.10.2 Detect a retry storm.
+- [ ] 19.10.3 Record the response to each incident class.
+
+#### 19.11 Audit read APIs
+
+- [ ] 19.11.1 Add a tenant-scoped, permission-gated audit read endpoint with pagination and filters (closes F-07).
+- [ ] 19.11.2 Prove a client identity sees only its own events.
+- [ ] 19.11.3 Prove the founder can read across clients with a corporate scope.
+- [ ] 19.11.4 Test the isolation both ways.
+
+#### 19.12 Central operational dashboard
+
+- [ ] 19.12.1 Build the founder dashboard: clients, Sites, workflows, exceptions, costs, SLA, incidents.
+- [ ] 19.12.2 Make every figure sourced and timestamped.
+- [ ] 19.12.3 Record what the dashboard does not show.
+
+#### 19.13 Alerting
+
+- [ ] 19.13.1 Define the alert catalogue with severity and owner.
+- [ ] 19.13.2 Route alerts to a channel the founder actually reads.
+- [ ] 19.13.3 Record an alert's acknowledgement and resolution.
+- [ ] 19.13.4 Test each alert path once.
+
+#### 19.14 Backup monitoring
+
+- [ ] 19.14.1 Monitor platform and Site backups for success and age.
+- [ ] 19.14.2 Alert on a missed or failed backup.
+- [ ] 19.14.3 Record the last verified restore per system.
+
+#### 19.15 Disaster recovery
+
+- [ ] 19.15.1 Define the DR runbook per failure scenario.
+- [ ] 19.15.2 Run one drill and record the time to recover.
+- [ ] 19.15.3 Record what the drill did not cover.
+
+#### 19.16 Operational runbooks
+
+- [ ] 19.16.1 Write a runbook per recurring operation: provisioning, upgrade, restore, incident, offboarding.
+- [ ] 19.16.2 Make each runbook executable by someone who did not write it.
+- [ ] 19.16.3 Test one runbook with a second operator.
+
+#### 19.17 Retention and deletion policies
+
+- [ ] 19.17.1 Define retention per data class: documents, extractions, sessions, audit, cost, payroll.
+- [ ] 19.17.2 Implement the purge jobs with recorded runs.
+- [ ] 19.17.3 Prove a purge does not delete audit evidence it must keep.
+- [ ] 19.17.4 Test the boundary: a record inside and outside its retention window.
+
+### Dependencies
+
+Workstreams 3 and 9. Blocks 21.
+
+### Expected deliverables
+
+1. An audit read API with proven tenant isolation.
+2. Metrics, tracing and an alert catalogue.
+3. Cost attribution per agent, workflow and client.
+4. SLA measurement per client.
+5. Retention and purge jobs with recorded runs.
+
+### Acceptance criteria
+
+- [ ] Any action can be attributed to an actor, a client and a time from the product itself.
+- [ ] The founder can read audit events through the API and the console.
+- [ ] A client can see only its own events, proven by test.
+- [ ] A Site outage raises an alert and does not corrupt a posting.
+- [ ] Cost per client per period is available and ties to usage records.
+- [ ] Purges run on schedule and are recorded.
+
+### Required testing
+
+- [ ] Audit read isolation tests.
+- [ ] Alert path tests.
+- [ ] Retention boundary tests.
+- [ ] Cost attribution reconciliation against usage records.
+
+### Evidence of completion
+
+The audit endpoint with its isolation tests, the alert catalogue with one tested path each, a cost report reconciled to usage, and purge run records.
+
+### Deferred decisions
+
+- Which alerting channel the founder wants (a preference, not an architecture decision).
+- Whether client-facing SLA reporting is in the portal for v1.
+
+---
+
+## 20. Separate Company Admin and Client Portal
+
+### Objective
+
+Deliver two independently built, independently deployed applications with separate authentication, permissions and tenant enforcement, following ADR-001 and its migration strategy.
+
+### Existing implementation status
+
+`Partially implemented`. One Vite application serves a 16-tab founder shell and a 9-tab client portal selected by `frontend/src/root.tsx`; the portal is not an application. A third surface, the published status board under `frontend/file-status/`, carries 21 copies of frontend sources kept in step by `backend/scripts/sync_file_sources.py --check`, which CI enforces. ADR-001 approves three boundaries and a target layout (`apps/company-admin/`, `apps/client-portal/`, `apps/status-dashboard/`, `packages/*`) but nothing under `apps/` or `packages/` exists, and it deliberately defers the monorepo tooling question.
+
+### Detailed checklist
+
+#### 20.1 Company Admin: independent build and deployment
+
+- [ ] 20.1.1 Move or copy the founder application to its own build entry with its own output.
+- [ ] 20.1.2 Give it its own deployment target and configuration.
+- [ ] 20.1.3 Remove every client-portal route from its bundle.
+- [ ] 20.1.4 Record the build artefact and how it is verified.
+- [ ] 20.1.5 Test that a portal identity cannot load it.
+
+#### 20.2 Company Admin: founder dashboard
+
+- [ ] 20.2.1 Client management screens with lifecycle state.
+- [ ] 20.2.2 Contracts and packages per client.
+- [ ] 20.2.3 Agent registry and workforce views with scope and instance binding.
+- [ ] 20.2.4 Task and workflow views with traces.
+- [ ] 20.2.5 Approval centre with the five queues.
+- [ ] 20.2.6 Internal operations views: exceptions, incidents, runbooks.
+- [ ] 20.2.7 Cost monitoring per client, agent and workflow.
+- [ ] 20.2.8 Client profitability view.
+- [ ] 20.2.9 Central monitoring view.
+
+#### 20.3 Client Portal: independent build and deployment
+
+- [ ] 20.3.1 Create the portal application with its own entry and build.
+- [ ] 20.3.2 Give it its own deployment target and configuration.
+- [ ] 20.3.3 Move the nine existing portal tabs into it.
+- [ ] 20.3.4 Remove the portal from the admin bundle.
+- [ ] 20.3.5 Test that a founder identity is not the portal's audience and that the portal never renders an internal note.
+
+#### 20.4 Client Portal: client authentication
+
+- [ ] 20.4.1 Define the portal's identity provider and its separation from the admin's.
+- [ ] 20.4.2 Bind every portal identity to exactly one client.
+- [ ] 20.4.3 Record the invitation, activation and password or SSO flow.
+- [ ] 20.4.4 Test a portal identity attempting an admin route.
+- [ ] 20.4.5 Record the MFA position for portal users.
+
+#### 20.5 Client Portal: documents
+
+- [ ] 20.5.1 Upload with status per file.
+- [ ] 20.5.2 Document list with processing state.
+- [ ] 20.5.3 Download of the client's own documents only.
+- [ ] 20.5.4 Test cross-client access refusal.
+
+#### 20.6 Client Portal: document status and tasks
+
+- [ ] 20.6.1 Show what arrived, what is processing, what needs the client.
+- [ ] 20.6.2 Show open exceptions the client must resolve.
+- [ ] 20.6.3 Record the client's resolution.
+
+#### 20.7 Client Portal: accounting tasks and exceptions
+
+- [ ] 20.7.1 Show the client's open items with their status.
+- [ ] 20.7.2 Allow a client comment on an item without exposing internal notes.
+- [ ] 20.7.3 Test the note isolation.
+
+#### 20.8 Client Portal: journals and reports
+
+- [ ] 20.8.1 Show journals only where the client's permission allows.
+- [ ] 20.8.2 Show released reports with their issuance and review states distinct.
+- [ ] 20.8.3 Show reconciliations with balances and differences.
+- [ ] 20.8.4 Test that a draft report is invisible to the client.
+
+#### 20.9 Client Portal: support, approvals, contract, messages
+
+- [ ] 20.9.1 Support tickets with forward-only status.
+- [ ] 20.9.2 Client approvals with the payload they approve visible.
+- [ ] 20.9.3 Contract and package view.
+- [ ] 20.9.4 Messages scoped to the client's own tickets.
+
+#### 20.10 Application boundaries
+
+- [ ] 20.10.1 Independent authentication and sessions per application.
+- [ ] 20.10.2 Application-specific permissions, with no shared session token across applications.
+- [ ] 20.10.3 Tenant context enforced server-side on every request, regardless of which application called.
+- [ ] 20.10.4 API security: CORS restricted per application origin.
+- [ ] 20.10.5 Separate deployment configurations and secrets.
+- [ ] 20.10.6 Separate CI verification per application.
+
+#### 20.11 Cross-application isolation tests
+
+- [ ] 20.11.1 Test that an admin token cannot be used on a portal-only endpoint and vice versa.
+- [ ] 20.11.2 Test that a portal user cannot enumerate clients.
+- [ ] 20.11.3 Test that a portal user cannot read another client's document, report or ticket.
+- [ ] 20.11.4 Test that the admin application never renders client-supplied HTML unescaped.
+- [ ] 20.11.5 Record the results.
+
+#### 20.12 Shared code and the copies
+
+- [ ] 20.12.1 Record the decision on the sharing mechanism that replaces the 21 copies (ADR-001 open decision).
+- [ ] 20.12.2 Record the decision on API type generation from the OpenAPI document.
+- [ ] 20.12.3 Record whether a build orchestrator is justified yet.
+- [ ] 20.12.4 Keep the sync check green until a replacement exists.
+
+### Dependencies
+
+Workstreams 1, 2, 18. Blocks 21.
+
+### Expected deliverables
+
+1. Two independently built and deployed applications.
+2. Separate authentication and permission sets.
+3. Isolation tests across applications.
+4. Recorded decisions on shared code, type generation and tooling.
+
+### Acceptance criteria
+
+- [ ] Each application builds and deploys on its own.
+- [ ] No application imports another application's source.
+- [ ] A portal identity cannot reach any admin screen or endpoint.
+- [ ] A client sees only its own data, proven by test.
+- [ ] CORS and session rules are per application and tested.
+
+### Required testing
+
+- [ ] Build tests per application.
+- [ ] Isolation tests from 20.11.
+- [ ] A manual browser pass of both applications, screenshotted as evidence.
+
+### Evidence of completion
+
+Both build artefacts, both deployment records, the isolation test results, and the screenshots of each application's sign-in and first screen.
+
+### Deferred decisions
+
+- ADR-001's open items: `apps/` and `packages/` adoption, the sharing mechanism, type generation, the status board's long-term home.
+
+---
+
+## 21. Production Readiness and Scaling
+
+### Objective
+
+Run several isolated customers in production, with tested environments, proven isolation, proven recovery, measured cost and a completed pilot.
+
+### Existing implementation status
+
+`Missing`. Development only: a local compose file with PostgreSQL 16, an API image built in CI, no staging or production deployment, no registry push, no load test, no isolation attack suite, no PITR, and no pilot. The dump/restore test proves dump, restore, digest comparison and RLS survival, which is a starting point, not a recovery capability.
+
+### Detailed checklist
+
+#### 21.1 Environments
+
+- [ ] 21.1.1 Define development, test, staging and production, each with its own data.
+- [ ] 21.1.2 Deploy staging with a real Site and a synthetic client.
+- [ ] 21.1.3 Deploy production with a change-control gate.
+- [ ] 21.1.4 Record the promotion path and who approves it.
+- [ ] 21.1.5 Prove no production data reaches a lower environment.
+
+#### 21.2 Egyptian data protection and regulatory requirements
+
+- [ ] 21.2.1 Record the applicable data protection law and its obligations, with a cited source and a date.
+- [ ] 21.2.2 Record the accounting and record-keeping obligations per jurisdiction served.
+- [ ] 21.2.3 Record where client data may be stored and processed, including any external provider.
+- [ ] 21.2.4 Record the client consent and contract terms required.
+- [ ] 21.2.5 Record the breach notification procedure.
+
+#### 21.3 Authentication and authorisation security
+
+- [ ] 21.3.1 Move from local password auth to the chosen identity provider in staging and production.
+- [ ] 21.3.2 Require MFA for founder and privileged accounts.
+- [ ] 21.3.3 Record the session, token lifetime and revocation rules.
+- [ ] 21.3.4 Run an authorisation matrix test over every route.
+- [ ] 21.3.5 Record the result and every exception.
+
+#### 21.4 Tenant isolation security
+
+- [ ] 21.4.1 Re-run the RLS catalogue walk and record the count of covered tables.
+- [ ] 21.4.2 Run a behavioural isolation suite across every client-scoped resource.
+- [ ] 21.4.3 Run the isolation suite with a second client created for the purpose.
+- [ ] 21.4.4 Record every failure and its fix.
+
+#### 21.5 ERPNext infrastructure verification
+
+- [ ] 21.5.1 Verify each production Site's version, TLS, backup and health configuration.
+- [ ] 21.5.2 Verify the API user's least privilege on each Site.
+- [ ] 21.5.3 Verify that one Site's credential cannot reach another.
+- [ ] 21.5.4 Record the verification per Site.
+
+#### 21.6 Backup and restore tests
+
+- [ ] 21.6.1 Run a platform restore drill with verification.
+- [ ] 21.6.2 Run a per-Site restore drill with verification.
+- [ ] 21.6.3 Record the elapsed time and the data loss window.
+- [ ] 21.6.4 Repeat on a schedule and record each run.
+
+#### 21.7 End-to-end finance tests
+
+- [ ] 21.7.1 Run a full cycle per client: document, journal, approval, posting, close, report, delivery.
+- [ ] 21.7.2 Record every artefact and every human intervention.
+- [ ] 21.7.3 Run the cycle twice in a period and prove no duplication.
+
+#### 21.8 Multiple independent customer environments
+
+- [ ] 21.8.1 Provision two real Sites for two synthetic clients.
+- [ ] 21.8.2 Run the same workflows for both in parallel.
+- [ ] 21.8.3 Prove no data, credential, cost or report crosses.
+- [ ] 21.8.4 Record the isolation evidence.
+
+#### 21.9 Parallel agent execution and concurrency
+
+- [ ] 21.9.1 Run many agent runs across clients simultaneously.
+- [ ] 21.9.2 Prove correct instance attribution under load.
+- [ ] 21.9.3 Prove no shared mutable state corrupts a run.
+- [ ] 21.9.4 Record the throughput and the failure rate.
+
+#### 21.10 Cross-tenant isolation attacks
+
+- [ ] 21.10.1 Attempt access with a forged client id in every body and query.
+- [ ] 21.10.2 Attempt access with a stolen session from another client.
+- [ ] 21.10.3 Attempt access through a tool call with another client's document id.
+- [ ] 21.10.4 Attempt access through a report, an export and a download ticket.
+- [ ] 21.10.5 Record every attempt's result.
+
+#### 21.11 ERPNext failure isolation
+
+- [ ] 21.11.1 Take one Site offline and prove other clients continue.
+- [ ] 21.11.2 Prove the offline client's work queues rather than failing silently.
+- [ ] 21.11.3 Prove recovery does not duplicate a posting.
+
+#### 21.12 Failure recovery
+
+- [ ] 21.12.1 Kill a worker mid-run and prove recovery.
+- [ ] 21.12.2 Kill the database connection mid-transaction and prove no partial write.
+- [ ] 21.12.3 Record each recovery and its duration.
+
+#### 21.13 Idempotent financial posting
+
+- [ ] 21.13.1 Prove a replayed posting creates no duplicate on the Site.
+- [ ] 21.13.2 Prove a retry after a timeout resolves to the existing document.
+- [ ] 21.13.3 Record the test with the Site's document names.
+
+#### 21.14 Load and performance testing
+
+- [ ] 21.14.1 Define the load target per customer tier.
+- [ ] 21.14.2 Run a load test on documents, agent runs and report generation.
+- [ ] 21.14.3 Record the latency and the saturation point.
+- [ ] 21.14.4 Record the cost of the load test.
+
+#### 21.15 Security testing
+
+- [ ] 21.15.1 Run an authenticated vulnerability scan of both applications and the API.
+- [ ] 21.15.2 Review the top findings and fix or accept each.
+- [ ] 21.15.3 Test the prompt-injection boundary with a document that contains instructions.
+- [ ] 21.15.4 Record the results.
+
+#### 21.16 Financial accuracy testing
+
+- [ ] 21.16.1 Recompute a period's statements independently and compare.
+- [ ] 21.16.2 Reconcile every posted journal to its document.
+- [ ] 21.16.3 Record the discrepancies and their causes.
+
+#### 21.17 Cost and profitability
+
+- [ ] 21.17.1 Compute AI operating cost per client per month from usage records.
+- [ ] 21.17.2 Compute hosting cost per client per month.
+- [ ] 21.17.3 Compute package profitability and record the margin.
+- [ ] 21.17.4 Record the pricing implication.
+
+#### 21.18 Pilot customer
+
+- [ ] 21.18.1 Select the pilot client and record the scope and the package.
+- [ ] 21.18.2 Onboard the pilot client through workstream 7.
+- [ ] 21.18.3 Run one full month of operations.
+- [ ] 21.18.4 Record every human intervention and every failure.
+
+#### 21.19 User acceptance testing
+
+- [ ] 21.19.1 Define the acceptance criteria with the pilot client.
+- [ ] 21.19.2 Run the acceptance scenarios with the client.
+- [ ] 21.19.3 Record the client's sign-off or the gap list.
+
+#### 21.20 Production readiness gate
+
+- [ ] 21.20.1 Assemble the Gate E evidence pack.
+- [ ] 21.20.2 Have the founder review and sign it.
+- [ ] 21.20.3 Record every open risk with its mitigation.
+
+#### 21.21 Controlled commercial launch and expansion
+
+- [ ] 21.21.1 Launch with the pilot client only, at a defined scope.
+- [ ] 21.21.2 Record the launch criteria for the second client.
+- [ ] 21.21.3 Add clients one at a time, with the isolation and recovery evidence re-run each time.
+- [ ] 21.21.4 Record the capacity threshold at which infrastructure must scale.
+
+### Dependencies
+
+All prior workstreams. Blocks launch.
+
+### Expected deliverables
+
+1. Four environments with a promotion path.
+2. A staging deployment with a real Site and a synthetic client.
+3. Isolation, recovery and idempotency evidence.
+4. A load, security and accuracy test record.
+5. A completed pilot with the client's sign-off.
+
+### Acceptance criteria
+
+- [ ] Two synthetic clients run in parallel with no cross-contamination, proven by test.
+- [ ] One Site's outage does not affect another client.
+- [ ] A restore has been performed and verified, with its data loss window recorded.
+- [ ] A replay of a posting creates no duplicate on the Site.
+- [ ] The pilot client has accepted the service in writing.
+- [ ] Cost per client per month is known and compared against the package price.
+
+### Required testing
+
+- [ ] Every test in 21.9 to 21.16, with results.
+- [ ] A full-cycle rehearsal per client before launch.
+- [ ] A disaster recovery drill.
+
+### Evidence of completion
+
+The Gate E evidence pack, the pilot sign-off, the isolation and recovery results, the cost model, and the founder's approval.
+
+### Deferred decisions
+
+- The deployment platform (FD-30).
+- The second client's profile and timing.
