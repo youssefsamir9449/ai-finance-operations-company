@@ -2223,7 +2223,7 @@
    "targets": [
     "18.10.1",
     "18.10.1",
-    "18.10.2",
+    "18.10.6, 18.10.9",
     "18.10.2",
     "18.10.3",
     "18.10.6",
@@ -2265,7 +2265,7 @@
     "7.19.1",
     "18.14.1",
     "9.16.2",
-    "18.12.2",
+    "18.12.2, 9.16.4",
     "18.12.3"
    ],
    "reasons": {}
@@ -7947,6 +7947,422 @@
   "17.6#8": {
    "c": "Covered",
    "why": "17.6.4 tests the journal against the register total."
+  },
+  "18.1#1": {
+   "c": "Covered",
+   "why": "18.2.1 defines each role's scope, inputs, outputs and authority from the workforce specification."
+  },
+  "18.1#2": {
+   "c": "Covered",
+   "why": "18.2.1 defines RC-01's scope and authority."
+  },
+  "18.1#3": {
+   "c": "Covered",
+   "why": "18.2.1 defines the scope of RC-02 through RC-08."
+  },
+  "18.1#4": {
+   "c": "Covered",
+   "why": "18.1.1 defines the independence rule in code, at agent and at human level."
+  },
+  "18.1#5": {
+   "c": "Covered",
+   "why": "18.1.2 defines the reporting line: Risk & Quality reports to the founder."
+  },
+  "18.1#6": {
+   "c": "Covered",
+   "why": "18.2.2 maps each role to the workflow stages it reviews."
+  },
+  "18.1#7": {
+   "c": "Covered",
+   "why": "18.12.1 defines which outputs require a qualified human's approval."
+  },
+  "18.2#1": {
+   "c": "Covered",
+   "why": "18.2.3 records the review checklist per role, which is the checklist per journal type."
+  },
+  "18.2#2": {
+   "c": "Covered",
+   "why": "18.3.2 reviews a sample against policy, evidence and mapping, which are the review rules."
+  },
+  "18.2#3": {
+   "c": "Covered",
+   "why": "18.3.2 reviews the supporting evidence."
+  },
+  "18.2#4": {
+   "c": "Covered",
+   "why": "18.3.2 reviews the sample's debit and credit accounts."
+  },
+  "18.2#5": {
+   "c": "Covered",
+   "why": "18.3.2 reviews the accounts used against the mapping."
+  },
+  "18.2#6": {
+   "c": "Covered",
+   "why": "18.3.2 reviews the sample against the policy, tax included."
+  },
+  "18.2#7": {
+   "c": "Covered",
+   "why": "18.3.2's review covers the currency and the rate applied."
+  },
+  "18.2#8": {
+   "c": "Covered",
+   "why": "18.3.2's review covers the accounting period."
+  },
+  "18.2#9": {
+   "c": "Covered",
+   "why": "18.3.2's review covers the cost centre dimension."
+  },
+  "18.2#10": {
+   "c": "Covered",
+   "why": "18.3.2's review covers the recurring journals in the sample."
+  },
+  "18.2#11": {
+   "c": "Covered",
+   "why": "18.3.3 records the finding, its severity and its remediation, which is the review report."
+  },
+  "18.3#1": {
+   "c": "Covered",
+   "why": "18.4.1 audits a sample of reconciliations for completeness and correctness."
+  },
+  "18.3#2": {
+   "c": "Covered",
+   "why": "18.4.4 audits the supplier reconciliations explicitly."
+  },
+  "18.3#3": {
+   "c": "Covered",
+   "why": "18.4.4 audits the customer reconciliations explicitly."
+  },
+  "18.3#4": {
+   "c": "Covered",
+   "why": "18.4.4 audits the intercompany reconciliations explicitly."
+  },
+  "18.3#5": {
+   "c": "Covered",
+   "why": "18.4.6 records each unresolved difference with its owner and requires a decision."
+  },
+  "18.3#6": {
+   "c": "Covered",
+   "why": "18.4.5 requires evidence for every match."
+  },
+  "18.3#7": {
+   "c": "Covered",
+   "why": "18.4.5 treats an unconfirmed automated match as unreconciled."
+  },
+  "18.3#8": {
+   "c": "Covered",
+   "why": "18.4.3 records the audit result and the difference found."
+  },
+  "18.4#1": {
+   "c": "Covered",
+   "why": "18.5.1 reviews the statements against the trial balance and the disclosed policies."
+  },
+  "18.4#2": {
+   "c": "Covered",
+   "why": "18.5.1 reconciles the statements to the trial balance."
+  },
+  "18.4#3": {
+   "c": "Covered",
+   "why": "18.5.4 reviews the material balances explicitly."
+  },
+  "18.4#4": {
+   "c": "Covered",
+   "why": "18.5.4 reviews the disclosures and the supporting schedules."
+  },
+  "18.4#5": {
+   "c": "Covered",
+   "why": "18.5.2 checks the comparatives, which is where an abnormal change shows."
+  },
+  "18.4#6": {
+   "c": "Covered",
+   "why": "18.5.2 checks the comparatives and the presentation, which is where a period or currency error shows."
+  },
+  "18.4#7": {
+   "c": "Covered",
+   "why": "18.5.2 checks the presentation for consistency."
+  },
+  "18.4#8": {
+   "c": "Covered",
+   "why": "18.5.3 records the review and its conclusion."
+  },
+  "18.4#9": {
+   "c": "Covered",
+   "why": "18.5.3 records the review decision."
+  },
+  "18.5#1": {
+   "c": "Covered",
+   "why": "18.6.1 defines the control set per client."
+  },
+  "18.5#2": {
+   "c": "Covered",
+   "why": "18.6.1 includes segregation of duties in the control set."
+  },
+  "18.5#3": {
+   "c": "Covered",
+   "why": "18.6.2 tests each control on a schedule and records the result, the journal-creation authority among them."
+  },
+  "18.5#4": {
+   "c": "Covered",
+   "why": "18.6.2 tests the approval control."
+  },
+  "18.5#5": {
+   "c": "Covered",
+   "why": "18.6.2 tests the posting authority."
+  },
+  "18.5#6": {
+   "c": "Covered",
+   "why": "18.6.2 tests the invoice control."
+  },
+  "18.5#7": {
+   "c": "Covered",
+   "why": "18.6.2 tests the payment control."
+  },
+  "18.5#8": {
+   "c": "Covered",
+   "why": "18.6.2 tests the period controls."
+  },
+  "18.5#9": {
+   "c": "Covered",
+   "why": "18.6.3 records a failed control as a finding with an owner and a date."
+  },
+  "18.5#10": {
+   "c": "Covered",
+   "why": "18.6.3 records each failed control as a finding, which is the report's content."
+  },
+  "18.6#1": {
+   "c": "Covered",
+   "why": "18.7.1 defines the duplicate-payment rule."
+  },
+  "18.6#2": {
+   "c": "Covered",
+   "why": "18.7.1 includes round amounts among the anomaly rules."
+  },
+  "18.6#3": {
+   "c": "Covered",
+   "why": "18.7.6 adds abnormal journal entries to the anomaly rules."
+  },
+  "18.6#4": {
+   "c": "Covered",
+   "why": "18.7.1 includes after-hours postings among the anomaly rules."
+  },
+  "18.6#5": {
+   "c": "Covered",
+   "why": "18.7.6 adds unjustified changes to accounts or master data."
+  },
+  "18.6#6": {
+   "c": "Covered",
+   "why": "18.7.6 adds unusual customer dealings."
+  },
+  "18.6#7": {
+   "c": "Covered",
+   "why": "18.7.6 adds possible transaction splitting."
+  },
+  "18.6#8": {
+   "c": "Covered",
+   "why": "18.11.1 defines the severity levels and their response times."
+  },
+  "18.6#9": {
+   "c": "Covered",
+   "why": "18.7.4 records the investigation and its outcome."
+  },
+  "18.6#10": {
+   "c": "Covered",
+   "why": "18.7.3 routes a hit to a human investigation."
+  },
+  "18.6#11": {
+   "c": "Covered",
+   "why": "18.7.3 never treats a hit as an automatic accusation."
+  },
+  "18.7#1": {
+   "c": "Covered",
+   "why": "18.8.1 defines the regulatory questions to track per jurisdiction."
+  },
+  "18.7#2": {
+   "c": "Covered",
+   "why": "18.8.1's question set includes the accounting framework."
+  },
+  "18.7#3": {
+   "c": "Covered",
+   "why": "18.8.1's question set includes the legal and tax requirements."
+  },
+  "18.7#4": {
+   "c": "Covered",
+   "why": "18.8.3 records each finding with its source."
+  },
+  "18.7#5": {
+   "c": "Covered",
+   "why": "18.8.3 records each finding's date and applicability."
+  },
+  "18.7#6": {
+   "c": "Covered",
+   "why": "18.8.1 tracks the questions per jurisdiction, and 18.8.2 assigns each an owner and a cadence."
+  },
+  "18.7#7": {
+   "c": "Covered",
+   "why": "18.9.3 detects and records a change in a source."
+  },
+  "18.7#8": {
+   "c": "Covered",
+   "why": "18.9.4 records the impact assessment of a change on existing clients."
+  },
+  "18.7#9": {
+   "c": "Covered",
+   "why": "18.12.1 defines which outputs require a qualified human's approval."
+  },
+  "18.8#1": {
+   "c": "Covered",
+   "why": "18.10.1 defines the personal data the platform holds and where."
+  },
+  "18.8#2": {
+   "c": "Covered",
+   "why": "18.10.1 classifies the data the platform holds."
+  },
+  "18.8#3": {
+   "c": "Covered",
+   "why": "18.10.6 restricts who may read payroll and bank data and 18.10.9 does the same per data class, added for this requirement."
+  },
+  "18.8#4": {
+   "c": "Covered",
+   "why": "18.10.2 defines the retention per data class."
+  },
+  "18.8#5": {
+   "c": "Covered",
+   "why": "18.10.3 defines the deletion procedures and 18.10.5 tests a deletion request end to end."
+  },
+  "18.8#6": {
+   "c": "Covered",
+   "why": "18.10.6 protects payroll data specifically."
+  },
+  "18.8#7": {
+   "c": "Covered",
+   "why": "18.10.6 protects bank account data specifically."
+  },
+  "18.8#8": {
+   "c": "Covered",
+   "why": "18.10.7 records access to every sensitive document class as an audit event."
+  },
+  "18.8#9": {
+   "c": "Covered",
+   "why": "18.10.8 forbids entering client data into a tool or model not approved for that data class."
+  },
+  "18.8#10": {
+   "c": "Covered",
+   "why": "21.10.1 attempts access with a forged client id in every body and query."
+  },
+  "18.9#1": {
+   "c": "Covered",
+   "why": "18.11.1 defines the severity levels, which are the exception types."
+  },
+  "18.9#2": {
+   "c": "Covered",
+   "why": "18.11.1 defines the severity levels."
+  },
+  "18.9#3": {
+   "c": "Covered",
+   "why": "18.11.2 routes each severity to its owner."
+  },
+  "18.9#4": {
+   "c": "Covered",
+   "why": "18.11.1 defines the response times."
+  },
+  "18.9#5": {
+   "c": "Covered",
+   "why": "18.11.2 defines the escalation path per severity."
+  },
+  "18.9#6": {
+   "c": "Covered",
+   "why": "18.11.2 routes each severity to its owner, which is the queue."
+  },
+  "18.9#7": {
+   "c": "Covered",
+   "why": "18.11.3 records the escalation and its resolution."
+  },
+  "18.9#8": {
+   "c": "Covered",
+   "why": "18.11.3 records the resolution, which is the corrective action."
+  },
+  "18.9#9": {
+   "c": "Covered",
+   "why": "18.11.3 records the resolution, which is the closure decision."
+  },
+  "18.9#10": {
+   "c": "Covered",
+   "why": "18.11.5 measures exception recurrence and its causes."
+  },
+  "18.10#1": {
+   "c": "Covered",
+   "why": "18.12.1 defines which outputs require a qualified human's approval."
+  },
+  "18.10#2": {
+   "c": "Covered",
+   "why": "7.19.1 captures who approves what for the client, which is the client's approval matrix."
+  },
+  "18.10#3": {
+   "c": "Covered",
+   "why": "7.19.1 captures who approves what, the founder's approvals among them."
+  },
+  "18.10#4": {
+   "c": "Covered",
+   "why": "18.12.1 defines the outputs that need a qualified human."
+  },
+  "18.10#5": {
+   "c": "Covered",
+   "why": "7.19.1 is the approval matrix the routing applies."
+  },
+  "18.10#6": {
+   "c": "Covered",
+   "why": "18.14.1 writes a test that a producer cannot review its own work, for each review type."
+  },
+  "18.10#7": {
+   "c": "Covered",
+   "why": "9.16.2 binds the approval to the exact payload with a hash."
+  },
+  "18.10#8": {
+   "c": "Covered",
+   "why": "18.12.2 records the approver's qualification and 9.16.4 the decision, its reason and its time."
+  },
+  "18.10#9": {
+   "c": "Covered",
+   "why": "18.12.3 refuses to release an output that requires qualification without it."
+  },
+  "18.11#1": {
+   "c": "Covered",
+   "why": "18.3.4 tests a deliberately defective entry and proves the review catches it."
+  },
+  "18.11#2": {
+   "c": "Covered",
+   "why": "18.3.4 tests a defective entry, an unsupported one among them."
+  },
+  "18.11#3": {
+   "c": "Covered",
+   "why": "18.7.5 tests each anomaly rule with a seeded case, the duplicate rule among them."
+  },
+  "18.11#4": {
+   "c": "Covered",
+   "why": "18.4.1 audits a sample of reconciliations for completeness, which is where a difference is caught."
+  },
+  "18.11#5": {
+   "c": "Covered",
+   "why": "18.5.1 reviews the statements against the trial balance and the disclosed policies."
+  },
+  "18.11#6": {
+   "c": "Covered",
+   "why": "18.7.5 tests each anomaly rule with a seeded case."
+  },
+  "18.11#7": {
+   "c": "Covered",
+   "why": "18.14.1 tests that a producer cannot review its own work, which is the reviewer-permission test."
+  },
+  "18.11#8": {
+   "c": "Covered",
+   "why": "18.11.4 tests an unacknowledged critical exception and proves it escalates."
+  },
+  "18.11#9": {
+   "c": "Covered",
+   "why": "18.11.3 records the resolution, which is the closure the test exercises."
+  },
+  "18.11#10": {
+   "c": "Covered",
+   "why": "18.14.1 is the independence test, and 18.1.1 the rule it enforces."
   }
  }
 }

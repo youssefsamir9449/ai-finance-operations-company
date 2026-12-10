@@ -3503,6 +3503,7 @@ Make the Risk & Quality department a working control layer: independent review o
 - [ ] 18.10.6 Protect payroll data and bank account data specifically: who may read them, how they are masked, and what an export may contain.
 - [ ] 18.10.7 Record access to every sensitive document class as an audit event and make it reviewable.
 - [ ] 18.10.8 Forbid entering client data into any tool or model that has not been approved for that data class.
+- [ ] 18.10.9 Record, per data class, which roles may read it, how it is masked and what an export may contain.
 
 #### 18.11 Exception severity and escalation
 
@@ -4274,8 +4275,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1804 |
-| Numbered implementation tasks | 1606 |
+| Tasks written | 1805 |
+| Numbered implementation tasks | 1607 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4287,7 +4288,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- | --- | --- | --- |
 | Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 683 | 0 | Not started |
 | Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 800 | 0 | Not started |
-| Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
+| Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 322 | 0 | Not started |
 
 ### Workstream level
 
@@ -4310,7 +4311,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 15 | Build Treasury and Cash Management | 53 | 0 | Missing | Not started |
 | 16 | Build Financial Planning and Analysis | 68 | 0 | Missing | Not started |
 | 17 | Build Specialized Financial Services | 68 | 0 | Missing | Not started |
-| 18 | Activate Risk, Quality and Compliance | 75 | 0 | Not implemented as an operating department | Not started |
+| 18 | Activate Risk, Quality and Compliance | 76 | 0 | Not implemented as an operating department | Not started |
 | 19 | Build Audit and Monitoring System | 83 | 0 | Partially implemented | Not started |
 | 20 | Separate Company Admin and Client Portal | 68 | 0 | Partially implemented | Not started |
 | 21 | Production Readiness and Scaling | 95 | 0 | Missing | Not started |

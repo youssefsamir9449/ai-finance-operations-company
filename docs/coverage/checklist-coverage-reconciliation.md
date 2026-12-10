@@ -11,7 +11,7 @@ rather than print a number that does not reconcile.
 | Source plan | `docs/coverage/source-plan-ar.md`, byte-identical to the uploaded file, sha256 `86f5ffc06aa3f019a1b718fa7497be549daae35c56f2574fcbd4c35d1f77c1f6` |
 | Mapping | `docs/coverage/mapping.json`, 1726 source entries mapped |
 | Baseline | `docs/coverage/baseline-6cc1850-items.txt`, the checklist at `6cc1850` on main |
-| Checklist now | 1606 numbered tasks, 1804 tasks in the 21 workstreams |
+| Checklist now | 1607 numbered tasks, 1805 tasks in the 21 workstreams |
 
 ## What the count is, and the correction this report owes
 
@@ -32,7 +32,7 @@ way, and four of its figures did not reconcile. Each is resolved here:
 | --- | --- | --- |
 | 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 824 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
 | 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 676, the numbered tasks no source requirement names. |
-| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 930 = 824 + 106. |
+| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 931 = 824 + 107. |
 | 855 by its own rows | The same two rows, counted once by one total and twice by the other. | There is one count, and it is asserted before the report is written. |
 
 ## Verdicts
@@ -40,8 +40,8 @@ way, and four of its figures did not reconcile. Each is resolved here:
 | Verdict | Requirements | Definition |
 | --- | --- | --- |
 | Preserved | 392 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
-| Merged | 1194 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
-| Missing, then added | 139 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
+| Merged | 1193 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
+| Missing, then added | 140 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
 | Deferred | 2 | Deliberately not carried, with the reason recorded below. |
 | **Total atomic requirements** | **1727** | From 1726 source entries; one composite entry was split into two. |
 
@@ -55,11 +55,11 @@ as carried.
 
 | Classification | Requirements | Definition |
 | --- | --- | --- |
-| Covered | 1268 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
+| Covered | 1372 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
 | Partially Covered | 0 | The task does part of the requirement; the uncovered part is recorded against it. |
 | Not Covered | 0 | No task does what the requirement asks. |
 | Deferred | 2 | Postponed by a recorded decision, with the basis and the condition for reopening it. |
-| Unreviewed | 457 | Not yet read against its task. The audit is not finished while this is above zero. |
+| Unreviewed | 353 | Not yet read against its task. The audit is not finished while this is above zero. |
 | **Total** | **1727** | |
 
 ## The eleven figures
@@ -71,14 +71,14 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | 1 | Source-plan entries | 1726 | Bullets in the source plan, in order. |
 | 2 | Atomic requirements | 1727 | Source entries after documented splits; one entry (1.2#5) splits into two. |
 | 3 | Preserved | 392 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
-| 4 | Merged | 1194 | Atomic requirements sharing a baseline task, or carried by several tasks. |
-| 5 | Missing, then added | 139 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
+| 4 | Merged | 1193 | Atomic requirements sharing a baseline task, or carried by several tasks. |
+| 5 | Missing, then added | 140 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
 | 6 | Deferred | 2 | Atomic requirements not carried, with a recorded reason. |
-| 7 | Distinct checklist tasks referenced | 930 | Tasks named by any row, counted once. |
+| 7 | Distinct checklist tasks referenced | 931 | Tasks named by any row, counted once. |
 | 8 | Of those, in the baseline | 824 | Referenced tasks that already existed. |
-| 9 | Of those, added by this branch | 106 | Referenced tasks this branch adds; equal to the number of added tasks. |
+| 9 | Of those, added by this branch | 107 | Referenced tasks this branch adds; equal to the number of added tasks. |
 | 10 | Expansion tasks | 676 | Numbered tasks in the checklist that no source requirement names. |
-| 11 | Tasks carrying more than one requirement | 414 | Tasks named by two or more atomic requirements. |
+| 11 | Tasks carrying more than one requirement | 413 | Tasks named by two or more atomic requirements. |
 
 ## How the figures reconcile
 
@@ -86,11 +86,11 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- |
 | preserved + merged + missing + deferred = atomic requirements | 1727 | 1727 |
 | source entries + atomic splits = atomic requirements | 1727 | 1727 |
-| baseline targets + added targets = distinct targets | 930 | 930 |
-| distinct targets + expansion = numbered tasks in the checklist | 1606 | 1606 |
-| numbered tasks in the baseline + tasks added = numbered tasks now | 1606 | 1606 |
+| baseline targets + added targets = distinct targets | 931 | 931 |
+| distinct targets + expansion = numbered tasks in the checklist | 1607 | 1607 |
+| numbered tasks in the baseline + tasks added = numbered tasks now | 1607 | 1607 |
 | covered + partially covered + not covered + deferred + unreviewed = atomic requirements | 1727 | 1727 |
-| numbered + unnumbered = implementation tasks | 1804 | 1804 |
+| numbered + unnumbered = implementation tasks | 1805 | 1805 |
 
 Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 676 are expansion tasks that no source requirement names, and the same
@@ -117,7 +117,7 @@ Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 | 15 | Build Treasury and Cash Management | 57 | 57 | 7 | 48 | 2 | 0 | 45 |
 | 16 | Build Financial Planning and Analysis | 71 | 71 | 15 | 56 | 0 | 0 | 61 |
 | 17 | Build Specialized Financial Services | 63 | 63 | 23 | 38 | 2 | 0 | 58 |
-| 18 | Activate Risk, Quality and Compliance | 104 | 104 | 12 | 75 | 17 | 0 | 66 |
+| 18 | Activate Risk, Quality and Compliance | 104 | 104 | 12 | 74 | 18 | 0 | 67 |
 | 19 | Build Audit and Monitoring System | 136 | 136 | 12 | 95 | 29 | 0 | 73 |
 | 20 | Separate Company Admin and Client Portal | 89 | 89 | 18 | 68 | 3 | 0 | 60 |
 | 21 | Production Readiness and Scaling | 140 | 140 | 21 | 108 | 11 | 0 | 86 |
@@ -210,9 +210,10 @@ because the traceability row says so.
 | 18.4.6 | 18.3#5 | Record each unresolved difference with its owner and require a decision before the reconciliation is accepted. |
 | 18.5.4 | 18.4#3, 18.4#4 | Review the material balances, the disclosures and the supporting schedules, not only the statement totals against the tr |
 | 18.7.6 | 18.6#3, 18.6#5, 18.6#6, 18.6#7 | Add the missing anomaly rules: abnormal journal entries, unjustified changes to accounts or master data, unusual custome |
-| 18.10.6 | 18.8#6, 18.8#7 | Protect payroll data and bank account data specifically: who may read them, how they are masked, and what an export may  |
+| 18.10.6 | 18.8#3, 18.8#6, 18.8#7 | Protect payroll data and bank account data specifically: who may read them, how they are masked, and what an export may  |
 | 18.10.7 | 18.8#8 | Record access to every sensitive document class as an audit event and make it reviewable. |
 | 18.10.8 | 18.8#9 | Forbid entering client data into any tool or model that has not been approved for that data class. |
+| 18.10.9 | 18.8#3 | Record, per data class, which roles may read it, how it is masked and what an export may contain. |
 | 18.11.5 | 18.9#10 | Measure exception recurrence and its causes, and report the classes that keep repeating. |
 | 19.2.5 | 19.2#8 | Detect a workflow that has stopped advancing, without waiting for a task to fail, and raise it. |
 | 19.2.6 | 19.2#11 | Define the safe restart policy for a stuck task, and prove it cannot re-execute a financial operation that already succe |
@@ -402,7 +403,7 @@ each requirement survives.
 | 9.15.6 | 9.6#5, 9.6#7, 9.6#8, 9.6#10 | Extend RC-02's review checklist with the currency, the accounting period, an independent recomputation of the  |
 | 9.16.1 | 9.7#1, 9.7#2 | Route the reviewed journal to the approver the client's matrix names (7.19). |
 | 9.16.2 | 9.7#3, 9.7#4, 18.10#7 | Bind the approval to the exact payload with a hash. |
-| 9.16.4 | 1.5#5, 9.7#6 | Record the approval decision, its reason and its time. |
+| 9.16.4 | 1.5#5, 9.7#6, 18.10#8 | Record the approval decision, its reason and its time. |
 | 9.17.1 | 9.8#1, 9.8#2 | Create the corresponding draft journal entry on the client's Site through the adapter. |
 | 9.18.1 | 9.1#7, 9.8#5 | Implement `post_journal` for real, gated by an approved request and the posting kill switch. |
 | 9.19.1 | 9.8#7, 9.8#9, 9.10#9 | Retrieve the posted document from the Site and store its name, date and status as evidence. |
@@ -576,8 +577,7 @@ each requirement survives.
 | 18.8.1 | 18.7#1, 18.7#2, 18.7#3, 18.7#6 | Define the regulatory questions the company must track per jurisdiction. |
 | 18.8.3 | 18.7#4, 18.7#5 | Record each finding with its source, its date and its applicability. |
 | 18.10.1 | 18.8#1, 18.8#2 | Define the personal data the platform holds and where. |
-| 18.10.2 | 18.8#3, 18.8#4 | Define the lawful basis and the retention per data class. |
-| 18.10.6 | 18.8#6, 18.8#7 | Protect payroll data and bank account data specifically: who may read them, how they are masked, and what an e |
+| 18.10.6 | 18.8#3, 18.8#6, 18.8#7 | Protect payroll data and bank account data specifically: who may read them, how they are masked, and what an e |
 | 18.11.1 | 18.6#8, 18.9#1, 18.9#2, 18.9#4 | Define severity levels and their response times. |
 | 18.11.2 | 18.9#3, 18.9#5, 18.9#6 | Route each severity to its owner and its escalation path. |
 | 18.11.3 | 18.9#7, 18.9#8, 18.9#9, 18.11#9 | Record the escalation and its resolution. |
