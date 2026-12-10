@@ -2132,6 +2132,7 @@ Run the procure-to-pay side of a client's books: ingest invoices, match them, pr
 - [ ] 10.1.3 Map each step to its role and to the existing task types.
 - [ ] 10.1.4 Register the executors.
 - [ ] 10.1.5 Record the exception paths and the escalation.
+- [ ] 10.1.6 Record the output each WF-02 step produces and the condition that makes each step successful.
 
 #### 10.2 AP invoice data model
 
@@ -2147,6 +2148,7 @@ Run the procure-to-pay side of a client's books: ingest invoices, match them, pr
 - [ ] 10.3.2 Record the match and its confidence.
 - [ ] 10.3.3 Route an unmatched supplier to a human decision with a proposal, never an automatic creation.
 - [ ] 10.3.4 Test a supplier with a changed name and a supplier with a shared tax identifier.
+- [ ] 10.3.5 Refuse a supplier the Site records as disabled or blocked, and route it to review with the Site's status shown.
 
 #### 10.4 Invoice extraction and validation
 
@@ -4247,8 +4249,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1777 |
-| Numbered implementation tasks | 1579 |
+| Tasks written | 1779 |
+| Numbered implementation tasks | 1581 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4259,7 +4261,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
 | Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 683 | 0 | Not started |
-| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 773 | 0 | Not started |
+| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 775 | 0 | Not started |
 | Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
 
 ### Workstream level
@@ -4275,7 +4277,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 7 | Build Client Accounting Onboarding | 113 | 0 | Scaffold only | Not started |
 | 8 | Build the Document Intelligence System | 120 | 0 | Partially implemented | Not started |
 | 9 | Implement the First Complete General Ledger Workflow (WF-01) | 113 | 0 | Partially implemented | Not started |
-| 10 | Build Accounts Payable | 75 | 0 | Missing | Not started |
+| 10 | Build Accounts Payable | 77 | 0 | Missing | Not started |
 | 11 | Build Accounts Receivable | 68 | 0 | Missing | Not started |
 | 12 | Build Bank Reconciliation and GL Operations | 76 | 0 | Partially implemented | Not started |
 | 13 | Build Month-End and Year-End Closing | 63 | 0 | Missing | Not started |

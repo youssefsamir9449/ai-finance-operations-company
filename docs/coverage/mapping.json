@@ -1172,7 +1172,7 @@
    "targets": [
     "10.1.1",
     "10.1.2",
-    "10.1.2",
+    "10.1.2, 10.1.6",
     "10.1.3",
     "10.2.4",
     "10.16.1"
@@ -1184,7 +1184,7 @@
     "10.2.1",
     "10.2.2",
     "10.4.1",
-    "10.2.1",
+    "8.3.3, 10.2.1",
     "10.2.1",
     "10.2.1",
     "10.2.3",
@@ -1196,7 +1196,7 @@
    "targets": [
     "10.3.1",
     "10.3.1",
-    "10.3.1",
+    "10.3.2, 10.3.5",
     "10.3.3",
     "10.3.3",
     "10.3.3"
@@ -1222,9 +1222,9 @@
     "10.7.1",
     "10.6.2",
     "10.7.2",
+    "10.6.2, 10.8.2",
     "10.6.2",
-    "10.6.2",
-    "10.7.3",
+    "10.7.3, 10.8.2",
     "10.8.1"
    ],
    "reasons": {}
@@ -5583,6 +5583,312 @@
   "9.10#14": {
    "c": "Covered",
    "why": "9.23.2 makes the chain reconstructable from the audit events alone."
+  },
+  "10.1#1": {
+   "c": "Covered",
+   "why": "10.1.1 transcribes WF-02 from the blueprint into a workflow definition with steps and owners."
+  },
+  "10.1#2": {
+   "c": "Covered",
+   "why": "10.1.2 defines the trigger and the inputs."
+  },
+  "10.1#3": {
+   "c": "Covered",
+   "why": "10.1.2 defines the trigger, inputs and SLA and 10.1.6 records the output each step produces."
+  },
+  "10.1#4": {
+   "c": "Covered",
+   "why": "10.1.3 maps each step to its role and task type."
+  },
+  "10.1#5": {
+   "c": "Covered",
+   "why": "10.2.4 defines the invoice status machine from received to paid."
+  },
+  "10.1#6": {
+   "c": "Covered",
+   "why": "10.16.1 creates the purchase invoice draft on the Site, which is the cycle's ERPNext link."
+  },
+  "10.2#1": {
+   "c": "Covered",
+   "why": "10.2.1 defines the AP invoice record with supplier, reference, dates, currency, lines, tax, totals and status."
+  },
+  "10.2#2": {
+   "c": "Covered",
+   "why": "10.2.2 links it to the document version, extraction and validation."
+  },
+  "10.2#3": {
+   "c": "Covered",
+   "why": "10.4.1 reuses the workstream 8 extraction pipeline for the supplier and invoice data."
+  },
+  "10.2#4": {
+   "c": "Covered",
+   "why": "8.3.3 captures the legal entity on the document record the AP invoice derives from, and 10.2.1 records the supplier."
+  },
+  "10.2#5": {
+   "c": "Covered",
+   "why": "10.2.1 records the invoice dates, due date included."
+  },
+  "10.2#6": {
+   "c": "Covered",
+   "why": "10.2.1 records the currency, lines and totals."
+  },
+  "10.2#7": {
+   "c": "Covered",
+   "why": "10.2.3 links the record to the Site's purchase invoice."
+  },
+  "10.2#8": {
+   "c": "Covered",
+   "why": "10.16.1 creates the purchase invoice draft on the Site when the client needs one."
+  },
+  "10.3#1": {
+   "c": "Covered",
+   "why": "10.3.1 searches the Site's suppliers by tax identifier, then exact name, then fuzzy name."
+  },
+  "10.3#2": {
+   "c": "Covered",
+   "why": "10.3.1 matches on the tax identifier first and the name second, and 10.3.2 records the result."
+  },
+  "10.3#3": {
+   "c": "Covered",
+   "why": "10.3.5 refuses a supplier the Site records as disabled or blocked and routes it to review, added for this requirement."
+  },
+  "10.3#4": {
+   "c": "Covered",
+   "why": "10.3.3 routes an unmatched supplier to a human decision with a proposal."
+  },
+  "10.3#5": {
+   "c": "Covered",
+   "why": "10.3.3 is the supplier exception."
+  },
+  "10.3#6": {
+   "c": "Covered",
+   "why": "10.3.3 forbids automatic creation and requires a human decision."
+  },
+  "10.4#1": {
+   "c": "Covered",
+   "why": "10.5.1 compares the reference against the same supplier's earlier invoices."
+  },
+  "10.4#2": {
+   "c": "Covered",
+   "why": "10.5.1 keys the comparison on the supplier."
+  },
+  "10.4#3": {
+   "c": "Covered",
+   "why": "10.5.1 compares amount plus date, which is the date comparison."
+  },
+  "10.4#4": {
+   "c": "Partially Covered",
+   "why": "10.5.1 compares amount plus date and the checksum, but the currency is not part of the duplicate comparison.",
+   "missing": "The duplicate comparison does not include the currency, so the same amount in two currencies can look identical."
+  },
+  "10.4#5": {
+   "c": "Covered",
+   "why": "10.5.1 compares the document checksum, which is the original-document comparison."
+  },
+  "10.4#6": {
+   "c": "Covered",
+   "why": "10.5.1 detects the duplicate and 10.5.3 tests the near-duplicate cases."
+  },
+  "10.4#7": {
+   "c": "Covered",
+   "why": "10.5.2 refuses a duplicate posting and records the decision."
+  },
+  "10.4#8": {
+   "c": "Covered",
+   "why": "10.5.1 identifies the earlier invoice the duplicate matches and 10.5.2 records the refusal with its decision."
+  },
+  "10.5#1": {
+   "c": "Covered",
+   "why": "10.6.1 captures or retrieves the client's purchase orders."
+  },
+  "10.5#2": {
+   "c": "Covered",
+   "why": "10.7.1 captures or retrieves the goods receipts."
+  },
+  "10.5#3": {
+   "c": "Covered",
+   "why": "10.6.2 matches invoice lines to order lines."
+  },
+  "10.5#4": {
+   "c": "Covered",
+   "why": "10.7.2 matches received quantities to invoiced quantities."
+  },
+  "10.5#5": {
+   "c": "Covered",
+   "why": "10.6.2 matches the invoice lines to the order lines and 10.8.2 computes the price variance."
+  },
+  "10.5#6": {
+   "c": "Covered",
+   "why": "10.6.2 matches at line level, which is what the invoice total is checked against."
+  },
+  "10.5#7": {
+   "c": "Covered",
+   "why": "10.7.3 records the difference and its resolution and 10.8.2 computes the variance."
+  },
+  "10.5#8": {
+   "c": "Covered",
+   "why": "10.8.1 defines the tolerance per client and per category, and 10.8.2 routes anything outside it for approval."
+  },
+  "10.6#1": {
+   "c": "Covered",
+   "why": "10.9.1 prepares the journal using the client's accounts, which is where the purchase's nature is decided."
+  },
+  "10.6#2": {
+   "c": "Covered",
+   "why": "10.9.1 uses the client's approved accounts."
+  },
+  "10.6#3": {
+   "c": "Covered",
+   "why": "10.9.1 applies the client's tax codes."
+  },
+  "10.6#4": {
+   "c": "Covered",
+   "why": "10.9.1 chooses the client's accounts, which is the expense-or-asset decision."
+  },
+  "10.6#5": {
+   "c": "Covered",
+   "why": "10.9.1 applies the client's dimensions, cost centre included."
+  },
+  "10.6#6": {
+   "c": "Covered",
+   "why": "10.16.1 creates the draft purchase invoice on the Site."
+  },
+  "10.6#7": {
+   "c": "Covered",
+   "why": "10.9.1 prepares the journal and 10.9.2 routes it through the WF-01 path rather than a parallel one."
+  },
+  "10.6#8": {
+   "c": "Covered",
+   "why": "10.9.3 records the draft and its evidence."
+  },
+  "10.7#1": {
+   "c": "Covered",
+   "why": "10.10.1 compares the client's supplier statement against the Site's ledger."
+  },
+  "10.7#2": {
+   "c": "Covered",
+   "why": "10.10.1 reads the Site's ledger for the supplier, which is the balance."
+  },
+  "10.7#3": {
+   "c": "Covered",
+   "why": "10.10.1 compares the statement's invoices against the ledger's."
+  },
+  "10.7#4": {
+   "c": "Covered",
+   "why": "10.10.1 compares the statement's payments against the ledger's."
+  },
+  "10.7#5": {
+   "c": "Covered",
+   "why": "10.10.1 compares every line of the statement, credit notes included, and 10.10.4 tests the duplicate-payment case."
+  },
+  "10.7#6": {
+   "c": "Covered",
+   "why": "10.10.2 records the differences, an invoice absent from the ledger among them."
+  },
+  "10.7#7": {
+   "c": "Covered",
+   "why": "10.10.2 records the differences, a payment absent from the statement among them."
+  },
+  "10.7#8": {
+   "c": "Covered",
+   "why": "10.10.3 produces the reconciliation statement for review."
+  },
+  "10.8#1": {
+   "c": "Covered",
+   "why": "10.11.1 computes the aging from the Site's data."
+  },
+  "10.8#2": {
+   "c": "Covered",
+   "why": "10.11.1 buckets by due date, which requires the due dates."
+  },
+  "10.8#3": {
+   "c": "Covered",
+   "why": "10.11.1 computes the aging buckets."
+  },
+  "10.8#4": {
+   "c": "Covered",
+   "why": "10.12.1 lists the amounts due in the next period by supplier and date."
+  },
+  "10.8#5": {
+   "c": "Covered",
+   "why": "10.12.2 distinguishes approved, unapproved and disputed items."
+  },
+  "10.8#6": {
+   "c": "Covered",
+   "why": "10.12.1 is the upcoming obligations list and 10.12.3 records its source and as-of time."
+  },
+  "10.8#7": {
+   "c": "Partially Covered",
+   "why": "10.11.3 produces the aging report but nothing compares a period against the previous one.",
+   "missing": "No comparative view against the previous period is specified for the aging or the obligations report."
+  },
+  "10.9#1": {
+   "c": "Covered",
+   "why": "10.13.1 proposes a payment run from approved, due items."
+  },
+  "10.9#2": {
+   "c": "Covered",
+   "why": "10.13.2 records the proposal with its constraints, the payment terms among them."
+  },
+  "10.9#3": {
+   "c": "Covered",
+   "why": "10.13.2 records the cash position as a constraint and 10.13.4 tests a proposal that exceeds it."
+  },
+  "10.9#4": {
+   "c": "Covered",
+   "why": "10.13.2 records the payment terms as a constraint."
+  },
+  "10.9#5": {
+   "c": "Covered",
+   "why": "10.13.1 proposes the run, which is the schedule."
+  },
+  "10.9#6": {
+   "c": "Covered",
+   "why": "10.13.1 is the payment proposal."
+  },
+  "10.9#7": {
+   "c": "Covered",
+   "why": "10.13.2 records the proposal and its approver, and 10.13.3 refuses one that includes an unapproved item."
+  },
+  "10.9#8": {
+   "c": "Covered",
+   "why": "10.15.1 proves the platform cannot execute a payment and 10.15.2 requires a human-approved instruction on the Site."
+  },
+  "10.10#1": {
+   "c": "Covered",
+   "why": "10.17.1 builds the AP scenario set that the sample is drawn from."
+  },
+  "10.10#2": {
+   "c": "Covered",
+   "why": "10.17.1 includes the duplicate scenario and 10.5.3 tests the re-sent invoice."
+  },
+  "10.10#3": {
+   "c": "Covered",
+   "why": "10.6.4 refuses a three-way match failure without an approved exception."
+  },
+  "10.10#4": {
+   "c": "Covered",
+   "why": "10.8.4 tests inside and outside tolerance."
+  },
+  "10.10#5": {
+   "c": "Covered",
+   "why": "10.17.2 runs each scenario against a real Site and records the result, and 10.10.4 tests the statement cases."
+  },
+  "10.10#6": {
+   "c": "Covered",
+   "why": "10.11.4 tests the aging boundary cases."
+  },
+  "10.10#7": {
+   "c": "Covered",
+   "why": "10.13.4 tests a proposal that exceeds available cash."
+  },
+  "10.10#8": {
+   "c": "Covered",
+   "why": "10.15.2 proves a payment entry needs a human-approved instruction and 10.15.4 proves a bank-detail change needs an approval."
+  },
+  "10.10#9": {
+   "c": "Covered",
+   "why": "10.16.4 tests the full AP cycle against a real Site."
   }
  }
 }
