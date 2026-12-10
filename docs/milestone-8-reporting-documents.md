@@ -31,20 +31,24 @@ founder's:
 | API field | Column in the database | Values |
 |---|---|---|
 | `review_status` | `finance.reporting_runs.validation_status` | `draft`, `pending_review`, `validated`, `rejected` |
-| `delivery_status` | `release_status` | `draft`, `released` |
+| `publication_status` | `release_status` | `draft`, `released` |
 
 They are the same two fields the pack defines; only the names differ, and the
 Founder's decision of 9 December 2026 is to keep the pack's column names with no
-rename migration. The API exposes `review_status` and `delivery_status` and
+rename migration. The API exposes `review_status` and `publication_status` and
 never the column names: the translation lives in one model (`ReportingRunOut`),
 it is written out in `docs/api-contracts.md` and per column in
 `docs/data-dictionary.md`, and two tests fail if a raw column name reaches a
 response body or the published schema. `docs.document_extractions.validation_status`
 is a different column of a different table and keeps its pack name.
 
+`publication_status = released` means the report was issued inside the system, not
+that the client received it: delivery, sending the report out, is a separate step
+that is not built, and no field claims it.
+
 Lifecycle, as he stated it:
 
-1. a new report is a draft (review `draft`, delivery `draft`);
+1. a new report is a draft (review `draft`, publication `draft`);
 2. sending it for review puts it in `pending_review` (`POST
    /reporting-runs/{id}/submit-review`; the pack does not name this verb, so the
    path is this project's choice);
@@ -273,7 +277,8 @@ The exact rule set, stated so it can be answered without reading code:
   chart of accounts exists for any client, so no real transaction can be
   promoted yet: the table is empty and the promotion refuses, which is the
   intended behaviour until the founder supplies rules.
-* **Report delivery.** `release` records the delivery state and the release time.
+* **Report delivery.** `release` records the publication state
+  (`publication_status`) and the release time.
   It does not render a report, produce a PDF, or send anything to the client;
   those need a rendering step and a delivery channel that are not built.
 * **Upload scanning.** No malware scan or format validation beyond size and
