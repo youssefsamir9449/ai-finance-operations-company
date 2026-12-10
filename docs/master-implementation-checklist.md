@@ -2555,3 +2555,773 @@ The reconciliation statement, the matched and unmatched records, the posted jour
 
 - Whether bank feeds are added before file import is proven (FD-25).
 - Which accrual and depreciation policies are defaults versus client-specific.
+
+---
+
+## 13. Build Month-End and Year-End Closing
+
+### Objective
+
+Close a period on a schedule, with every required step evidenced, reviewed, approved and locked, so the numbers a client sees are final and reproducible.
+
+### Existing implementation status
+
+`Missing`. `finance.closing_periods` is a model with no workflow, no checklist, no calendar, no lock control and no closing reports. Period closing on a Site is an ERPNext capability that the platform must drive, not duplicate.
+
+### Detailed checklist
+
+#### 13.1 Monthly and yearly closing workflows
+
+- [ ] 13.1.1 Transcribe WF-06 from the service delivery blueprint into a workflow definition for both month-end and year-end.
+- [ ] 13.1.2 Define the steps, owners, inputs and outputs per close type.
+- [ ] 13.1.3 Register the executors.
+- [ ] 13.1.4 Define the difference between a month-end close and a year-end close explicitly.
+
+#### 13.2 Closing calendar
+
+- [ ] 13.2.1 Define the close calendar per client from the engagement terms.
+- [ ] 13.2.2 Publish the calendar to the client in the portal.
+- [ ] 13.2.3 Notify the client of the inputs needed and their deadlines.
+- [ ] 13.2.4 Track the calendar against actual completion and record slippage.
+
+#### 13.3 Closing checklist
+
+- [ ] 13.3.1 Define the checklist items per close, with the evidence each requires.
+- [ ] 13.3.2 Make each item owner-assigned and time-stamped.
+- [ ] 13.3.3 Refuse to close with an open checklist item unless an approved exception exists.
+- [ ] 13.3.4 Record the checklist as the close's evidence bundle.
+
+#### 13.4 Transaction completeness
+
+- [ ] 13.4.1 Define the completeness checks: documents received against expected volume, unposted items, unapplied cash.
+- [ ] 13.4.2 Run them and record the result.
+- [ ] 13.4.3 Route an incomplete close to the client with a specific list of what is missing.
+
+#### 13.5 Bank and subledger reconciliations
+
+- [ ] 13.5.1 Require every bank account reconciled before close.
+- [ ] 13.5.2 Require AP and AR subledgers reconciled to the control accounts.
+- [ ] 13.5.3 Record each reconciliation's review.
+- [ ] 13.5.4 Refuse a close with an unreconciled account.
+
+#### 13.6 Accruals, prepayments and fixed assets
+
+- [ ] 13.6.1 Require the period's accruals, prepayment amortisation and depreciation to be posted.
+- [ ] 13.6.2 Record each posting with its evidence.
+- [ ] 13.6.3 Verify the balances against the policy.
+
+#### 13.7 Intercompany balances
+
+- [ ] 13.7.1 Require intercompany balances reconciled for multi-entity clients.
+- [ ] 13.7.2 Record the eliminations.
+- [ ] 13.7.3 Refuse a close with a one-sided intercompany balance.
+
+#### 13.8 Trial balance review
+
+- [ ] 13.8.1 Retrieve the trial balance at close and record the retrieval time.
+- [ ] 13.8.2 Review unusual balances, new accounts and zero-activity accounts.
+- [ ] 13.8.3 Record the review's findings.
+
+#### 13.9 Adjusting journals
+
+- [ ] 13.9.1 Prepare the adjustments the review identifies.
+- [ ] 13.9.2 Route them through review and approval.
+- [ ] 13.9.3 Post and confirm them.
+- [ ] 13.9.4 Re-retrieve the trial balance after adjustments.
+
+#### 13.10 Closing exceptions
+
+- [ ] 13.10.1 Define the exception categories that block a close.
+- [ ] 13.10.2 Require a resolution or an approved deferral per exception.
+- [ ] 13.10.3 Record the decision and its owner.
+
+#### 13.11 Quality review
+
+- [ ] 13.11.1 Define RC-01 and RC-02's close review.
+- [ ] 13.11.2 Prove reviewer independence.
+- [ ] 13.11.3 Record the review's conclusion and its evidence.
+
+#### 13.12 Approval
+
+- [ ] 13.12.1 Route the close for the approvals the client's matrix requires.
+- [ ] 13.12.2 Bind the approval to the closed figures' hash.
+- [ ] 13.12.3 Record the approval and its conditions.
+
+#### 13.13 ERPNext period closing
+
+- [ ] 13.13.1 Drive the Site's period closing through the adapter, not by hand.
+- [ ] 13.13.2 Record the Site's response and its period status.
+- [ ] 13.13.3 Verify the period is closed by reading it back.
+
+#### 13.14 Period lock controls
+
+- [ ] 13.14.1 Refuse any posting into a closed period, in the platform and on the Site.
+- [ ] 13.14.2 Define the reopening procedure and who may authorise it.
+- [ ] 13.14.3 Record every reopen with its reason and approver.
+- [ ] 13.14.4 Test the posting refusal and the reopen path.
+
+#### 13.15 Closing reports
+
+- [ ] 13.15.1 Produce the close pack: trial balance, reconciliations, adjustments, statements.
+- [ ] 13.15.2 Record the pack's contents and their sources.
+- [ ] 13.15.3 Deliver the pack to the client through workstream 14's path.
+
+#### 13.16 Evidence archiving
+
+- [ ] 13.16.1 Archive the close's evidence bundle immutably.
+- [ ] 13.16.2 Record the archive location and the retention period.
+- [ ] 13.16.3 Prove the archive is retrievable for an audit.
+
+### Dependencies
+
+Workstreams 10, 11, 12. Blocks 14.
+
+### Expected deliverables
+
+1. A close workflow with a calendar and a checklist.
+2. Completeness, reconciliation and review gates that cannot be skipped.
+3. Site period closing driven through the adapter, with a verified read-back.
+4. An immutable close pack.
+
+### Acceptance criteria
+
+- [ ] One real period is closed end to end on a real Site, with the checklist fully evidenced.
+- [ ] A close is impossible with an unreconciled bank account or an open blocking exception.
+- [ ] The Site's period is verified closed by read-back.
+- [ ] The close pack is archived and retrievable.
+- [ ] Reopening a period requires an approval and is audited.
+
+### Required testing
+
+- [ ] A full close rehearsal on a non-customer Site.
+- [ ] Refusal tests for each blocking condition.
+- [ ] Period-lock test: posting into a closed period is refused.
+- [ ] Archive retrieval test.
+
+### Evidence of completion
+
+The closed period on the Site with its read-back, the checklist with evidence per line, the approvals, and the archived pack.
+
+### Deferred decisions
+
+- The close calendar for the first client (an engagement input).
+- Whether the platform ever reopens a closed period itself (FD-26).
+
+---
+
+## 14. Build Financial and Management Reporting
+
+### Objective
+
+Produce the statements and management reports a client's package promises, from the Site's data, with review, approval, versioning and delivery, and with every figure traceable.
+
+### Existing implementation status
+
+`Partially implemented`. `reporting.reporting_runs` exists with `review_status` and `publication_status` exposed as `review_status` and `publication_status` in the API; release requires an approved request; `tests/test_reporting.py` covers the state machine. Missing: report definitions, rendering to PDF or Excel, delivery to a client, delivery tracking, comparatives, ratios, commentary, and supporting schedules. The portal shows a released report; nothing sends one.
+
+### Detailed checklist
+
+#### 14.1 Reporting requirements by service package
+
+- [ ] 14.1.1 Map each package to the reports it promises, with frequency and deadline.
+- [ ] 14.1.2 Record which reports are standard and which are add-ons.
+- [ ] 14.1.3 Record the client's specific requirements at onboarding.
+- [ ] 14.1.4 Refuse to produce a report outside the contracted package.
+
+#### 14.2 Data source definitions
+
+- [ ] 14.2.1 Define the source of every report line: Site trial balance, Site ledger, platform evidence.
+- [ ] 14.2.2 Record the retrieval time per report.
+- [ ] 14.2.3 Forbid a computed figure with no source.
+- [ ] 14.2.4 Test a report generated after a period change and prove the source is the closed period.
+
+#### 14.3 Balance Sheet
+
+- [ ] 14.3.1 Define the mapping from the chart of accounts to balance sheet lines.
+- [ ] 14.3.2 Generate the statement from Site data.
+- [ ] 14.3.3 Verify it balances and ties to the trial balance.
+- [ ] 14.3.4 Test with a multi-entity client.
+
+#### 14.4 Income Statement
+
+- [ ] 14.4.1 Define the line mapping and the presentation order.
+- [ ] 14.4.2 Generate from Site data for the period.
+- [ ] 14.4.3 Verify against the trial balance movement.
+- [ ] 14.4.4 Test a period with a prior-period adjustment.
+
+#### 14.5 Cash Flow Statement
+
+- [ ] 14.5.1 Choose the method (direct or indirect) per client and record it.
+- [ ] 14.5.2 Generate from Site data and bank movements.
+- [ ] 14.5.3 Reconcile the closing cash to the balance sheet.
+- [ ] 14.5.4 Test the reconciliation.
+
+#### 14.6 Statement of Changes in Equity
+
+- [ ] 14.6.1 Define the equity movements to report.
+- [ ] 14.6.2 Generate and reconcile to the balance sheet.
+- [ ] 14.6.3 Test a period with a dividend and a revaluation.
+
+#### 14.7 Comparative financial statements
+
+- [ ] 14.7.1 Support prior-period and prior-year comparatives from Site data or the captured history.
+- [ ] 14.7.2 Record which comparatives are Site-sourced and which are referenced.
+- [ ] 14.7.3 Test a comparative where the prior period is not in the Site.
+
+#### 14.8 Financial ratios
+
+- [ ] 14.8.1 Define the ratio set and their formulas.
+- [ ] 14.8.2 Compute from the statements, not from separate queries.
+- [ ] 14.8.3 Record the definition version used.
+- [ ] 14.8.4 Test a ratio at a zero-denominator boundary.
+
+#### 14.9 KPIs
+
+- [ ] 14.9.1 Define the KPI set per package.
+- [ ] 14.9.2 Record each KPI's source and formula.
+- [ ] 14.9.3 Test the KPI against a hand-computed value.
+
+#### 14.10 Management accounts
+
+- [ ] 14.10.1 Define the management pack: P&L by dimension, cash, AR/AP, commentary.
+- [ ] 14.10.2 Generate it from Site data.
+- [ ] 14.10.3 Include the variance against budget where FP&A provides one.
+
+#### 14.11 Financial commentary
+
+- [ ] 14.11.1 Define what commentary the agent writes and what it must never assert without data.
+- [ ] 14.11.2 Require every claim in the commentary to cite the figure it refers to.
+- [ ] 14.11.3 Route the commentary through review.
+- [ ] 14.11.4 Test that a claim with no supporting figure is refused.
+
+#### 14.12 Supporting schedules
+
+- [ ] 14.12.1 Define the schedules a report needs (fixed assets, debt, tax, related parties).
+- [ ] 14.12.2 Generate them from evidence and Site data.
+- [ ] 14.12.3 Reconcile each schedule to the statement line it supports.
+
+#### 14.13 Trial balance reconciliation
+
+- [ ] 14.13.1 Reconcile every statement to the trial balance it came from.
+- [ ] 14.13.2 Record the reconciliation as part of the report's evidence.
+- [ ] 14.13.3 Refuse to release a report that does not reconcile.
+
+#### 14.14 Independent report review
+
+- [ ] 14.14.1 Define RC-04's review checklist for statements.
+- [ ] 14.14.2 Prove reviewer independence.
+- [ ] 14.14.3 Record the decision with its evidence.
+
+#### 14.15 PDF generation
+
+- [ ] 14.15.1 Render the statements to PDF with the client's branding and the correct language.
+- [ ] 14.15.2 Record the renderer, the template version and the output hash.
+- [ ] 14.15.3 Test Arabic rendering, including right-to-left tables and numerals.
+
+#### 14.16 Excel generation
+
+- [ ] 14.16.1 Export the statements and schedules to Excel with live formulas where useful.
+- [ ] 14.16.2 Record the template version and the output hash.
+- [ ] 14.16.3 Test that the Excel figures match the PDF and the Site.
+
+#### 14.17 Report versioning
+
+- [ ] 14.17.1 Version every report and keep prior versions retrievable.
+- [ ] 14.17.2 Record what changed between versions and why.
+- [ ] 14.17.3 Refuse to overwrite a released report.
+
+#### 14.18 Approval and publication
+
+- [ ] 14.18.1 Route the report for review and approval.
+- [ ] 14.18.2 Bind the approval to the rendered artefact's hash.
+- [ ] 14.18.3 Record publication with its time and actor.
+
+#### 14.19 Client delivery
+
+- [ ] 14.19.1 Implement delivery: portal publication, email, or both, per the client's preference.
+- [ ] 14.19.2 Record delivery state, time, channel and reference.
+- [ ] 14.19.3 Record client receipt where the channel supports it.
+- [ ] 14.19.4 Test a failed delivery and its retry.
+
+#### 14.20 Functional tests
+
+- [ ] 14.20.1 Build a reporting scenario set: single entity, multi-entity, foreign currency, prior-period adjustment.
+- [ ] 14.20.2 Run each against a real Site and record the output.
+- [ ] 14.20.3 Record every figure's trace to its source.
+
+### Dependencies
+
+Workstreams 9, 12, 13. Blocks 15, 16, 21.
+
+### Expected deliverables
+
+1. Report definitions per package with line mappings.
+2. Statement generation from Site data, reconciled to the trial balance.
+3. PDF and Excel rendering, including Arabic.
+4. Review, approval, versioning and delivery with tracking.
+
+### Acceptance criteria
+
+- [ ] A client's monthly pack is generated from a closed period, reviewed, approved and delivered.
+- [ ] Every figure traces to a Site retrieval and a trial balance line.
+- [ ] A report that does not reconcile cannot be released.
+- [ ] Arabic rendering is correct and reviewed by a reader of Arabic.
+- [ ] Delivery is tracked, including failure.
+
+### Required testing
+
+- [ ] The scenario set in 14.20.
+- [ ] Reconciliation refusals.
+- [ ] Rendering comparison across PDF, Excel and Site.
+- [ ] Delivery failure and retry.
+
+### Evidence of completion
+
+The rendered pack, the reconciliation record, the approval, the delivery record, and the client's receipt where available.
+
+### Deferred decisions
+
+- Which delivery channel the first client wants (an engagement input).
+- Whether commentary is agent-written for v1 or template-driven (FD-27).
+
+---
+
+## 15. Build Treasury and Cash Management
+
+### Objective
+
+Tell a client where its cash is, where it will be, and where the gaps are, from real bank and ledger data, without ever moving money.
+
+### Existing implementation status
+
+`Missing`. No cash position, no forecast, no multi-currency balance view, no liquidity analysis, no scenario analysis. Bank statement data exists only as imported files (workstream 12).
+
+### Detailed checklist
+
+#### 15.1 Bank and cash data sources
+
+- [ ] 15.1.1 Define the sources: bank statements, Site ledger, client-provided forecasts.
+- [ ] 15.1.2 Record the freshness requirement per source.
+- [ ] 15.1.3 Record the accounts covered and the ones excluded.
+- [ ] 15.1.4 Test a report generated from a stale source and prove it says so.
+
+#### 15.2 Cash position
+
+- [ ] 15.2.1 Compute the position per account and per currency from the latest statement and the ledger.
+- [ ] 15.2.2 Record the as-of time and the source per account.
+- [ ] 15.2.3 Present the position with its staleness.
+- [ ] 15.2.4 Test a position where the statement is older than the ledger.
+
+#### 15.3 Multi-currency balances
+
+- [ ] 15.3.1 Report balances in the account currency and the functional currency.
+- [ ] 15.3.2 Use the Site's rates and record the rate date.
+- [ ] 15.3.3 Test a rate change between statement and report.
+
+#### 15.4 Cash flow forecasting
+
+- [ ] 15.4.1 Define the forecast horizon per package.
+- [ ] 15.4.2 Build the forecast from receivables, payables and known commitments.
+- [ ] 15.4.3 Record the assumptions and their source.
+- [ ] 15.4.4 Test the forecast against the following month's actuals.
+
+#### 15.5 Expected receipts
+
+- [ ] 15.5.1 Derive expected receipts from AR aging and payment terms.
+- [ ] 15.5.2 Record the confidence per receipt.
+- [ ] 15.5.3 Test a receipt that is disputed and should not be counted.
+
+#### 15.6 Upcoming payments
+
+- [ ] 15.6.1 Derive upcoming payments from AP aging and approved proposals.
+- [ ] 15.6.2 Distinguish approved from unapproved obligations.
+- [ ] 15.6.3 Test a payment that is due before cash arrives.
+
+#### 15.7 Liquidity analysis
+
+- [ ] 15.7.1 Compute the liquidity position over the horizon.
+- [ ] 15.7.2 Identify the minimum cash point and its date.
+- [ ] 15.7.3 Record the analysis's assumptions.
+
+#### 15.8 Cash shortfall detection
+
+- [ ] 15.8.1 Define the shortfall threshold per client.
+- [ ] 15.8.2 Detect and escalate a projected shortfall.
+- [ ] 15.8.3 Record the escalation and the client's response.
+- [ ] 15.8.4 Test a shortfall that appears only under a delayed receipt.
+
+#### 15.9 Scenario analysis
+
+- [ ] 15.9.1 Support scenarios: delayed receipts, early payments, currency movement.
+- [ ] 15.9.2 Record each scenario's assumptions and output.
+- [ ] 15.9.3 Present scenarios side by side with the base case.
+
+#### 15.10 Treasury reporting
+
+- [ ] 15.10.1 Produce the treasury report for the client's package.
+- [ ] 15.10.2 Route it through review.
+- [ ] 15.10.3 Deliver it through workstream 14's path.
+
+#### 15.11 Independent review
+
+- [ ] 15.11.1 Define the treasury review checklist.
+- [ ] 15.11.2 Prove reviewer independence.
+- [ ] 15.11.3 Record the review decision.
+
+#### 15.12 Restrictions on bank execution
+
+- [ ] 15.12.1 Prove the platform holds no bank credential that can move money.
+- [ ] 15.12.2 Prove no agent can initiate a transfer.
+- [ ] 15.12.3 Record the boundary in the client agreement and in the portal.
+- [ ] 15.12.4 Test an attempted transfer initiation and prove it is refused and audited.
+
+### Dependencies
+
+Workstreams 10, 11, 12. Blocks 16, 21.
+
+### Expected deliverables
+
+1. A cash position with source and staleness per account.
+2. A forecast with recorded assumptions.
+3. Shortfall detection and escalation.
+4. A treasury report delivered through the standard path.
+
+### Acceptance criteria
+
+- [ ] The cash position matches the client's bank statements at the as-of time.
+- [ ] The forecast's assumptions are visible and testable.
+- [ ] A projected shortfall is detected and escalated.
+- [ ] No money movement capability exists in the platform, proven by test.
+
+### Required testing
+
+- [ ] Position accuracy test against a statement.
+- [ ] Forecast back-test against actuals.
+- [ ] Shortfall detection test.
+- [ ] Refusal test for transfer initiation.
+
+### Evidence of completion
+
+The treasury report with its sources, the forecast with assumptions, the escalation record, and the refusal test result.
+
+### Deferred decisions
+
+- Whether bank feeds replace file import for treasury (FD-25).
+- Whether the platform ever holds a read-only bank credential (a security decision).
+
+---
+
+## 16. Build Financial Planning and Analysis
+
+### Objective
+
+Give a client a budget, a forecast and a variance analysis that ties to its actual ledger, and profitability views by customer, product, branch and project.
+
+### Existing implementation status
+
+`Missing` for client FP&A. `monitoring.budgets` is agent cost control, not a client budget; there is no budget structure, no template, no forecast, no variance analysis and no profitability view.
+
+### Detailed checklist
+
+#### 16.1 Budget structure
+
+- [ ] 16.1.1 Define the budget dimensions: entity, period, account, cost centre, project.
+- [ ] 16.1.2 Define the budget versions (original, revised, approved).
+- [ ] 16.1.3 Record who may change a budget and with which approval.
+- [ ] 16.1.4 Test a revised budget that keeps the original retrievable.
+
+#### 16.2 Budget templates
+
+- [ ] 16.2.1 Build a template per client type, mapped to the chart of accounts.
+- [ ] 16.2.2 Support import from the client's spreadsheet.
+- [ ] 16.2.3 Validate the import against the chart and the dimensions.
+- [ ] 16.2.4 Test an import with an unknown account and with a duplicate line.
+
+#### 16.3 Historical financial data
+
+- [ ] 16.3.1 Use the closed periods from the Site as the baseline.
+- [ ] 16.3.2 Record the periods used and their closure state.
+- [ ] 16.3.3 Refuse a baseline from an open period.
+
+#### 16.4 Budget assumptions
+
+- [ ] 16.4.1 Capture the assumptions: growth, pricing, headcount, inflation, currency.
+- [ ] 16.4.2 Make each assumption a named, editable input.
+- [ ] 16.4.3 Record the assumption set version with every budget.
+- [ ] 16.4.4 Test a change in one assumption and its effect on the budget.
+
+#### 16.5 Revenue budgets
+
+- [ ] 16.5.1 Build the revenue budget from volume and price assumptions.
+- [ ] 16.5.2 Map it to the revenue accounts.
+- [ ] 16.5.3 Test a budget with a mix change.
+
+#### 16.6 Expense budgets
+
+- [ ] 16.6.1 Build fixed and variable expense budgets.
+- [ ] 16.6.2 Map them to the expense accounts and cost centres.
+- [ ] 16.6.3 Test a budget with a step cost mid-year.
+
+#### 16.7 Cost centre and project budgets
+
+- [ ] 16.7.1 Build budgets per cost centre and per project.
+- [ ] 16.7.2 Reconcile the sum to the entity budget.
+- [ ] 16.7.3 Test an allocation that crosses cost centres.
+
+#### 16.8 Budget review and approval
+
+- [ ] 16.8.1 Route the budget for review and approval.
+- [ ] 16.8.2 Bind the approval to the budget version's hash.
+- [ ] 16.8.3 Record the approval and the effective date.
+
+#### 16.9 Financial forecasting
+
+- [ ] 16.9.1 Build the forecast from actuals plus assumptions, not from the budget alone.
+- [ ] 16.9.2 Record the forecast's method and inputs.
+- [ ] 16.9.3 Test a forecast revised mid-year.
+
+#### 16.10 Rolling forecasts
+
+- [ ] 16.10.1 Define the rolling horizon and the refresh cadence.
+- [ ] 16.10.2 Refresh from the latest closed period.
+- [ ] 16.10.3 Record each refresh and its delta.
+
+#### 16.11 Actual versus budget
+
+- [ ] 16.11.1 Compute the variance by account, dimension and period.
+- [ ] 16.11.2 Record the source of the actuals and the retrieval time.
+- [ ] 16.11.3 Test a variance at a period boundary.
+
+#### 16.12 Actual versus forecast
+
+- [ ] 16.12.1 Compute the variance against the latest forecast.
+- [ ] 16.12.2 Record which forecast version was used.
+
+#### 16.13 Variance analysis
+
+- [ ] 16.13.1 Decompose the variance by price, volume and mix where the data allows.
+- [ ] 16.13.2 Record the decomposition method.
+- [ ] 16.13.3 Require the analysis to state what it cannot explain.
+
+#### 16.14 Profitability by customer
+
+- [ ] 16.14.1 Compute revenue and direct cost per customer.
+- [ ] 16.14.2 Record the allocation rules used.
+- [ ] 16.14.3 Test a customer with a return and a discount.
+
+#### 16.15 Profitability by product
+
+- [ ] 16.15.1 Compute revenue and cost per product or service line.
+- [ ] 16.15.2 Record the allocation rules.
+- [ ] 16.15.3 Test a product with shared costs.
+
+#### 16.16 Branch and project profitability
+
+- [ ] 16.16.1 Compute profitability per branch and per project.
+- [ ] 16.16.2 Record the allocation basis.
+- [ ] 16.16.3 Test a project that spans two periods.
+
+#### 16.17 Scenario analysis
+
+- [ ] 16.17.1 Define the scenarios the client cares about.
+- [ ] 16.17.2 Compute each scenario's effect on the statements.
+- [ ] 16.17.3 Present the scenarios with their assumptions.
+
+#### 16.18 Management insights
+
+- [ ] 16.18.1 Define the insight set the agent produces (trends, outliers, risks).
+- [ ] 16.18.2 Require every insight to cite its figures.
+- [ ] 16.18.3 Route insights through review before delivery.
+
+#### 16.19 Evidence and traceability
+
+- [ ] 16.19.1 Record every input, assumption, version and calculation for each output.
+- [ ] 16.19.2 Make an output reproducible from its recorded inputs.
+- [ ] 16.19.3 Test reproduction of one budget and one variance report.
+
+### Dependencies
+
+Workstreams 14, 15. Blocks 21.
+
+### Expected deliverables
+
+1. A budget model with dimensions, versions and approval.
+2. A forecast built from actuals and assumptions.
+3. Variance, profitability and scenario outputs.
+4. A reproducible evidence trail per output.
+
+### Acceptance criteria
+
+- [ ] A client budget is built, approved and compared against actuals from the Site.
+- [ ] Every output is reproducible from its recorded inputs.
+- [ ] Profitability views reconcile to the statements.
+- [ ] An insight without a cited figure is refused.
+
+### Required testing
+
+- [ ] Reproduction test from recorded inputs.
+- [ ] Reconciliation of profitability to the P&L.
+- [ ] Scenario consistency tests.
+
+### Evidence of completion
+
+The approved budget, the variance report with its sources, the profitability view with its allocations, and the reproduction record.
+
+### Deferred decisions
+
+- Which allocation method is the default (a professional decision per client).
+- Whether FP&A insights are agent-written for v1 (FD-27).
+
+---
+
+## 17. Build Specialized Financial Services
+
+### Objective
+
+Deliver payroll, cost accounting and tax support within the client's contracted scope, with the same review, approval and evidence discipline as the core cycle.
+
+### Existing implementation status
+
+`Missing` for all three. No payroll model, no cost accounting model, no tax module. The roles exist in the workforce specification; nothing executes them.
+
+### Detailed checklist
+
+#### 17.1 Service activation by contracted scope
+
+- [ ] 17.1.1 Record which specialised services each engagement includes.
+- [ ] 17.1.2 Refuse a specialised workflow for a client that has not contracted it.
+- [ ] 17.1.3 Record the activation and its approver.
+
+#### 17.2 Payroll: employee master data
+
+- [ ] 17.2.1 Define the employee record: identity, contract, salary structure, bank details, tax identifiers.
+- [ ] 17.2.2 Capture it at onboarding and keep it current.
+- [ ] 17.2.3 Restrict access to payroll data to the payroll roles only.
+- [ ] 17.2.4 Record every read of payroll data in the audit trail.
+
+#### 17.3 Payroll: attendance and leave
+
+- [ ] 17.3.1 Capture attendance and leave inputs per period.
+- [ ] 17.3.2 Validate them against the contract terms.
+- [ ] 17.3.3 Record the source of each input.
+
+#### 17.4 Payroll: components and calculations
+
+- [ ] 17.4.1 Define the earnings and deduction components per client.
+- [ ] 17.4.2 Compute gross, deductions, employer contributions and net.
+- [ ] 17.4.3 Record every rate used and its source and effective date.
+- [ ] 17.4.4 Test a mid-period joiner, a leaver and a salary change.
+
+#### 17.5 Payroll: variance detection
+
+- [ ] 17.5.1 Compare the period's payroll against the previous period.
+- [ ] 17.5.2 Flag an unexplained variance above a threshold.
+- [ ] 17.5.3 Record the explanation and its approver.
+
+#### 17.6 Payroll: register and journals
+
+- [ ] 17.6.1 Produce the payroll register.
+- [ ] 17.6.2 Prepare the payroll journal with its accounts and cost centres.
+- [ ] 17.6.3 Post it through the approved path.
+- [ ] 17.6.4 Test the journal against the register total.
+
+#### 17.7 Payroll: review, approval and privacy
+
+- [ ] 17.7.1 Route payroll through independent review and the client's approval.
+- [ ] 17.7.2 Define the data privacy rules for payroll, including retention and access.
+- [ ] 17.7.3 Prove payroll data never appears in a company-scoped context or an unrelated report.
+- [ ] 17.7.4 Record the privacy decision and its owner.
+
+#### 17.8 Cost accounting: cost elements and centres
+
+- [ ] 17.8.1 Define the cost elements and their mapping to accounts.
+- [ ] 17.8.2 Define cost centres and their hierarchy.
+- [ ] 17.8.3 Record the mapping to the Site's dimensions.
+
+#### 17.9 Cost accounting: direct and indirect costs
+
+- [ ] 17.9.1 Classify costs as direct or indirect per client policy.
+- [ ] 17.9.2 Record the classification rules.
+- [ ] 17.9.3 Test a cost that changes classification between periods.
+
+#### 17.10 Cost accounting: allocation rules
+
+- [ ] 17.10.1 Define the allocation bases and rules.
+- [ ] 17.10.2 Compute the allocations.
+- [ ] 17.10.3 Record the allocation and its basis per period.
+- [ ] 17.10.4 Test an allocation that leaves a residual balance.
+
+#### 17.11 Cost accounting: unit cost and project costing
+
+- [ ] 17.11.1 Compute unit cost where the client produces goods or services.
+- [ ] 17.11.2 Compute project cost and margin.
+- [ ] 17.11.3 Record the method and its inputs.
+
+#### 17.12 Cost accounting: cost variance and reporting
+
+- [ ] 17.12.1 Compute the cost variance against standard or budget.
+- [ ] 17.12.2 Produce the cost report.
+- [ ] 17.12.3 Route it through review and delivery.
+
+#### 17.13 Tax: country-specific setup
+
+- [ ] 17.13.1 Record the tax regime per client jurisdiction, from an authoritative source at a stated date.
+- [ ] 17.13.2 Configure the tax codes on the Site.
+- [ ] 17.13.3 Record the configuration and its source.
+
+#### 17.14 Tax: periods and data collection
+
+- [ ] 17.14.1 Define the tax periods and deadlines per jurisdiction.
+- [ ] 17.14.2 Collect the transaction data per period from the Site.
+- [ ] 17.14.3 Record the collection and its completeness checks.
+
+#### 17.15 Tax: reconciliation and calculations
+
+- [ ] 17.15.1 Reconcile accounting profit to taxable profit with the adjustments.
+- [ ] 17.15.2 Compute the tax per the applicable rules, recording every rate and reference.
+- [ ] 17.15.3 Produce the supporting schedules.
+- [ ] 17.15.4 Test a period with a non-deductible expense and a carried-forward loss.
+
+#### 17.16 Tax: deadlines, review and approval
+
+- [ ] 17.16.1 Track the deadlines and escalate before they pass.
+- [ ] 17.16.2 Require professional review of every tax computation.
+- [ ] 17.16.3 Record the reviewer's qualification and the approval.
+- [ ] 17.16.4 Record the boundary: the platform does not file a return or represent the client before an authority.
+- [ ] 17.16.5 Test an attempted filing action and prove it is refused.
+
+### Dependencies
+
+Workstreams 9, 12, 13. Blocks 21.
+
+### Expected deliverables
+
+1. Payroll with a register, journal, review and privacy controls.
+2. Cost accounting with elements, allocation and variance.
+3. Tax support with reconciliation, schedules and a hard boundary at filing.
+4. Per-engagement activation that cannot be bypassed.
+
+### Acceptance criteria
+
+- [ ] One payroll period is processed, reviewed, approved and posted with a register that ties to the journal.
+- [ ] Payroll data is inaccessible outside the payroll scope, proven by test.
+- [ ] Cost allocations reconcile to the ledger.
+- [ ] A tax computation is reviewed by a qualified person and recorded as reviewed.
+- [ ] No filing or representation action exists in the platform, proven by test.
+
+### Required testing
+
+- [ ] Payroll calculation tests for joiner, leaver and change cases.
+- [ ] Privacy and access tests for payroll data.
+- [ ] Allocation reconciliation test.
+- [ ] Tax reconciliation test with a hand-computed expectation.
+- [ ] Refusal test for filing.
+
+### Evidence of completion
+
+The posted payroll journal with its register, the allocation report, the reviewed tax computation with its reviewer, and the refusal test result.
+
+### Deferred decisions
+
+- Which jurisdictions are supported at launch (FD-28).
+- Whether payroll is in the first package or an add-on only.
