@@ -39,8 +39,8 @@ way, and four of its figures did not reconcile. Each is resolved here:
 
 | Verdict | Requirements | Definition |
 | --- | --- | --- |
-| Preserved | 406 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
-| Merged | 1203 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
+| Preserved | 404 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
+| Merged | 1205 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
 | Missing, then added | 116 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
 | Deferred | 2 | Deliberately not carried, with the reason recorded below. |
 | **Total atomic requirements** | **1727** | From 1726 source entries; one composite entry was split into two. |
@@ -55,11 +55,11 @@ as carried.
 
 | Classification | Requirements | Definition |
 | --- | --- | --- |
-| Covered | 289 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
+| Covered | 317 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
 | Partially Covered | 0 | The task does part of the requirement; the uncovered part is recorded against it. |
 | Not Covered | 0 | No task does what the requirement asks. |
 | Deferred | 2 | Postponed by a recorded decision, with the basis and the condition for reopening it. |
-| Unreviewed | 1436 | Not yet read against its task. The audit is not finished while this is above zero. |
+| Unreviewed | 1408 | Not yet read against its task. The audit is not finished while this is above zero. |
 | **Total** | **1727** | |
 
 ## The eleven figures
@@ -70,15 +70,15 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- | --- |
 | 1 | Source-plan entries | 1726 | Bullets in the source plan, in order. |
 | 2 | Atomic requirements | 1727 | Source entries after documented splits; one entry (1.2#5) splits into two. |
-| 3 | Preserved | 406 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
-| 4 | Merged | 1203 | Atomic requirements sharing a baseline task, or carried by several tasks. |
+| 3 | Preserved | 404 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
+| 4 | Merged | 1205 | Atomic requirements sharing a baseline task, or carried by several tasks. |
 | 5 | Missing, then added | 116 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
 | 6 | Deferred | 2 | Atomic requirements not carried, with a recorded reason. |
 | 7 | Distinct checklist tasks referenced | 878 | Tasks named by any row, counted once. |
 | 8 | Of those, in the baseline | 812 | Referenced tasks that already existed. |
 | 9 | Of those, added by this branch | 66 | Referenced tasks this branch adds; equal to the number of added tasks. |
 | 10 | Expansion tasks | 688 | Numbered tasks in the checklist that no source requirement names. |
-| 11 | Tasks carrying more than one requirement | 401 | Tasks named by two or more atomic requirements. |
+| 11 | Tasks carrying more than one requirement | 402 | Tasks named by two or more atomic requirements. |
 
 ## How the figures reconcile
 
@@ -104,7 +104,7 @@ Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 | 2 | Separate Company Agents from Client Finance  | 50 | 50 | 10 | 37 | 3 | 0 | 76 |
 | 3 | Fix Agent Instance Isolation and Runtime | 39 | 39 | 14 | 17 | 8 | 0 | 58 |
 | 4 | Build Secret Management | 33 | 33 | 14 | 17 | 2 | 0 | 54 |
-| 5 | Build the ERPNext Integration Adapter | 87 | 87 | 24 | 59 | 4 | 0 | 109 |
+| 5 | Build the ERPNext Integration Adapter | 87 | 87 | 22 | 61 | 4 | 0 | 109 |
 | 6 | Build the ERPNext Provisioning System | 90 | 90 | 16 | 59 | 15 | 0 | 88 |
 | 7 | Build Client Accounting Onboarding | 90 | 90 | 35 | 52 | 3 | 0 | 99 |
 | 8 | Build the Document Intelligence System | 91 | 91 | 37 | 49 | 5 | 0 | 105 |
@@ -255,7 +255,7 @@ each requirement survives.
 | 4.4.1 | 4.4#1, 4.4#2 | Define the credential a Site needs: API key and secret, or a token, with its role and permissions. |
 | 4.4.3 | 4.4#3, 4.4#4, 4.5#5 | Store only a reference on the client's Site record, never the value. |
 | 4.6.1 | 1.10#4, 4.3#2, 4.5#6 | Define who may create, read metadata of, rotate and revoke a secret, and by which permission. |
-| 4.9.1 | 4.5#1, 4.5#3 | Define the redaction rules for logs, traces, error messages, model prompts and API responses. |
+| 4.9.1 | 4.5#1, 4.5#3, 5.7#9 | Define the redaction rules for logs, traces, error messages, model prompts and API responses. |
 | 4.11.1 | 4.6#7, 21.2#7 | Extend `assert_runtime_safe` to refuse production without a production secret provider. |
 | 5.1.1 | 5.1#1, 5.1#3 | Record the operations in `backend/app/integrations/accounting/base.py` and the capability mechanism, and list  |
 | 5.1.2 | 5.1#4, 5.1#5 | Record which Odoo adapter behaviours are provider-specific and which are generalisable. |
@@ -269,6 +269,7 @@ each requirement survives.
 | 5.12.1 | 5.4#5, 5.4#6 | Retrieve cost centres and projects with their identifiers. |
 | 5.18.1 | 5.6#1, 5.6#2, 5.6#5 | Implement submit (post) as a separate, approval-gated operation, never as a flag on create. |
 | 5.18.2 | 5.4#11, 5.4#12 | Implement status retrieval for every object the adapter creates. |
+| 5.18.4 | 5.5#8, 5.6#8 | Refuse to report "posted" without a confirmation retrieved from the Site. |
 | 5.19.1 | 5.5#6, 5.5#7, 5.6#7 | Define the mapping table: platform object, external doctype, external name, created at, last seen status. |
 | 5.20.3 | 5.7#8, 5.10#9 | Prove that a repeated request does not create a second document on the Site. |
 | 5.21.1 | 5.7#1, 5.7#2, 5.7#3, 5.7#4, 5.7#5, 5.7#6 | Classify every error the adapter can receive: validation, permission, period closed, duplicate, transport, ser |

@@ -494,7 +494,7 @@
     "5.14.3",
     "5.19.1",
     "5.19.1",
-    "5.13.4"
+    "5.13.4, 5.18.4"
    ],
    "reasons": {}
   },
@@ -522,7 +522,7 @@
     "5.21.1",
     "5.21.2",
     "5.20.3",
-    "5.21.3"
+    "5.21.3, 4.9.1"
    ],
    "reasons": {}
   },
@@ -3250,19 +3250,19 @@
   },
   "5.10#1": {
    "c": "Covered",
-   "why": "5.4.5 adds unit tests per operation against a recording stub."
+   "why": "5.4.5 adds unit tests for each operation against a recording stub."
   },
   "5.10#2": {
    "c": "Covered",
-   "why": "5.23.2 runs an integration suite against a real local Site, which includes authentication."
+   "why": "5.23.2 runs the suite against a real local Site, which requires authentication to pass."
   },
   "5.10#3": {
    "c": "Covered",
-   "why": "5.23.2 exercises reading the chart of accounts against a real Site."
+   "why": "5.23.2 reads the chart of accounts against the real Site."
   },
   "5.10#4": {
    "c": "Covered",
-   "why": "5.23.2 exercises reading suppliers and customers against a real Site."
+   "why": "5.23.2 reads suppliers and customers against the real Site."
   },
   "5.10#5": {
    "c": "Covered",
@@ -3270,11 +3270,11 @@
   },
   "5.10#6": {
    "c": "Covered",
-   "why": "5.23.2 submits a document on a real Site, which is the authorised posting test."
+   "why": "5.23.2 submits a document on the real Site, which is the authorised posting test."
   },
   "5.10#7": {
    "c": "Covered",
-   "why": "5.23.2 reads documents back after submission, which is the status check."
+   "why": "5.23.2 reads documents back after submission."
   },
   "5.10#8": {
    "c": "Covered",
@@ -4031,6 +4031,118 @@
   "5.5#5": {
    "c": "Covered",
    "why": "5.14.3 attaches the source document reference so the Site record points back to the evidence."
+  },
+  "5.5#6": {
+   "c": "Covered",
+   "why": "5.19.1 defines the mapping table that records the external document's name and doctype."
+  },
+  "5.5#7": {
+   "c": "Covered",
+   "why": "5.19.1 records the external reference for each platform object."
+  },
+  "5.5#8": {
+   "c": "Covered",
+   "why": "5.13.4 refuses a transaction that fails validation before it reaches the Site and 5.18.4 refuses to report posted without a confirmation retrieved from it."
+  },
+  "5.6#1": {
+   "c": "Covered",
+   "why": "5.18.1 makes submit a separate, approval-gated operation, which is what decides what may be posted."
+  },
+  "5.6#2": {
+   "c": "Covered",
+   "why": "5.18.1 gates submit on the approval, so an unapproved document is never posted."
+  },
+  "5.6#3": {
+   "c": "Covered",
+   "why": "5.3.3 implements the least-privilege API user's permission set and records it."
+  },
+  "5.6#4": {
+   "c": "Covered",
+   "why": "5.11.3 refuses a posting into a closed period before sending it."
+  },
+  "5.6#5": {
+   "c": "Covered",
+   "why": "5.18.1 is the submit operation per doctype."
+  },
+  "5.6#6": {
+   "c": "Covered",
+   "why": "5.18.3 records the confirmation with document name, posting date and who submitted."
+  },
+  "5.6#7": {
+   "c": "Covered",
+   "why": "5.19.1 records the external document name and its last seen status."
+  },
+  "5.6#8": {
+   "c": "Covered",
+   "why": "5.18.4 refuses to report posted without a confirmation retrieved from the Site."
+  },
+  "5.6#9": {
+   "c": "Covered",
+   "why": "5.18.5 tests the case where submit succeeds and the response is lost, and proves the status retrieval resolves it."
+  },
+  "5.7#1": {
+   "c": "Covered",
+   "why": "5.21.1 classifies every error the adapter can receive, authentication among them."
+  },
+  "5.7#2": {
+   "c": "Covered",
+   "why": "5.21.1 has a permission class."
+  },
+  "5.7#3": {
+   "c": "Covered",
+   "why": "5.21.1 has a validation class."
+  },
+  "5.7#4": {
+   "c": "Covered",
+   "why": "5.21.1 has a period-closed class."
+  },
+  "5.7#5": {
+   "c": "Covered",
+   "why": "5.21.1 has a transport class, which is the network failure."
+  },
+  "5.7#6": {
+   "c": "Covered",
+   "why": "5.21.2 defines the retry policy per class and forbids retrying a validation failure, which is where the timeout is decided."
+  },
+  "5.7#7": {
+   "c": "Covered",
+   "why": "5.21.2 is the retry policy per class."
+  },
+  "5.7#8": {
+   "c": "Covered",
+   "why": "5.20.3 proves a repeated request creates no second document."
+  },
+  "5.7#9": {
+   "c": "Covered",
+   "why": "5.21.3 surfaces the failure with enough detail to act and 4.9.1 defines the redaction that keeps secrets out of it."
+  },
+  "5.9#1": {
+   "c": "Covered",
+   "why": "5.22.1's health check records the last successful call."
+  },
+  "5.9#2": {
+   "c": "Covered",
+   "why": "5.22.2 records the health state, which carries the last sync outcome."
+  },
+  "5.9#3": {
+   "c": "Covered",
+   "why": "5.22.2 records the connection's health state."
+  },
+  "5.9#4": {
+   "c": "Covered",
+   "why": "5.21.3 surfaces failures to the workflow with their detail, which is the record of failed operations."
+  },
+  "5.9#5": {
+   "c": "Covered",
+   "why": "5.22.1 builds the health status itself."
+  },
+  "5.9#6": {
+   "c": "Covered",
+   "why": "5.22.2 exposes the health state to the console and the portal, which is the API surface."
+  },
+  "5.9#7": {
+   "c": "Covered",
+   "why": "5.22.2 exposes it to the console, which is where the company admin sees it."
   }
  }
 }
