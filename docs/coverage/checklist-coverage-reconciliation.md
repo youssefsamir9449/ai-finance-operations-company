@@ -11,7 +11,7 @@ rather than print a number that does not reconcile.
 | Source plan | `docs/coverage/source-plan-ar.md`, byte-identical to the uploaded file, sha256 `86f5ffc06aa3f019a1b718fa7497be549daae35c56f2574fcbd4c35d1f77c1f6` |
 | Mapping | `docs/coverage/mapping.json`, 1726 source entries mapped |
 | Baseline | `docs/coverage/baseline-6cc1850-items.txt`, the checklist at `6cc1850` on main |
-| Checklist now | 1590 numbered tasks, 1788 tasks in the 21 workstreams |
+| Checklist now | 1594 numbered tasks, 1792 tasks in the 21 workstreams |
 
 ## What the count is, and the correction this report owes
 
@@ -30,18 +30,18 @@ way, and four of its figures did not reconcile. Each is resolved here:
 
 | Old figure | Why it was wrong | Now |
 | --- | --- | --- |
-| 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 815 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
-| 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 685, the numbered tasks no source requirement names. |
-| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 905 = 815 + 90. |
+| 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 818 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
+| 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 682, the numbered tasks no source requirement names. |
+| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 912 = 818 + 94. |
 | 855 by its own rows | The same two rows, counted once by one total and twice by the other. | There is one count, and it is asserted before the report is written. |
 
 ## Verdicts
 
 | Verdict | Requirements | Definition |
 | --- | --- | --- |
-| Preserved | 398 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
-| Merged | 1197 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
-| Missing, then added | 130 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
+| Preserved | 397 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
+| Merged | 1196 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
+| Missing, then added | 132 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
 | Deferred | 2 | Deliberately not carried, with the reason recorded below. |
 | **Total atomic requirements** | **1727** | From 1726 source entries; one composite entry was split into two. |
 
@@ -55,11 +55,11 @@ as carried.
 
 | Classification | Requirements | Definition |
 | --- | --- | --- |
-| Covered | 822 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
+| Covered | 912 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
 | Partially Covered | 0 | The task does part of the requirement; the uncovered part is recorded against it. |
 | Not Covered | 0 | No task does what the requirement asks. |
 | Deferred | 2 | Postponed by a recorded decision, with the basis and the condition for reopening it. |
-| Unreviewed | 903 | Not yet read against its task. The audit is not finished while this is above zero. |
+| Unreviewed | 813 | Not yet read against its task. The audit is not finished while this is above zero. |
 | **Total** | **1727** | |
 
 ## The eleven figures
@@ -70,15 +70,15 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- | --- |
 | 1 | Source-plan entries | 1726 | Bullets in the source plan, in order. |
 | 2 | Atomic requirements | 1727 | Source entries after documented splits; one entry (1.2#5) splits into two. |
-| 3 | Preserved | 398 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
-| 4 | Merged | 1197 | Atomic requirements sharing a baseline task, or carried by several tasks. |
-| 5 | Missing, then added | 130 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
+| 3 | Preserved | 397 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
+| 4 | Merged | 1196 | Atomic requirements sharing a baseline task, or carried by several tasks. |
+| 5 | Missing, then added | 132 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
 | 6 | Deferred | 2 | Atomic requirements not carried, with a recorded reason. |
-| 7 | Distinct checklist tasks referenced | 905 | Tasks named by any row, counted once. |
-| 8 | Of those, in the baseline | 815 | Referenced tasks that already existed. |
-| 9 | Of those, added by this branch | 90 | Referenced tasks this branch adds; equal to the number of added tasks. |
-| 10 | Expansion tasks | 685 | Numbered tasks in the checklist that no source requirement names. |
-| 11 | Tasks carrying more than one requirement | 408 | Tasks named by two or more atomic requirements. |
+| 7 | Distinct checklist tasks referenced | 912 | Tasks named by any row, counted once. |
+| 8 | Of those, in the baseline | 818 | Referenced tasks that already existed. |
+| 9 | Of those, added by this branch | 94 | Referenced tasks this branch adds; equal to the number of added tasks. |
+| 10 | Expansion tasks | 682 | Numbered tasks in the checklist that no source requirement names. |
+| 11 | Tasks carrying more than one requirement | 410 | Tasks named by two or more atomic requirements. |
 
 ## How the figures reconcile
 
@@ -86,15 +86,15 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- |
 | preserved + merged + missing + deferred = atomic requirements | 1727 | 1727 |
 | source entries + atomic splits = atomic requirements | 1727 | 1727 |
-| baseline targets + added targets = distinct targets | 905 | 905 |
-| distinct targets + expansion = numbered tasks in the checklist | 1590 | 1590 |
-| numbered tasks in the baseline + tasks added = numbered tasks now | 1590 | 1590 |
+| baseline targets + added targets = distinct targets | 912 | 912 |
+| distinct targets + expansion = numbered tasks in the checklist | 1594 | 1594 |
+| numbered tasks in the baseline + tasks added = numbered tasks now | 1594 | 1594 |
 | covered + partially covered + not covered + deferred + unreviewed = atomic requirements | 1727 | 1727 |
-| numbered + unnumbered = implementation tasks | 1788 | 1788 |
+| numbered + unnumbered = implementation tasks | 1792 | 1792 |
 
 Two further figures, both derived: 1500 numbered tasks in the baseline, of which
-685 are expansion tasks that no source requirement names, and the same
-685 tasks are unreferenced now, because this branch removed no task.
+682 are expansion tasks that no source requirement names, and the same
+682 tasks are unreferenced now, because this branch removed no task.
 
 ## Per workstream
 
@@ -111,7 +111,7 @@ Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 | 9 | Implement the First Complete General Ledger  | 98 | 98 | 17 | 79 | 2 | 0 | 101 |
 | 10 | Build Accounts Payable | 76 | 76 | 21 | 55 | 0 | 0 | 70 |
 | 11 | Build Accounts Receivable | 69 | 69 | 19 | 49 | 1 | 0 | 66 |
-| 12 | Build Bank Reconciliation and GL Operations | 90 | 90 | 19 | 71 | 0 | 0 | 67 |
+| 12 | Build Bank Reconciliation and GL Operations | 90 | 90 | 18 | 70 | 2 | 0 | 71 |
 | 13 | Build Month-End and Year-End Closing | 83 | 83 | 12 | 71 | 0 | 0 | 54 |
 | 14 | Build Financial and Management Reporting | 82 | 82 | 20 | 62 | 0 | 0 | 68 |
 | 15 | Build Treasury and Cash Management | 57 | 57 | 7 | 50 | 0 | 0 | 41 |
@@ -189,6 +189,10 @@ because the traceability row says so.
 | 11.5.5 | 11.4#8 | Route a non-standard recognition treatment to a specialist review and record the decision. |
 | 11.12.4 | 11.7#6 | Compare each period's aging against the previous period and record the movements by customer. |
 | 11.13.5 | 11.1#5 | Define the client's credit policy (limits, terms, holds) and refuse an invoice that exceeds a limit without an approval. |
+| 12.12.6 | 12.7#11 | Produce the fixed asset report for the client: cost, accumulated depreciation, net book value and the period's movement. |
+| 12.12.7 | 12.10#6 | Test depreciation for a full period, an addition and a disposal, and prove the journal reconciles to the register. |
+| 12.14.5 | 12.9#4, 12.9#5, 12.9#8, 12.9#9 | Compare the period's trial balance against the previous period, flag material movements, produce a review schedule per f |
+| 12.14.6 | 12.10#8 | Test the trial balance analysis on a period with a known unusual balance and a zero-activity account. |
 | 18.4.4 | 18.3#2, 18.3#3, 18.3#4 | Audit the supplier, customer and intercompany reconciliations explicitly, not only the bank reconciliation. |
 | 18.4.5 | 18.3#6, 18.3#7 | Require evidence for every match and treat an unconfirmed automated match as unreconciled. |
 | 18.4.6 | 18.3#5 | Record each unresolved difference with its owner and require a decision before the reconciliation is accepted. |
@@ -438,14 +442,16 @@ each requirement survives.
 | 12.11.1 | 12.6#5, 12.6#6 | Capture prepayments and their amortisation schedule. |
 | 12.12.1 | 12.7#1, 12.7#4, 12.7#5 | Capture the asset register (7.13) and the depreciation policy. |
 | 12.12.2 | 12.7#6, 12.7#7, 12.7#8 | Compute the period's depreciation. |
+| 12.12.3 | 12.7#9, 12.10#6 | Post the depreciation journal. |
 | 12.12.4 | 12.7#2, 12.7#3 | Handle an addition, a disposal and a revaluation. |
 | 12.12.5 | 12.7#10, 12.7#11 | Reconcile the net book value to the ledger. |
 | 12.13.1 | 12.8#1, 12.8#2 | Identify intercompany balances across the client's entities. |
 | 12.13.2 | 12.8#3, 12.8#4, 12.8#5, 12.8#6, 12.8#7, 12.8#8 | Reconcile them and record the difference. |
 | 12.14.1 | 5.4#10, 12.9#1 | Retrieve the trial balance from the Site for a period. |
-| 12.14.3 | 12.9#2, 12.9#3, 12.9#4, 12.9#5, 12.9#6, 12.9#7, 12.9#8, 12.9#9 | Analyse it for unusual balances and zero-activity accounts. |
+| 12.14.3 | 12.9#2, 12.9#3, 12.9#4, 12.9#5, 12.9#6, 12.9#7, 12.9#9 | Analyse it for unusual balances and zero-activity accounts. |
+| 12.14.5 | 12.9#4, 12.9#5, 12.9#8, 12.9#9 | Compare the period's trial balance against the previous period, flag material movements, produce a review sche |
 | 12.15.1 | 12.5#4, 12.6#9 | Prepare an adjusting journal from an identified issue. |
-| 12.17.1 | 12.10#1, 12.10#2, 12.10#3, 12.10#4, 12.10#5, 12.10#6, 12.10#7, 12.10#8 | Build the reconciliation scenario set: exact match, timing difference, missing entry, bank charge, foreign cur |
+| 12.17.1 | 12.10#1, 12.10#2, 12.10#3, 12.10#4, 12.10#7 | Build the reconciliation scenario set: exact match, timing difference, missing entry, bank charge, foreign cur |
 | 13.1.1 | 7.7#8, 13.1#1 | Transcribe WF-06 from the service delivery blueprint into a workflow definition for both month-end and year-en |
 | 13.1.2 | 13.1#3, 13.1#5, 13.1#6 | Define the steps, owners, inputs and outputs per close type. |
 | 13.2.1 | 13.1#4, 13.2#1, 13.2#2, 13.2#3, 13.2#5, 13.2#6 | Define the close calendar per client from the engagement terms. |

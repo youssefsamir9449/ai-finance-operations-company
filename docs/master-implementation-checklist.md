@@ -2547,6 +2547,8 @@ Bring bank activity into the books accurately, reconcile it, and run the routine
 - [ ] 12.12.3 Post the depreciation journal.
 - [ ] 12.12.4 Handle an addition, a disposal and a revaluation.
 - [ ] 12.12.5 Reconcile the net book value to the ledger.
+- [ ] 12.12.6 Produce the fixed asset report for the client: cost, accumulated depreciation, net book value and the period's movement.
+- [ ] 12.12.7 Test depreciation for a full period, an addition and a disposal, and prove the journal reconciles to the register.
 
 #### 12.13 Intercompany reconciliation
 
@@ -2561,6 +2563,8 @@ Bring bank activity into the books accurately, reconcile it, and run the routine
 - [ ] 12.14.2 Record the retrieval time and the period.
 - [ ] 12.14.3 Analyse it for unusual balances and zero-activity accounts.
 - [ ] 12.14.4 Refuse to present a platform-computed trial balance as the client's.
+- [ ] 12.14.5 Compare the period's trial balance against the previous period, flag material movements, produce a review schedule per flagged account and raise an exception for anything unexplained.
+- [ ] 12.14.6 Test the trial balance analysis on a period with a known unusual balance and a zero-activity account.
 
 #### 12.15 Adjusting journals
 
@@ -4258,8 +4262,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1788 |
-| Numbered implementation tasks | 1590 |
+| Tasks written | 1792 |
+| Numbered implementation tasks | 1594 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4270,7 +4274,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
 | Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 683 | 0 | Not started |
-| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 784 | 0 | Not started |
+| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 788 | 0 | Not started |
 | Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
 
 ### Workstream level
@@ -4288,7 +4292,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 9 | Implement the First Complete General Ledger Workflow (WF-01) | 113 | 0 | Partially implemented | Not started |
 | 10 | Build Accounts Payable | 79 | 0 | Missing | Not started |
 | 11 | Build Accounts Receivable | 75 | 0 | Missing | Not started |
-| 12 | Build Bank Reconciliation and GL Operations | 76 | 0 | Partially implemented | Not started |
+| 12 | Build Bank Reconciliation and GL Operations | 80 | 0 | Partially implemented | Not started |
 | 13 | Build Month-End and Year-End Closing | 63 | 0 | Missing | Not started |
 | 14 | Build Financial and Management Reporting | 77 | 0 | Partially implemented | Not started |
 | 15 | Build Treasury and Cash Management | 49 | 0 | Missing | Not started |

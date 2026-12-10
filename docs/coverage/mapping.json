@@ -1412,7 +1412,7 @@
    "targets": [
     "12.1.1",
     "12.2.2",
-    "12.3.1",
+    "12.1.2, 12.3.1",
     "12.3.1",
     "12.3.1",
     "12.3.1",
@@ -1502,7 +1502,7 @@
     "12.12.2",
     "12.12.3",
     "12.12.5",
-    "12.12.5"
+    "12.12.5, 12.12.6"
    ],
    "reasons": {}
   },
@@ -1525,12 +1525,12 @@
     "12.14.1",
     "12.14.3",
     "12.14.3",
+    "12.14.3, 12.14.5",
+    "12.14.3, 12.14.5",
     "12.14.3",
     "12.14.3",
-    "12.14.3",
-    "12.14.3",
-    "12.14.3",
-    "12.14.3"
+    "12.14.5",
+    "12.14.3, 12.14.5"
    ],
    "reasons": {}
   },
@@ -1540,10 +1540,10 @@
     "12.17.1",
     "12.17.1",
     "12.17.1",
+    "12.10.4, 12.11.4",
+    "12.12.3, 12.12.7",
     "12.17.1",
-    "12.17.1",
-    "12.17.1",
-    "12.17.1",
+    "12.14.6",
     "12.17.2"
    ],
    "reasons": {}
@@ -6163,6 +6163,366 @@
   "11.9#9": {
    "c": "Covered",
    "why": "11.16.4 tests the full cycle against a real Site."
+  },
+  "12.1#1": {
+   "c": "Covered",
+   "why": "12.1.1 defines the supported statement formats and a parser per format."
+  },
+  "12.1#2": {
+   "c": "Covered",
+   "why": "12.2.2 adds Excel to CSV and 12.1.1 defines the bank formats the client agrees."
+  },
+  "12.1#3": {
+   "c": "Covered",
+   "why": "12.1.2 imports through the existing statement module, whose line record plus 12.3.1's normalisation is the unified model."
+  },
+  "12.1#4": {
+   "c": "Covered",
+   "why": "12.3.1 normalises the transaction date."
+  },
+  "12.1#5": {
+   "c": "Covered",
+   "why": "12.3.1 normalises the description."
+  },
+  "12.1#6": {
+   "c": "Covered",
+   "why": "12.3.1 normalises the amount."
+  },
+  "12.1#7": {
+   "c": "Covered",
+   "why": "12.3.1 normalises the currency."
+  },
+  "12.1#8": {
+   "c": "Covered",
+   "why": "12.3.1 normalises the reference."
+  },
+  "12.1#9": {
+   "c": "Covered",
+   "why": "12.1.3 records the account and the period imported."
+  },
+  "12.2#1": {
+   "c": "Covered",
+   "why": "12.3.1 normalises the date formats, and 12.2.3 handles the locale variants."
+  },
+  "12.2#2": {
+   "c": "Covered",
+   "why": "12.3.1 normalises the sign of every amount."
+  },
+  "12.2#3": {
+   "c": "Covered",
+   "why": "12.3.1 normalises the currency."
+  },
+  "12.2#4": {
+   "c": "Covered",
+   "why": "12.3.1 normalises the description."
+  },
+  "12.2#5": {
+   "c": "Covered",
+   "why": "12.3.1 normalises the reference."
+  },
+  "12.2#6": {
+   "c": "Covered",
+   "why": "12.3.2 de-duplicates lines within a statement and across statements."
+  },
+  "12.2#7": {
+   "c": "Covered",
+   "why": "12.3.3 records the normalisation applied to each line, which is its source."
+  },
+  "12.3#1": {
+   "c": "Covered",
+   "why": "12.4.1 matches the Site's ledger entries, which is where the transactions are read from."
+  },
+  "12.3#2": {
+   "c": "Covered",
+   "why": "12.4.1 matches on the amount."
+  },
+  "12.3#3": {
+   "c": "Covered",
+   "why": "12.4.1 matches inside a date window."
+  },
+  "12.3#4": {
+   "c": "Covered",
+   "why": "12.4.1 matches on the reference."
+  },
+  "12.3#5": {
+   "c": "Covered",
+   "why": "12.4.1 matches on the counterparty, which is the description's role."
+  },
+  "12.3#6": {
+   "c": "Covered",
+   "why": "12.4.1 sets the matching criteria the run applies and 12.4.3 records the evidence."
+  },
+  "12.3#7": {
+   "c": "Covered",
+   "why": "12.5.1 scores each candidate match."
+  },
+  "12.3#8": {
+   "c": "Covered",
+   "why": "12.5.2 routes low-confidence matches to review, so what is left is the confirmed set."
+  },
+  "12.3#9": {
+   "c": "Covered",
+   "why": "12.5.2 keeps a low-confidence match as a suggestion for review."
+  },
+  "12.3#10": {
+   "c": "Covered",
+   "why": "12.6.1 keeps unmatched lines visible with their age."
+  },
+  "12.4#1": {
+   "c": "Covered",
+   "why": "12.7.2 explains the difference, a missing entry among its categories."
+  },
+  "12.4#2": {
+   "c": "Covered",
+   "why": "12.3.2 de-duplicates lines across statements."
+  },
+  "12.4#3": {
+   "c": "Covered",
+   "why": "12.7.2's categories include the bank charge."
+  },
+  "12.4#4": {
+   "c": "Covered",
+   "why": "12.6.2 requires a decision for an unknown payment."
+  },
+  "12.4#5": {
+   "c": "Covered",
+   "why": "12.6.2 requires a decision for an unknown receipt."
+  },
+  "12.4#6": {
+   "c": "Covered",
+   "why": "12.7.2's timing category is the timing difference."
+  },
+  "12.4#7": {
+   "c": "Covered",
+   "why": "12.6.2 requires a decision and 12.6.3 records it with its owner, which is the exception record."
+  },
+  "12.4#8": {
+   "c": "Covered",
+   "why": "12.7.3 produces the reconciliation statement."
+  },
+  "12.5#1": {
+   "c": "Covered",
+   "why": "12.8.1 prepares the reconciliation for the period and the account."
+  },
+  "12.5#2": {
+   "c": "Covered",
+   "why": "12.8.1 prepares the proposed reconciliation."
+  },
+  "12.5#3": {
+   "c": "Covered",
+   "why": "12.7.1 compares the statement's closing balance with the ledger's."
+  },
+  "12.5#4": {
+   "c": "Covered",
+   "why": "12.15.1 prepares an adjusting journal from an identified issue."
+  },
+  "12.5#5": {
+   "c": "Covered",
+   "why": "12.9.1 defines RC-03's review checklist."
+  },
+  "12.5#6": {
+   "c": "Covered",
+   "why": "12.9.3 records the review decision and its evidence, which is the approval."
+  },
+  "12.5#7": {
+   "c": "Covered",
+   "why": "12.16.1 creates and posts through the adapter and 12.16.3 records the external reference."
+  },
+  "12.5#8": {
+   "c": "Covered",
+   "why": "12.8.2 attaches the statement, the matches and the decisions as evidence."
+  },
+  "12.6#1": {
+   "c": "Covered",
+   "why": "12.10.1 captures accruals from the client's policy and the period's activity, recurring items included."
+  },
+  "12.6#2": {
+   "c": "Covered",
+   "why": "12.10.1 captures the period's accrued expenses."
+  },
+  "12.6#3": {
+   "c": "Covered",
+   "why": "12.10.1 draws the accruals from the client's approved policy."
+  },
+  "12.6#4": {
+   "c": "Covered",
+   "why": "12.10.2 prepares and posts the accrual journals."
+  },
+  "12.6#5": {
+   "c": "Covered",
+   "why": "12.11.1 captures prepayments."
+  },
+  "12.6#6": {
+   "c": "Covered",
+   "why": "12.11.1 captures the amortisation schedule."
+  },
+  "12.6#7": {
+   "c": "Covered",
+   "why": "12.11.2 posts the amortisation entries, which is the allocation across periods."
+  },
+  "12.6#8": {
+   "c": "Covered",
+   "why": "12.11.3 reconciles the prepayment balance, which shows what remains unamortised."
+  },
+  "12.6#9": {
+   "c": "Covered",
+   "why": "12.15.1 prepares the adjusting journal."
+  },
+  "12.6#10": {
+   "c": "Covered",
+   "why": "12.15.2 routes it through review and approval."
+  },
+  "12.7#1": {
+   "c": "Covered",
+   "why": "12.12.1 captures the asset register (7.13)."
+  },
+  "12.7#2": {
+   "c": "Covered",
+   "why": "12.12.4 handles an addition."
+  },
+  "12.7#3": {
+   "c": "Covered",
+   "why": "12.12.4 handles a disposal."
+  },
+  "12.7#4": {
+   "c": "Covered",
+   "why": "12.12.1 captures the register, which carries the asset classes."
+  },
+  "12.7#5": {
+   "c": "Covered",
+   "why": "12.12.1 captures the register, which carries the in-service dates."
+  },
+  "12.7#6": {
+   "c": "Covered",
+   "why": "12.12.1 captures the depreciation policy and 12.12.2 applies it."
+  },
+  "12.7#7": {
+   "c": "Covered",
+   "why": "12.12.2 computes the period's depreciation, which is the schedule."
+  },
+  "12.7#8": {
+   "c": "Covered",
+   "why": "12.12.2 computes the period's depreciation expense."
+  },
+  "12.7#9": {
+   "c": "Covered",
+   "why": "12.12.3 posts the depreciation journal."
+  },
+  "12.7#10": {
+   "c": "Covered",
+   "why": "12.12.5 reconciles the net book value to the ledger."
+  },
+  "12.7#11": {
+   "c": "Covered",
+   "why": "12.12.5 reconciles the register and 12.12.6 produces the fixed asset report, added for this requirement."
+  },
+  "12.8#1": {
+   "c": "Covered",
+   "why": "12.13.1 identifies the client's entities and their intercompany balances."
+  },
+  "12.8#2": {
+   "c": "Covered",
+   "why": "12.13.1 identifies the intercompany balances."
+  },
+  "12.8#3": {
+   "c": "Covered",
+   "why": "12.13.2 reconciles the transactions between the entities."
+  },
+  "12.8#4": {
+   "c": "Covered",
+   "why": "12.13.2 records the difference, which is where a date mismatch shows."
+  },
+  "12.8#5": {
+   "c": "Covered",
+   "why": "12.13.2's difference record carries the timing difference."
+  },
+  "12.8#6": {
+   "c": "Covered",
+   "why": "12.13.2's difference record carries the missing transaction."
+  },
+  "12.8#7": {
+   "c": "Covered",
+   "why": "12.13.2 records the difference, a currency difference included."
+  },
+  "12.8#8": {
+   "c": "Covered",
+   "why": "12.13.2 reconciles them and records the difference, which is the schedule."
+  },
+  "12.8#9": {
+   "c": "Covered",
+   "why": "12.13.3 posts the elimination or adjustment through the approved path."
+  },
+  "12.9#1": {
+   "c": "Covered",
+   "why": "12.14.1 retrieves the trial balance from the Site."
+  },
+  "12.9#2": {
+   "c": "Covered",
+   "why": "12.14.3 analyses the balances for what is unusual, debit and credit included."
+  },
+  "12.9#3": {
+   "c": "Covered",
+   "why": "12.14.3 analyses it for unusual balances."
+  },
+  "12.9#4": {
+   "c": "Covered",
+   "why": "12.14.5 compares the period against the previous one and flags the material movements, added for this requirement."
+  },
+  "12.9#5": {
+   "c": "Covered",
+   "why": "12.14.5 flags the material movements between periods, added for this requirement."
+  },
+  "12.9#6": {
+   "c": "Covered",
+   "why": "12.14.3 analyses it for zero-activity accounts."
+  },
+  "12.9#7": {
+   "c": "Covered",
+   "why": "12.14.3 analyses it for accounts with unusual balances."
+  },
+  "12.9#8": {
+   "c": "Covered",
+   "why": "12.14.5 produces a review schedule per flagged account, added for this requirement."
+  },
+  "12.9#9": {
+   "c": "Covered",
+   "why": "12.14.5 raises an exception for anything unexplained, added for this requirement."
+  },
+  "12.10#1": {
+   "c": "Covered",
+   "why": "12.17.1 builds the scenario set and 12.1.5 tests the malformed and reordered files."
+  },
+  "12.10#2": {
+   "c": "Covered",
+   "why": "12.17.1 includes the exact-match and timing scenarios."
+  },
+  "12.10#3": {
+   "c": "Covered",
+   "why": "12.17.1 includes the missing-entry and bank-charge scenarios."
+  },
+  "12.10#4": {
+   "c": "Covered",
+   "why": "12.17.2 runs each scenario through a reconciliation against a real Site."
+  },
+  "12.10#5": {
+   "c": "Covered",
+   "why": "12.10.4 tests an accrual partially invoiced and 12.11.4 a prepayment across a year end."
+  },
+  "12.10#6": {
+   "c": "Covered",
+   "why": "12.12.7 tests depreciation for a full period, an addition and a disposal, added for this requirement."
+  },
+  "12.10#7": {
+   "c": "Covered",
+   "why": "12.13.4 tests a one-sided intercompany entry."
+  },
+  "12.10#8": {
+   "c": "Covered",
+   "why": "12.14.6 tests the analysis on a known unusual balance and a zero-activity account, added for this requirement."
+  },
+  "12.10#9": {
+   "c": "Covered",
+   "why": "12.17.2 runs each scenario against a real Site and records the result."
   }
  }
 }
