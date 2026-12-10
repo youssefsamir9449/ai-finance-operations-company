@@ -2,8 +2,10 @@
 
 An adapter never opens a socket itself: it is handed a :class:`Transport`. That is
 what lets an adapter's behaviour be tested against a stub transport with canned
-responses, and what keeps "no live connection" true in the test suite. No provider
-adapter and no real transport are written yet; this is the seam they will use.
+responses, and what keeps "no live connection" true in the test suite. The Odoo
+adapter (``app.integrations.accounting.odoo``) is written against this seam and is
+tested with a stub transport; no real transport implementation exists, so nothing
+in this package opens a connection to an external system.
 """
 from __future__ import annotations
 

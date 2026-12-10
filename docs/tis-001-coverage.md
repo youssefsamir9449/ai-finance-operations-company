@@ -95,7 +95,20 @@ provider, so an adapter declares what it supports and refuses the rest with a ty
 "which providers can do this" from those declarations. Adapters talk through a
 `Transport` seam, so their behaviour is tested against a stub transport with canned
 responses and no socket is opened. Tests: `backend/tests/test_integration_adapters.py`
-(8 passed).
+(7 passed).
+
+The Odoo adapter exists: `backend/app/integrations/accounting/odoo.py` implements
+the eleven operations 13.2 lists against the two entry styles Odoo documents
+(`json2`, and the older `jsonrpc` `execute_kw` path), resolves one company scope
+at `connect` so two companies in one database cannot mix, and goes through the
+same `Transport` seam. Its 28 tests (`backend/tests/test_odoo_adapter.py`) run
+against a recording stub transport and contact no Odoo instance. The registry is
+empty (`_ADAPTERS = {}` in `backend/app/integrations/accounting/registry.py`), so
+no provider is registered or configured: `GET /integrations/accounting/adapters`
+lists nothing, and `POST /integrations/accounting/{provider}/verify` answers 503
+for every provider. No real transport implementation exists and no Odoo instance
+has been connected, so no chart of accounts has ever been retrieved from a
+client's books.
 
 Banking (13.3) has its first half: a CSV statement upload is normalized into rows
 (posted date, description, amount, optional currency and reference) with the column
@@ -105,11 +118,13 @@ currencies is refused. Nothing here stores a banking password and nothing can mo
 money, which is what 13.3 requires. Tests: `backend/tests/test_banking_statements.py`
 (9 passed). Read-only feeds are not built.
 
-**Not built:** every provider adapter. No QuickBooks Online, Xero, Zoho Books or Odoo
-adapter is written, no real transport is implemented, and no connection to any external
-system exists or has been attempted. Banking feeds, email sending and the n8n endpoint
-are not built either. Each needs a provider account, credentials and a provider's own
-API contract, and none of those exist yet.
+**Not built:** every provider adapter except the Odoo one, and every real
+connection. No QuickBooks Online, Xero or Zoho Books adapter is written. The Odoo
+adapter above is unregistered, has no real transport behind it, and has never
+contacted an instance, so no external accounting operation has been demonstrated.
+Banking feeds, email sending and the n8n endpoint are not built either. Each needs
+a provider account, credentials and a provider's own API contract, and none of
+those exist yet.
 
 ## Part 14 - security
 
@@ -248,9 +263,11 @@ https://github.com/youssefsamir9449/ai-finance-operations-company/actions/runs/4
 
 **Not built:** any environment beyond local development, a registry push, a
 frontend image (the API serves the built bundle today), and a run of
-`docker-compose.yml` itself: it pins `postgres:19`, which this sandbox does not
-have, so the compose stack has never been started and nothing here is evidence
-that it works. `docs/deployment-config.md` describes the intended shape only.
+`docker-compose.yml` itself: it pins `postgres:16`, the major the suite is tested
+on, and no stack is running here, so the compose file has never been started and
+nothing here is evidence that it works. PostgreSQL 19 is the target and is
+unverified: no suite, migration chain or stack has run on it.
+`docs/deployment-config.md` describes the intended shape only.
 
 ## Part 21 - MVP acceptance criteria
 
@@ -278,8 +295,10 @@ posting.
 2. The remaining actions on F-03 (create version, version approval, execution
    history) and the unrecorded fields and status sources on F-03, F-04, F-06 and
    F-10 (see the table under Part 15).
-3. All four integration families. The adapter framework and its tests exist; no
-   provider adapter, transport or connection does: accounting, banking, email, n8n.
+3. All four integration families. The adapter framework and its tests exist, and
+   an Odoo adapter implementation exists unregistered with no real transport
+   behind it; no provider is configured and no connection does: accounting,
+   banking, email, n8n.
 4. Workload identity and a secrets manager (14.3, 14.4).
 5. CI pipeline, images, and a non-local environment (19.4).
 6. Invoice ingestion and client offboarding (18.2 scenarios 4 and 12).
