@@ -867,6 +867,8 @@ Work that should not begin yet: `apps/` and `packages/` (no second consumer and 
 
 Only decisions that need the founder are listed. Each one is a choice between defensible options that the repository cannot make for him, and each names the work it blocks. Technical questions that repository evidence can settle are answered in the body of this document instead, not here. FIT-1 is not in this list: ADR-001 section 6.2 already decided it, and section 13 of that record carries the implementation.
 
+*(Register note, added 2026-12-11: the live decision register is now the Master Implementation Checklist's Decision Register, FD-01 to FD-30; this section's FD-1 to FD-7 correspond to FD-01 to FD-07 there. FD-1 and FD-3 are decided — see the notes on them below — and the post-redesign reconciliation is section 14.)*
+
 ### FD-1. Which accounting system holds a client's books?
 
 - **Question.** Is ERPNext the system of record for client ledgers, as the working target architecture states, or is another system acceptable for the first clients?
@@ -874,6 +876,8 @@ Only decisions that need the founder are listed. Each one is a choice between de
 - **Recommended option.** (a), ERPNext, because it is what the target architecture names and it is the only option that matches the multi-Site, multi-company, per-customer isolation model the business is designed around. Keep the Odoo adapter as a second provider rather than deleting it: it costs nothing while unregistered and it is the only worked example of the adapter contract.
 - **Evidence and trade-offs.** `grep -ri erpnext` over the whole repository returns nothing, including every specification document, so the target is not reflected in any code or design document yet. The Odoo adapter (507 lines, 28 tests) is real work that either becomes a second provider or is retired. ERPNext's own API, Site model and multi-company behaviour have not been examined in this repository at all, so choosing it starts from zero knowledge of its API.
 - **Blocked until decided.** M10 (the adapter), M11 (provisioning), M12 (posting).
+
+*(Decided since this analysis was written — annotation added 2026-12-11. FD-1 is settled: ERPNext, self-hosted per customer, operated by this company; recorded as `Decided` in the checklist Decision Register as FD-01, and as FAD-01 and FAD-03 there. The question, alternatives and evidence above are kept unchanged as the record of the decision's context. See section 14.)*
 
 ### FD-2. Which secret store holds per-tenant credentials in production?
 
@@ -892,6 +896,8 @@ Only decisions that need the founder are listed. Each one is a choice between de
 - **Recommended option.** (a) for the first pilot clients, with the platform creating the Site, because it is the only option where the platform can guarantee configuration, backups and isolation. (c) should stay supported as a connection mode, since some clients will insist on it.
 - **Evidence and trade-offs.** No hosting decision exists in the repository: `docs/deployment-config.md` records a Railway topology for the platform itself and says plainly that nothing is provisioned. Provisioning introduces cost per Site and an operational burden (upgrades, backups, monitoring) that does not exist today. Option (c) moves that burden to the client but weakens the isolation and backup guarantees the business sells. This decision also settles the production secret provider in FD-2, and it is the reason the secret provider is not a prerequisite for M10.
 - **Blocked until decided.** M11, the production secret provider, PITR and off-site backup, and object storage.
+
+*(Decided in principle since this analysis was written — annotation added 2026-12-11. Agency-hosted, company-operated Sites: checklist FD-03, `Decided` in principle, with the per-tier topology split out as the open decision FD-09. A customer-hosted Site remains at most a supported connection mode; treating a customer-operated instance as production is forbidden (FAD-01). The question and alternatives above are kept unchanged as history. See section 14.)*
 
 ### FD-4. How does a legal entity map to an external company?
 
@@ -1195,3 +1201,66 @@ record was pushed.
 **CI.** None exists for this head, and none can while the repository's Actions stay disabled: `GET /repos/youssefsamir9449/ai-finance-operations-company/actions/permissions` returns `enabled: false`, which is the state left by the change that made the workflow `workflow_dispatch` only (PR #10) and the setting being turned off. A run dispatched on this head (48589823676) stayed queued because of that setting. The local run above is therefore the executed test evidence here, on Python 3.10 rather than CI's 3.12 and on the same PostgreSQL 16.
 
 **What this does not claim.** No model, migration, schema, test, API or CI change. `transaction_status=None` in the create path is left as it is. The model-versus-database column type drift and the 19 tables that carry no model are untouched, so the dictionary is still a map of the modelled tables and not a complete index of the database.
+
+---
+
+## 14. Post-redesign reconciliation (added 2026-12-11)
+
+This section was added by the post-redesign documentation remediation. It reconciles this document with the accepted architecture and with the tree at the remediation baseline without rewriting anything above it: sections 0 to 13 are the analysis as it stood at `100001f` and remain the historical record of that audit, exactly as written.
+
+### 14.1 Baselines, stated separately
+
+| Baseline | Commit | What it is |
+| --- | --- | --- |
+| This document's audit baseline | `100001f51b81b6078dccb416e4b7da957fb661a8` | The tree every claim in sections 1 to 13 was read from |
+| The checklist's inspection baseline | `4f90663ac65f2c6245e07b3b6b159eb810a01fc7` | The tree the master implementation checklist's section 4 was read from (2026-12-10) |
+| The remediation baseline | `fc61ad75ac98824427688626786fe0e98567589c` | `main` at the time this section was written; every statement in this section was read from that tree |
+
+The three are not interchangeable, and a claim scoped to one of them is not wrong because the tree has moved on.
+
+### 14.2 The decisions this document asked for
+
+| FD here | Question | Status at the remediation baseline |
+| --- | --- | --- |
+| FD-1 | Which accounting system holds a client's books | `Decided`: ERPNext, self-hosted per customer, operated by this company (checklist FD-01; FAD-01, FAD-03) |
+| FD-2 | Production secret store | `Open` (checklist FD-02) |
+| FD-3 | Where a customer's Site lives | `Decided` in principle: self-hosted, company-operated (checklist FD-03); per-tier topology `Open` as FD-09 |
+| FD-4 | Legal entity to external company mapping | `Open` (checklist FD-04) |
+| FD-5 | When real client data may be accepted | `Open` (checklist FD-05) |
+| FD-6 | Chart of accounts and mapping rules | `Open` per client; the mechanism exists — mapping rules v2, migration `0031` (checklist FD-06) |
+| FD-7 | Portal as its own application | Direction decided (ADR-001); timing `Open` (checklist FD-07) |
+
+The live register is the checklist's Decision Register (FD-01 to FD-30). This document's FD-1 to FD-7 correspond to FD-01 to FD-07 there; nothing in either register contradicts the other.
+
+### 14.3 The findings register, re-read at `fc61ad75`
+
+| Finding | Status at `fc61ad75` |
+| --- | --- |
+| F-01 to F-04 | Closed by R4; closure records in section 13.9. Still history, not live defects. |
+| F-05 | Unchanged: a dated ADR observation, deliberately preserved. |
+| F-06 | Closed by FIT-1 (section 13.7). |
+| F-07 | Still open: no audit read surface exists; carried as checklist workstream 19. |
+| F-08 | The resolved half stands (R1, section 13.6). The open half stands: `EXECUTORS` is still empty, no workflow step does business work; carried as workstream 9 and Gate C. |
+| F-09 | Still open: the external accounting reference is still client-level, not entity-level; carried as FD-04 and workstream 7. |
+| F-10 | Still open: `accounting_system` remains free text and unconsumed. |
+| F-11 | Still open: no secret store exists; carried as FD-02 and workstream 4. |
+| F-12 | As corrected by R3: structural coverage real; behavioural isolation of the knowledge tables still unproven. |
+| F-13 | Still open: no rendering or delivery exists; carried as workstream 14. |
+
+### 14.4 Statements superseded as current-state descriptions, kept as history
+
+- Sections 1.1, 1.4 and FD-1's evidence state that no reference to ERPNext exists anywhere in the repository. That was verified at `100001f` and stays as written. At `fc61ad75` the phrase appears in eight files — the master implementation checklist, this document, the generated coverage artifacts under `docs/coverage/`, and one test that counts checklist rows (`backend/tests/test_checklist_counts.py`) — and still in **no code, no configuration, no migration and no adapter**. The substantive claim (nothing is implemented) stands; the grep claim is superseded as a description of the current tree.
+- The roadmap milestones M10 to M15 are superseded as the execution plan: the master implementation checklist, with its 21 workstreams in three phases, is the execution layer above this document, as its own header records. This document remains the findings and evidence record.
+- The suite figures quoted in sections 13.9 and 13.11 (507, then 512 passed) are superseded by the generated status board's last recorded result, 565 passed and 1 skipped, at a later commit. This section did not re-run the suite.
+
+### 14.5 What changed in the tree between the audit baseline and the remediation baseline
+
+- Alembic grew from 38 revisions (head `0037_rls_coverage`) to 39 (head `0038_agent_instance_tenant`): agent instances are now bound per `(agent_role_id, client_id, instance_name)` with a unique index, and the runner resolves an instance inside the task's tenant, with isolation tests. The instance-selection defect the checklist's section 4.4 recorded at `4f90663` is fixed in code; the checklist's workstream 3 remains the acceptance authority for that work and its tasks stay unchecked.
+- The documentation corrections R4 to R6 landed, and the master implementation checklist and its generated coverage artifacts now exist as the execution authority above this document.
+- `docs/data-dictionary.md` was regenerated at R5 to 59 tables and carries generated figures only.
+
+### 14.6 Capabilities still unimplemented, verified at `fc61ad75`
+
+No ERPNext adapter; no provisioning; no per-customer Site or database; no secret store; no posting path to any accounting system (the only `posted` transition writes a human-supplied reference); no chart of accounts for any client; no report rendering or delivery; no environment beyond local. Section 7's gap statements therefore still describe the tree. The authoritative status for each is the corresponding checklist workstream (4, 5, 6, 7, 9, 14, 21), and the accepted architecture itself is consolidated in `docs/architecture/master-architecture-blueprint.md`.
+
+**What this section does not claim.** It re-derives nothing by running anything: every statement is a read of the tree at `fc61ad75` or a citation of another document. It does not reopen any decision, close any finding, or mark any checklist task complete.
