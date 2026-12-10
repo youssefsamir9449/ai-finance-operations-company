@@ -26,6 +26,7 @@ from app.modules.workflows.models import (
 from app.workflow_engine import consumer, engine, publisher
 from app.workflow_engine.outbox import ConsumedEvent, OutboxEvent, OutboxStatus
 from app.workflow_engine.queue import InlineQueue, set_queue
+from app.workflow_engine.retry import FailureCategory, StepError, TransientError
 from app.workflow_engine.worker import run_once
 
 
@@ -226,17 +227,41 @@ def test_every_event_in_one_pass_is_processed(db, queue):
         assert run.status is RunStatus.COMPLETED
 
 
+def test_the_transient_error_this_module_raises_is_the_engine_typed_error():
+    """The import is the thing under test, not a formality.
+
+    ``raise TransientError(...)`` in a module that never imported it raises
+    ``NameError``, and the engine's ``except Exception`` branch converts that into
+    the very transient failure the retry test was written to exercise: the test
+    stayed green while proving nothing about the typed error. Deleting the import
+    fails here first.
+    """
+    assert TransientError.__module__ == "app.workflow_engine.retry"
+    assert issubclass(TransientError, StepError)
+    error = TransientError("upstream timed out")
+    assert error.category is FailureCategory.TEMPORARY_NETWORK
+    assert error.message == "upstream timed out"
+
+
 def test_a_scheduled_retry_is_picked_up_when_it_falls_due(db, queue):
-    """A transient failure schedules a retry; the sweep is what comes back for it."""
+    """A transient failure schedules a retry; the sweep is what comes back for it.
+
+    The failure has to be the typed ``TransientError`` this module imports, not a
+    ``NameError`` dressed as one: the recorded category and reason below are the
+    engine's, taken from the exception the callback actually raised.
+    """
     from app.modules.workflows.models import StepStatus, WorkflowStep
 
     task_type = f"wt{uuid.uuid4().hex[:8]}"
     attempts = {"n": 0}
+    raised: list[TransientError] = []
 
     def flaky(context):
         attempts["n"] += 1
         if attempts["n"] == 1:
-            raise TransientError("upstream timed out")
+            error = TransientError("upstream timed out")
+            raised.append(error)
+            raise error
         return {"step": context.step.step_code}
 
     engine.register_executor(task_type, flaky)
@@ -250,6 +275,16 @@ def test_a_scheduled_retry_is_picked_up_when_it_falls_due(db, queue):
     ).scalar_one()
     assert step.status is StepStatus.RETRY_SCHEDULED
     assert step.next_attempt_at is not None
+
+    # The engine saw the callback's own typed error, not a wrapper around a
+    # NameError: the category comes from StepError and the reason is the message
+    # the callback passed, not "name 'TransientError' is not defined".
+    assert step.failure_category == FailureCategory.TEMPORARY_NETWORK.value
+    assert step.failure_reason == "upstream timed out"
+    assert step.attempt_count == 1
+    assert len(raised) == 1, "the first attempt must have raised exactly one error"
+    assert type(raised[0]) is TransientError
+    assert raised[0].category is FailureCategory.TEMPORARY_NETWORK
 
     # Before the retry falls due the sweep leaves it alone.
     assert run.id not in engine.due_retries(db)
@@ -265,6 +300,7 @@ def test_a_scheduled_retry_is_picked_up_when_it_falls_due(db, queue):
     assert result["retried"] >= 1, result
     db.refresh(run)
     assert run.status is RunStatus.COMPLETED
+    assert attempts["n"] == 2, "the retry must be the second call, not a fresh run"
 
 
 def test_the_worker_runs_as_its_own_process():
