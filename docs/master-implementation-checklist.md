@@ -836,3 +836,769 @@ The PR with the migration, the test names and their results, and a short before/
 ### Deferred decisions
 
 - Whether instance activation requires an approval for every client, or only for roles that touch money (this intersects workstream 18).
+
+---
+
+## 4. Build Secret Management
+
+### Objective
+
+Hold every credential the platform uses, especially one per customer ERPNext Site, somewhere that is not an environment file and not a database column, referenced by name, rotatable, revocable and never printed.
+
+### Existing implementation status
+
+`Missing`. Configuration is environment variables read through `backend/app/core/config.py`; `Settings.assert_runtime_safe` refuses to start outside development with local auth, a short JWT secret, or missing OIDC settings, which is a guard on configuration quality, not a secret store. `docs/operations/runbook.md` records secrets management as unproven. CI scans the working tree for credential-shaped strings (`.github/workflows/ci.yml`, `secrets` job), which detects an accident, not a design.
+
+### Detailed checklist
+
+#### 4.1 Secret Store interface
+
+- [ ] 4.1.1 Define the interface: `put`, `get`, `rotate`, `revoke`, `describe` (metadata only), with no method that returns a list of values.
+- [ ] 4.1.2 Define the naming scheme for a secret reference (environment, purpose, client, provider).
+- [ ] 4.1.3 Define the rule that application code receives a reference, never a value, and resolves it at the point of use.
+- [ ] 4.1.4 Define the failure mode when a reference cannot be resolved (refuse the operation, never fall back to an environment variable).
+- [ ] 4.1.5 Define the audit event for every secret access, without the value.
+- [ ] 4.1.6 Record the interface in an ADR before any implementation.
+
+#### 4.2 Local development provider
+
+- [ ] 4.2.1 Implement a development provider that reads from a local file outside the repository, and make the path explicit in configuration.
+- [ ] 4.2.2 Make the development provider refuse to load outside development.
+- [ ] 4.2.3 Make the application refuse to start in staging or production when only the development provider is configured.
+- [ ] 4.2.4 Add the local file path to `.gitignore` and to the CI credential scan's exclusions only if it cannot contain a real credential.
+- [ ] 4.2.5 Document the development setup in the runbook without a real value in it.
+
+#### 4.3 Production secret manager selection
+
+- [ ] 4.3.1 List the candidate providers the deployment target supports, with their pricing and their failure modes.
+- [ ] 4.3.2 Record the founder's choice as a decision (FD-02).
+- [ ] 4.3.3 Implement the chosen provider behind the interface.
+- [ ] 4.3.4 Prove the production provider in staging with a real (non-customer) credential.
+- [ ] 4.3.5 Record the break-glass procedure when the secret manager is unavailable.
+
+#### 4.4 Per-customer ERPNext credentials
+
+- [ ] 4.4.1 Define the credential a Site needs: API key and secret, or a token, with its role and permissions.
+- [ ] 4.4.2 Create the credential during provisioning, not by hand (workstream 6).
+- [ ] 4.4.3 Store only a reference on the client's Site record, never the value.
+- [ ] 4.4.4 Define the least-privilege ERPNext role for the API user and prove it cannot administer the Site.
+- [ ] 4.4.5 Define the rotation procedure and the test that proves a rotation does not interrupt a posting.
+- [ ] 4.4.6 Define the revocation procedure for offboarding and prove access stops immediately.
+
+#### 4.5 Credential references
+
+- [ ] 4.5.1 Add the reference fields to the Site and integration records.
+- [ ] 4.5.2 Make the reference resolvable only inside the adapter's process, not in an API response.
+- [ ] 4.5.3 Add a test that no API response contains a credential field.
+- [ ] 4.5.4 Add a test that an unresolvable reference produces a specific, non-retryable error.
+
+#### 4.6 Access control
+
+- [ ] 4.6.1 Define who may create, read metadata of, rotate and revoke a secret, and by which permission.
+- [ ] 4.6.2 Restrict secret access to the adapter's service identity, not to every worker.
+- [ ] 4.6.3 Record every access with the actor, the reference and the outcome.
+- [ ] 4.6.4 Test that a user without the permission receives a refusal, not an empty result.
+
+#### 4.7 Credential rotation
+
+- [ ] 4.7.1 Define the rotation interval per credential class.
+- [ ] 4.7.2 Implement rotation that keeps the old credential valid until the new one is verified.
+- [ ] 4.7.3 Test rotation against a stub Site: old works, new works, old stops working after the cutover.
+- [ ] 4.7.4 Record the rotation in the audit trail and in the Site's health record.
+
+#### 4.8 Revocation and deletion
+
+- [ ] 4.8.1 Define revocation as immediate and separate from deletion.
+- [ ] 4.8.2 Implement revocation that a running job cannot outlive.
+- [ ] 4.8.3 Define deletion, its preconditions (no live Site, no open engagement) and its audit record.
+- [ ] 4.8.4 Test that a revoked credential cannot make a call, even with a cached token.
+
+#### 4.9 Secret redaction
+
+- [ ] 4.9.1 Define the redaction rules for logs, traces, error messages, model prompts and API responses.
+- [ ] 4.9.2 Implement a redaction filter at the logging boundary, not at each call site.
+- [ ] 4.9.3 Add a test that a deliberately leaked value in an exception message is redacted.
+- [ ] 4.9.4 Add a test that an agent prompt never contains a credential (the gateway must not pass one).
+
+#### 4.10 Secret leakage tests
+
+- [ ] 4.10.1 Write a test that scans every API response shape for credential-shaped fields.
+- [ ] 4.10.2 Write a test that the audit trail contains no secret value.
+- [ ] 4.10.3 Write a test that a failed adapter call's error message contains no credential.
+- [ ] 4.10.4 Keep the CI working-tree scan and add a history scan decision to the decision register.
+- [ ] 4.10.5 Record the result of each test in the workstream evidence.
+
+#### 4.11 Production startup security checks
+
+- [ ] 4.11.1 Extend `assert_runtime_safe` to refuse production without a production secret provider.
+- [ ] 4.11.2 Refuse production with the development provider configured, even if the production one is also present.
+- [ ] 4.11.3 Refuse production when a customer Site has no credential reference.
+- [ ] 4.11.4 Test each refusal by starting the app in each configuration.
+- [ ] 4.11.5 Record the refusals in the runbook.
+
+### Dependencies
+
+Workstream 1. Blocks 5, 6, 7, 21.
+
+### Expected deliverables
+
+1. The secret store interface and its ADR.
+2. A development provider and a production provider.
+3. The Site credential reference model and its migration.
+4. Redaction at the logging boundary.
+5. The leakage test set.
+
+### Acceptance criteria
+
+- [ ] No credential value appears in the repository, the database, an API response, a log line, a trace or a prompt.
+- [ ] Production cannot start without a production provider.
+- [ ] A customer's ERPNext credential exists only as a reference in the platform.
+- [ ] Rotation and revocation are proven against a stub Site.
+- [ ] Every access is audited without its value.
+
+### Required testing
+
+- [ ] Startup tests for each environment and provider combination.
+- [ ] Leakage tests from 4.10.
+- [ ] Rotation and revocation tests.
+- [ ] A manual redaction review of one real log sample with a deliberately seeded fake secret.
+
+### Evidence of completion
+
+The ADR, the two provider implementations, the migration, the test names and results, and the startup refusal messages captured from an actual start attempt.
+
+### Deferred decisions
+
+- The production provider itself (FD-02) is the founder's choice; the interface does not depend on it.
+- Whether secret access needs a second approver in production (FD-17).
+
+---
+
+## 5. Build the ERPNext Integration Adapter
+
+### Objective
+
+Turn "ERPNext is the system of record" into a working adapter: authenticate to a customer's self-hosted Site, read its accounting structure, create drafts, post only what is approved, and confirm the posting from the Site itself.
+
+### Existing implementation status
+
+`Missing` for ERPNext, `Partially implemented` for the framework. `backend/app/integrations/accounting/base.py` defines the normalised operations and result shape; `registry.py` holds an empty `_ADAPTERS = {}` and refuses an unregistered provider with 503; `integrations/transport.py` defines a transport seam with no implementation; `odoo.py` is a 507-line Odoo adapter tested against a recording stub, unregistered and never connected. `POST /integrations/accounting/{provider}/verify` answers 503 for every provider today. Nothing in the repository mentions ERPNext outside the gap analysis prose.
+
+### Detailed checklist
+
+#### 5.1 Existing accounting adapter assessment
+
+- [ ] 5.1.1 Record the operations in `base.py` and the capability mechanism, and list what an ERPNext adapter must implement to satisfy them.
+- [ ] 5.1.2 Record which Odoo adapter behaviours are provider-specific and which are generalisable.
+- [ ] 5.1.3 Decide whether the Odoo adapter stays, is retired, or is kept as a second provider, and record the reason (FAD-08 says it is not extended into a product).
+- [ ] 5.1.4 Record the stub-transport test approach so the ERPNext adapter is held to the same standard plus a real integration test.
+- [ ] 5.1.5 Record what the framework cannot express today (pagination, long-running jobs, webhooks) and add it deliberately.
+
+#### 5.2 ERPNext and Frappe API research
+
+- [ ] 5.2.1 Read the upstream documentation for the chosen version's REST API, authentication and rate limits, and record the date read.
+- [ ] 5.2.2 Record the exact endpoints for the doctypes the adapter needs, with their required fields.
+- [ ] 5.2.3 Record how submit, cancel and amend work for each document type, and which of them is irreversible.
+- [ ] 5.2.4 Record the error shapes the API returns, so the adapter can classify failures instead of guessing.
+- [ ] 5.2.5 Record idempotency options available on the Site side, if any.
+- [ ] 5.2.6 Record the version-specific differences that would break the adapter on an upgrade.
+
+#### 5.3 Authentication
+
+- [ ] 5.3.1 Implement token or key authentication using the credential reference from workstream 4.
+- [ ] 5.3.2 Prove the adapter refuses to operate without a resolvable credential.
+- [ ] 5.3.3 Implement the least-privilege API user's permission set and record it.
+- [ ] 5.3.4 Handle session expiry and re-authentication without losing an in-flight posting.
+- [ ] 5.3.5 Record every authentication failure with the Site and the reason, never the credential.
+
+#### 5.4 ERPNext adapter implementation
+
+- [ ] 5.4.1 Implement the adapter class against the existing protocol, with a capability set that matches what it truly supports.
+- [ ] 5.4.2 Implement the normalised result shape, including the external identifier of every object created.
+- [ ] 5.4.3 Implement provider-specific mapping in the adapter only, so the protocol stays provider-neutral.
+- [ ] 5.4.4 Implement refusal for any operation the adapter declares it does not support, rather than a silent no-op.
+- [ ] 5.4.5 Add unit tests for each operation against a recording stub.
+- [ ] 5.4.6 Record the adapter's line count and structure against the rule that no module grows past the point where it can be reviewed.
+
+#### 5.5 Transport implementation
+
+- [ ] 5.5.1 Implement a real HTTP transport behind the existing seam, with timeouts, retries and a circuit breaker.
+- [ ] 5.5.2 Classify transport failures into retryable and non-retryable, and record the classification.
+- [ ] 5.5.3 Prove the adapter cannot reach a Site through any other path.
+- [ ] 5.5.4 Add a test that a timeout during a posting does not produce a duplicate on retry.
+- [ ] 5.5.5 Record the transport's logging, including the redaction rule.
+
+#### 5.6 Provider registry
+
+- [ ] 5.6.1 Register ERPNext as a provider in a controlled way, per deployment, not globally by import side effect.
+- [ ] 5.6.2 Make the registry refuse a provider whose capability set names an operation the specification does not define (the existing guard).
+- [ ] 5.6.3 Record which provider a client's Site uses and refuse a mismatch at connect time.
+- [ ] 5.6.4 Add a test that an unregistered provider still answers 503 with a clear message.
+- [ ] 5.6.5 Record the retirement path for a provider that is no longer supported.
+
+#### 5.7 Connection verification
+
+- [ ] 5.7.1 Implement `verify` against a real Site: authenticate, read the company, read the version, return a structured result.
+- [ ] 5.7.2 Record the verification result on the Site's health record with a timestamp.
+- [ ] 5.7.3 Make a failed verification block posting for that Site, and say so in the API response.
+- [ ] 5.7.4 Add a test for each failure: wrong credential, unreachable host, unsupported version, wrong company.
+- [ ] 5.7.5 Expose verification in the console with the same fields the API returns.
+
+#### 5.8 Company profile retrieval
+
+- [ ] 5.8.1 Retrieve the company record, its currency, its country and its fiscal year.
+- [ ] 5.8.2 Compare the retrieved values with the platform's legal entity record and raise an exception on mismatch.
+- [ ] 5.8.3 Record the retrieval in the evidence trail for onboarding.
+- [ ] 5.8.4 Test with a deliberately mismatched entity.
+
+#### 5.9 Chart of accounts retrieval
+
+- [ ] 5.9.1 Retrieve the full chart of accounts with codes, names, types and parents.
+- [ ] 5.9.2 Store it as a cached reference with a retrieval timestamp and a version, never as a ledger.
+- [ ] 5.9.3 Detect a change in the chart and raise it for review rather than silently re-mapping.
+- [ ] 5.9.4 Test with a chart that contains duplicate names and nested groups.
+
+#### 5.10 Suppliers and customers
+
+- [ ] 5.10.1 Retrieve suppliers and customers with their identifiers and tax references.
+- [ ] 5.10.2 Match them against the platform's master data and record unmatched items.
+- [ ] 5.10.3 Refuse to create a new master record from an agent without an approved request.
+- [ ] 5.10.4 Test the duplicate-name case and the renamed-supplier case.
+
+#### 5.11 Currencies and financial periods
+
+- [ ] 5.11.1 Retrieve currencies and exchange rates as the Site records them.
+- [ ] 5.11.2 Retrieve accounting periods and their status (open, closed).
+- [ ] 5.11.3 Refuse a posting into a closed period before sending it, and explain why.
+- [ ] 5.11.4 Test the closed-period refusal and the missing-rate case.
+
+#### 5.12 Cost centres and projects
+
+- [ ] 5.12.1 Retrieve cost centres and projects with their identifiers.
+- [ ] 5.12.2 Map them to the platform's dimensions and record unmapped ones as exceptions.
+- [ ] 5.12.3 Test a posting that names an unknown cost centre.
+
+#### 5.13 Accounting transactions
+
+- [ ] 5.13.1 Define the transaction envelope the adapter accepts, independent of doctype.
+- [ ] 5.13.2 Implement creation of each supported transaction type as a draft, never as a submitted document.
+- [ ] 5.13.3 Record the external identifier returned for every created object.
+- [ ] 5.13.4 Refuse a transaction that fails the adapter's own validation before it reaches the Site.
+- [ ] 5.13.5 Test each transaction type against a real Site, not only a stub.
+
+#### 5.14 Draft journal entries
+
+- [ ] 5.14.1 Map the platform's journal draft (reference, date, currency, lines, dimensions) onto the ERPNext journal entry.
+- [ ] 5.14.2 Enforce balance in the adapter as well as in the platform, and record both checks.
+- [ ] 5.14.3 Attach the source document reference so the Site record points back to the evidence.
+- [ ] 5.14.4 Test a multi-line journal, a multi-currency journal and a journal with a cost centre.
+- [ ] 5.14.5 Test the refusal for an unbalanced journal and for an account that does not exist.
+
+#### 5.15 Purchase invoices
+
+- [ ] 5.15.1 Implement purchase invoice draft creation with supplier, date, lines, tax and dimensions.
+- [ ] 5.15.2 Map the platform's AP invoice object onto the Site's document, field by field.
+- [ ] 5.15.3 Record the external reference and the matching state.
+- [ ] 5.15.4 Test a tax-inclusive invoice and a tax-exclusive invoice.
+
+#### 5.16 Sales invoices
+
+- [ ] 5.16.1 Implement sales invoice draft creation with customer, date, lines, tax and revenue accounts.
+- [ ] 5.16.2 Record the external reference and the receivable it creates.
+- [ ] 5.16.3 Test a credit note and a partially paid invoice.
+
+#### 5.17 Payment entries
+
+- [ ] 5.17.1 Implement payment entry draft creation (receipt and payment) with allocation references.
+- [ ] 5.17.2 Forbid the adapter from executing a bank transfer; a payment entry records a movement, it does not move money.
+- [ ] 5.17.3 Record the allocation state and the unallocated remainder.
+- [ ] 5.17.4 Test a partial payment and an over-payment refusal.
+
+#### 5.18 Posting and status retrieval
+
+- [ ] 5.18.1 Implement submit (post) as a separate, approval-gated operation, never as a flag on create.
+- [ ] 5.18.2 Implement status retrieval for every object the adapter creates.
+- [ ] 5.18.3 Record the confirmation (document name, posting date, submitted by) as evidence.
+- [ ] 5.18.4 Refuse to report "posted" without a confirmation retrieved from the Site.
+- [ ] 5.18.5 Test the case where submit succeeds but the response is lost, and prove the status retrieval resolves it.
+
+#### 5.19 External reference mapping
+
+- [ ] 5.19.1 Define the mapping table: platform object, external doctype, external name, created at, last seen status.
+- [ ] 5.19.2 Make the mapping the only way the platform refers to an external object.
+- [ ] 5.19.3 Detect an external object deleted or cancelled on the Site and raise an exception.
+- [ ] 5.19.4 Test the reconciliation of the mapping against a Site's actual documents.
+
+#### 5.20 Idempotency
+
+- [ ] 5.20.1 Define the idempotency key for every create and submit operation.
+- [ ] 5.20.2 Store the key with the external reference so a retry can find the original.
+- [ ] 5.20.3 Prove that a repeated request does not create a second document on the Site.
+- [ ] 5.20.4 Prove that a retry after a timeout resolves to the existing document rather than a new one.
+- [ ] 5.20.5 Record the test that the key survives a process restart.
+
+#### 5.21 Retry and error handling
+
+- [ ] 5.21.1 Classify every error the adapter can receive: validation, permission, period closed, duplicate, transport, server.
+- [ ] 5.21.2 Define the retry policy per class, and forbid retrying a validation failure.
+- [ ] 5.21.3 Surface a failure to the workflow with enough detail for the agent to act, and never as a success.
+- [ ] 5.21.4 Test each class with a simulated Site response.
+- [ ] 5.21.5 Record what happens to a partially created transaction (header created, line rejected).
+
+#### 5.22 Connection health
+
+- [ ] 5.22.1 Implement a health check per Site: reachability, authentication, version, last successful call.
+- [ ] 5.22.2 Record the health state and expose it to the console and the portal service status.
+- [ ] 5.22.3 Fail closed: a Site in an unhealthy state refuses new postings.
+- [ ] 5.22.4 Test the transitions healthy to unhealthy and back, including the alert.
+
+#### 5.23 Real local ERPNext integration tests
+
+- [ ] 5.23.1 Stand up a local ERPNext Site for testing, at the chosen version, from a scripted installation.
+- [ ] 5.23.2 Write an integration test suite that runs against that Site and creates, reads, submits and cancels real documents.
+- [ ] 5.23.3 Record the suite's runtime, its data cleanup, and that it is safe to run repeatedly.
+- [ ] 5.23.4 Record that stub tests and integration tests are labelled differently in the suite and in CI.
+- [ ] 5.23.5 Run the suite and record the result with the Site's version and the date.
+
+### Dependencies
+
+Workstream 1 (Site model), workstream 4 (credentials). Blocks 6, 7, 9, and everything in Phase 2.
+
+### Expected deliverables
+
+1. An ERPNext adapter implementing the existing protocol, registered per deployment.
+2. A real transport with retry classification and idempotency.
+3. A mapping table for external references.
+4. A local ERPNext Site and an integration test suite against it.
+5. A recorded decision on the Odoo adapter's future.
+
+### Acceptance criteria
+
+- [ ] A journal draft created in the platform exists as a draft on a real Site, with the platform's reference on it.
+- [ ] An approved posting is submitted and confirmed from the Site, and the confirmation is stored as evidence.
+- [ ] A repeated request does not create a second document.
+- [ ] Every unsupported operation is refused with a specific error, and none is reported as success.
+- [ ] The adapter's capability set matches what the integration tests actually exercise.
+
+### Required testing
+
+- [ ] Unit tests per operation against a recording stub.
+- [ ] Integration tests against a real local Site for create, read, submit, cancel and status.
+- [ ] Idempotency tests, including the lost-response case.
+- [ ] Error-classification tests for every class in 5.21.
+- [ ] A closed-period and a permission-failure test.
+
+### Evidence of completion
+
+The integration test run with the Site version, the document names created on the Site, the confirmation records, and the idempotency proof. A stub-only green suite is `Partially implemented` at best.
+
+### Deferred decisions
+
+- Which ERPNext doctypes are in scope for the first customer (FD-18), because it narrows 5.13 to 5.17.
+- Whether the adapter ever creates master data (suppliers, items) or only transactions.
+
+---
+
+## 6. Build the ERPNext Provisioning System
+
+### Objective
+
+Create, configure, secure, monitor, back up, upgrade and retire an independent ERPNext Site per customer, repeatably, without hand work that only one person knows.
+
+### Existing implementation status
+
+`Missing`. There is no provisioning code anywhere in `backend/`; no Site record; `core.client_accounting_configurations` holds a free-text `accounting_system` and an `external_entity_reference` and nothing consumes it. `infrastructure/` contains README placeholders and a local development boot script, not a Site lifecycle.
+
+### Detailed checklist
+
+#### 6.1 Self-hosting infrastructure
+
+- [ ] 6.1.1 Choose the host model for the first customer and record it (single host with per-customer containers, or one host per customer).
+- [ ] 6.1.2 Provision the base host: OS baseline, patching, firewall, SSH policy, monitoring agent.
+- [ ] 6.1.3 Record the escalation path and the threshold that triggers it, per FAD-01 and FD-09.
+- [ ] 6.1.4 Record the cost per customer at each tier, so pricing in workstream 21 has a real input.
+- [ ] 6.1.5 Record the failure domains: what a single host failure takes down.
+
+#### 6.2 Bench versus container strategy
+
+- [ ] 6.2.1 Compare Bench (one bench, several sites) with container-per-site on isolation, upgrade, backup, resource limits and operational effort.
+- [ ] 6.2.2 Record the chosen default and the criteria that would change it.
+- [ ] 6.2.3 Record how the choice affects the ability to move one customer to its own host later.
+- [ ] 6.2.4 Record the tested upgrade path for the chosen model.
+
+#### 6.3 ERPNext installation templates
+
+- [ ] 6.3.1 Write an installation template (script or IaC) that installs the chosen ERPNext and Frappe version reproducibly.
+- [ ] 6.3.2 Pin every version in the template, including the database and Python.
+- [ ] 6.3.3 Make the template idempotent: running it twice produces one installation.
+- [ ] 6.3.4 Record the template's runtime and its preconditions.
+- [ ] 6.3.5 Test the template on a clean host and record the result.
+
+#### 6.4 Version management
+
+- [ ] 6.4.1 Record the version each Site runs and where it is stored.
+- [ ] 6.4.2 Define the upgrade window policy and who authorises an upgrade.
+- [ ] 6.4.3 Record how a Site is upgraded without downtime for the platform (the Site may be briefly unavailable; the platform must degrade gracefully).
+- [ ] 6.4.4 Record the rollback procedure and prove it once.
+- [ ] 6.4.5 Record the compatibility check the adapter performs after an upgrade.
+
+#### 6.5 Site creation
+
+- [ ] 6.5.1 Implement site creation: name, database, admin user, initial company, currency, country.
+- [ ] 6.5.2 Make creation transactional in the platform: a Site record exists only if the Site exists.
+- [ ] 6.5.3 Record the Site's identifiers (site name, host, database name) on the platform record.
+- [ ] 6.5.4 Test a failed creation and prove it leaves no half-registered Site.
+- [ ] 6.5.5 Record the creation time and its audit event.
+
+#### 6.6 Independent database creation
+
+- [ ] 6.6.1 Create one database per Site, with its own owner role.
+- [ ] 6.6.2 Prove one Site's database credentials cannot read another's.
+- [ ] 6.6.3 Record the backup identity for the database, separate from the application identity.
+- [ ] 6.6.4 Test the isolation with a direct connection attempt.
+
+#### 6.7 ERPNext installation and initial configuration
+
+- [ ] 6.7.1 Install the ERPNext application on the new Site.
+- [ ] 6.7.2 Set the company, chart of accounts template, currency, fiscal year and tax template from the client's onboarding data.
+- [ ] 6.7.3 Configure the accounting settings the adapter depends on (multi-currency, dimensions, cost centres).
+- [ ] 6.7.4 Record every configuration value applied, as evidence for the onboarding file.
+- [ ] 6.7.5 Test a re-run of the configuration step and prove it does not duplicate settings.
+
+#### 6.8 API user creation and credentials provisioning
+
+- [ ] 6.8.1 Create a dedicated API user per Site with the least-privilege role from 4.4.4.
+- [ ] 6.8.2 Generate the credential and store it through the secret store, never in the repository or a log.
+- [ ] 6.8.3 Record the reference on the Site record.
+- [ ] 6.8.4 Test that the API user cannot administer the Site and cannot read another Site.
+- [ ] 6.8.5 Test that deleting the API user stops the adapter and raises a health failure.
+
+#### 6.9 Site registration and client mapping
+
+- [ ] 6.9.1 Create the Site record on the platform with its client and legal entities.
+- [ ] 6.9.2 Enforce one Site per client, and one client per Site.
+- [ ] 6.9.3 Map each legal entity to an ERPNext company and record the mapping.
+- [ ] 6.9.4 Refuse registration when a Site is already bound to another client.
+- [ ] 6.9.5 Test the duplicate-registration refusal.
+
+#### 6.10 HTTPS and network security
+
+- [ ] 6.10.1 Issue and renew a TLS certificate per Site host, automatically.
+- [ ] 6.10.2 Restrict inbound access to the platform's egress addresses and the founder's admin path.
+- [ ] 6.10.3 Disable every ERPNext service the adapter does not need.
+- [ ] 6.10.4 Record the firewall rules and the review that proves they match the design in 1.15.
+- [ ] 6.10.5 Test that an unauthorised source cannot reach the Site.
+
+#### 6.11 Resource monitoring
+
+- [ ] 6.11.1 Collect per-Site CPU, memory, disk, database size and request latency.
+- [ ] 6.11.2 Define the thresholds that raise an alert and who receives it.
+- [ ] 6.11.3 Record the capacity headroom rule and the action when it is crossed.
+- [ ] 6.11.4 Test the alert path with a forced threshold breach.
+
+#### 6.12 Backup scheduling
+
+- [ ] 6.12.1 Schedule a database and files backup per Site, at a stated frequency and time.
+- [ ] 6.12.2 Encrypt backups and store them off the Site host.
+- [ ] 6.12.3 Record backup success and failure as a monitored signal.
+- [ ] 6.12.4 Prove that a backup of one Site contains no other Site's data.
+- [ ] 6.12.5 Record the retention period per backup class.
+
+#### 6.13 Restoration
+
+- [ ] 6.13.1 Document and script a full restore of one Site onto a clean host.
+- [ ] 6.13.2 Run the restore drill and record the time taken and the verification performed.
+- [ ] 6.13.3 Verify the restored Site against the platform's external reference mapping.
+- [ ] 6.13.4 Record what the restore cannot recover and how that is prevented.
+- [ ] 6.13.5 Repeat the drill on a schedule and record each run.
+
+#### 6.14 Upgrade and rollback
+
+- [ ] 6.14.1 Run one real upgrade on a non-customer Site and record every step.
+- [ ] 6.14.2 Run one real rollback and record the data risk taken.
+- [ ] 6.14.3 Record the adapter compatibility check that runs after an upgrade.
+- [ ] 6.14.4 Record the customer notification rule for a planned upgrade.
+
+#### 6.15 Provisioning idempotency
+
+- [ ] 6.15.1 Give every provisioning step a stable identity so a retry resumes rather than duplicates.
+- [ ] 6.15.2 Record the provisioning state machine (requested, installing, configured, verified, active, failed).
+- [ ] 6.15.3 Test an interrupted provisioning run and prove it resumes.
+- [ ] 6.15.4 Test a double-submitted provisioning request and prove one Site is created.
+
+#### 6.16 Activation and suspension
+
+- [ ] 6.16.1 Define activation: the Site is verified, the client is onboarded, the API user works, the health check is green.
+- [ ] 6.16.2 Define suspension: what stops (posting, agent runs, portal access), what continues (backups, reads for the founder).
+- [ ] 6.16.3 Implement suspension without deleting anything.
+- [ ] 6.16.4 Test suspension and reactivation, including an in-flight posting.
+
+#### 6.17 Offboarding
+
+- [ ] 6.17.1 Define offboarding: final reports, evidence export, credential revocation, Site suspension, data retention, deletion date.
+- [ ] 6.17.2 Implement the evidence export for the client before any deletion.
+- [ ] 6.17.3 Implement credential revocation and prove access stops immediately.
+- [ ] 6.17.4 Record the retention period and the deletion approval.
+- [ ] 6.17.5 Test the full offboarding path on a non-customer Site.
+
+#### 6.18 Full lifecycle tests
+
+- [ ] 6.18.1 Write an end-to-end test: request, provision, configure, verify, post one journal, suspend, restore, offboard.
+- [ ] 6.18.2 Run it twice in a row and prove the second run is clean.
+- [ ] 6.18.3 Record the elapsed time for each stage, because it becomes the onboarding SLA.
+- [ ] 6.18.4 Record every manual step that remains, and decide whether each one is acceptable.
+
+### Dependencies
+
+Workstream 4 (credentials), workstream 5 (adapter and verification). Blocks 7, 21.
+
+### Expected deliverables
+
+1. Installation template and provisioning state machine.
+2. Site record, client mapping and legal entity mapping.
+3. Backup, restore, upgrade and rollback procedures, each drilled once.
+4. Activation, suspension and offboarding paths.
+5. A lifecycle test that runs end to end.
+
+### Acceptance criteria
+
+- [ ] A new customer's Site can be created from a script, configured, verified and activated without manual database work.
+- [ ] One customer's Site and database cannot be read by another customer's process or credential.
+- [ ] A backup of one Site is provably free of any other Site's data.
+- [ ] A restore has been performed and verified, with the elapsed time recorded.
+- [ ] Offboarding revokes access immediately and retains evidence for the agreed period.
+- [ ] Re-running provisioning creates nothing twice.
+
+### Required testing
+
+- [ ] The lifecycle test from 6.18, run twice.
+- [ ] Isolation tests from 6.6 and 6.12.
+- [ ] Restore drill with verification.
+- [ ] Upgrade and rollback on a non-customer Site.
+- [ ] Interrupted-provisioning resume test.
+
+### Evidence of completion
+
+The provisioning run's log and state transitions, the created Site's identifiers, the isolation test results, the restore drill record with its elapsed time, and the offboarding record. "It worked on my machine" is not evidence.
+
+### Deferred decisions
+
+- Whether the first customers share a host (FD-09).
+- Who holds the operational on-call for Sites (a founder decision, FD-19).
+
+---
+
+## 7. Build Client Accounting Onboarding
+
+### Objective
+
+Move a signed client from a contract to a configured, verified, approved accounting environment: legal entities, chart of accounts, opening balances, policies, master data, approval matrix, and a readiness sign-off.
+
+### Existing implementation status
+
+`Scaffold`. `core.clients` has nine lifecycle states; `core.client_entities` holds legal entities with `is_primary`, `functional_currency` and `accounting_framework`; `core.client_accounting_configurations` holds `accounting_system` (free text), `external_entity_reference`, `base_currency`, `fiscal_year_start_month` and `status`; `core.client_readiness_checks` exists with no workflow driving it. No onboarding workflow runs, no chart of accounts is captured, no opening trial balance is imported, and nothing consumes the accounting configuration row (findings F-09 and F-10).
+
+### Detailed checklist
+
+#### 7.1 Client onboarding interface
+
+- [ ] 7.1.1 Define the onboarding stages and the state each one leaves the client in.
+- [ ] 7.1.2 Build the onboarding surface in Company Admin, gated by the onboarding permission.
+- [ ] 7.1.3 Make every stage resumable, with the entered data persisted.
+- [ ] 7.1.4 Record who may complete each stage (the client, the account manager, the founder).
+- [ ] 7.1.5 Record what the client sees in the portal while onboarding is incomplete.
+
+#### 7.2 Legal and organisation information
+
+- [ ] 7.2.1 Capture the legal name, registration number, tax identifier, address, and incorporation jurisdiction per legal entity.
+- [ ] 7.2.2 Add the external reference to `core.client_entities` with a uniqueness rule per client (fixes F-09).
+- [ ] 7.2.3 Constrain `accounting_system` to the provider vocabulary the registry accepts (fixes F-10).
+- [ ] 7.2.4 Capture the group structure where one client has several entities and record the consolidation expectation.
+- [ ] 7.2.5 Validate the captured identifiers against the documents the client provides.
+
+#### 7.3 Legal entity registration
+
+- [ ] 7.3.1 Register each legal entity on the platform with its accounting framework and functional currency.
+- [ ] 7.3.2 Create the matching ERPNext company inside the client's Site.
+- [ ] 7.3.3 Record the mapping between them and prove it round-trips.
+- [ ] 7.3.4 Test the multi-entity case: two entities, one Site, separate books.
+
+#### 7.4 Accounting framework and currencies
+
+- [ ] 7.4.1 Capture the accounting framework (for example local GAAP or IFRS) per entity.
+- [ ] 7.4.2 Capture the functional currency and the reporting currency.
+- [ ] 7.4.3 Capture the exchange-rate source and the rate policy.
+- [ ] 7.4.4 Configure multi-currency on the Site where the client has foreign-currency transactions.
+- [ ] 7.4.5 Test a foreign-currency transaction through the adapter.
+
+#### 7.5 Fiscal year and reporting frequency
+
+- [ ] 7.5.1 Capture the fiscal year start and end and configure the Site accordingly.
+- [ ] 7.5.2 Capture the reporting frequency per package and per client.
+- [ ] 7.5.3 Record the first period the company will operate on the client's behalf.
+- [ ] 7.5.4 Refuse an onboarding that leaves the first period undefined.
+
+#### 7.6 Chart of accounts
+
+- [ ] 7.6.1 Capture the client's existing chart of accounts, or select a standard template with the client's approval.
+- [ ] 7.6.2 Import it into the Site and verify the hierarchy.
+- [ ] 7.6.3 Record the mapping from the client's account codes to the platform's account codes.
+- [ ] 7.6.4 Detect duplicates and near-duplicates and resolve them with the client.
+- [ ] 7.6.5 Record the approved chart as a versioned artefact.
+
+#### 7.7 Opening trial balance
+
+- [ ] 7.7.1 Capture the opening trial balance as at the cut-over date, per entity.
+- [ ] 7.7.2 Validate that it balances and that every account exists in the chart.
+- [ ] 7.7.3 Import it into the Site through a controlled, approved operation.
+- [ ] 7.7.4 Verify the imported balances against the source, line by line.
+- [ ] 7.7.5 Record the cut-over date, the source document and the approver.
+
+#### 7.8 Historical financial statements
+
+- [ ] 7.8.1 Capture the prior-period statements the client will need for comparatives.
+- [ ] 7.8.2 Record whether they are imported, referenced only, or unavailable.
+- [ ] 7.8.3 Define how comparatives are presented in reporting (workstream 14).
+- [ ] 7.8.4 Record the client's confirmation that the historical figures are theirs.
+
+#### 7.9 Accounting policies
+
+- [ ] 7.9.1 Capture the client's accounting policies: revenue recognition, depreciation, accruals, inventory valuation, provisions.
+- [ ] 7.9.2 Record each policy as a rule the agents can apply, not as prose only.
+- [ ] 7.9.3 Record the exceptions the client has agreed, with the approver.
+- [ ] 7.9.4 Version the policy set and require approval for a change.
+
+#### 7.10 Existing journals
+
+- [ ] 7.10.1 Capture any existing journal entries the client wants migrated, with their evidence.
+- [ ] 7.10.2 Decide per entry whether it is imported or referenced.
+- [ ] 7.10.3 Record the import as an approved operation with an external reference.
+- [ ] 7.10.4 Verify the imported journals against the source.
+
+#### 7.11 Supplier and customer master data
+
+- [ ] 7.11.1 Capture the supplier and customer lists with tax identifiers and payment terms.
+- [ ] 7.11.2 Import them into the Site and record the mapping.
+- [ ] 7.11.3 Detect duplicates and resolve them before any invoice is processed.
+- [ ] 7.11.4 Record the process for adding a new supplier later, with its approval.
+
+#### 7.12 Banking information
+
+- [ ] 7.12.1 Capture the bank accounts the client operates, with their currency and purpose.
+- [ ] 7.12.2 Configure them on the Site as bank accounts, not as ledgers the platform owns.
+- [ ] 7.12.3 Record the statement source per account (file, feed, none).
+- [ ] 7.12.4 Record the rule that the platform never holds bank credentials for execution.
+
+#### 7.13 Fixed asset register
+
+- [ ] 7.13.1 Capture the fixed asset register as at the cut-over date.
+- [ ] 7.13.2 Record the depreciation policy per asset class.
+- [ ] 7.13.3 Import the register and verify the net book value against the trial balance.
+- [ ] 7.13.4 Record the process for a new asset and for a disposal.
+
+#### 7.14 Inventory where relevant
+
+- [ ] 7.14.1 Determine whether the client holds inventory and which valuation method applies.
+- [ ] 7.14.2 Capture opening quantities and values if so.
+- [ ] 7.14.3 Record whether the Site or the client's own system holds the stock ledger, and the consequence.
+- [ ] 7.14.4 Refuse an onboarding that leaves inventory undefined for a client that has it.
+
+#### 7.15 Cost centres and projects
+
+- [ ] 7.15.1 Capture the client's cost centres, branches and projects.
+- [ ] 7.15.2 Configure the dimensions on the Site.
+- [ ] 7.15.3 Record the mapping used by reporting and FP&A.
+- [ ] 7.15.4 Test a posting with a dimension and its appearance in a report.
+
+#### 7.16 Extraction and validation of onboarding documents
+
+- [ ] 7.16.1 Define which onboarding documents are machine-extracted (trial balance, register, master data files).
+- [ ] 7.16.2 Run extraction through the document pipeline (workstream 8) rather than a separate path.
+- [ ] 7.16.3 Require human validation of every extracted opening figure.
+- [ ] 7.16.4 Record the extraction confidence and the validation decision as evidence.
+
+#### 7.17 Account mapping
+
+- [ ] 7.17.1 Record the mapping rules from client accounts to platform accounts, using the existing mapping-rules mechanism.
+- [ ] 7.17.2 Test the mapping against a sample of real transactions.
+- [ ] 7.17.3 Record unmapped accounts as a blocking exception before activation.
+- [ ] 7.17.4 Version the mapping and require approval for a change.
+
+#### 7.18 Accounting rules
+
+- [ ] 7.18.1 Capture the client-specific rules: tax codes, withholding, revenue cut-off, intercompany.
+- [ ] 7.18.2 Express each rule where an agent can apply it deterministically.
+- [ ] 7.18.3 Record which rules need professional judgement and therefore a human decision.
+- [ ] 7.18.4 Test each rule against a sample transaction.
+
+#### 7.19 Approval matrix
+
+- [ ] 7.19.1 Capture who approves what for this client: postings, payments, reports, master data changes.
+- [ ] 7.19.2 Map each approval to the existing approval policies and queues.
+- [ ] 7.19.3 Record the client's named approvers and their authority limits.
+- [ ] 7.19.4 Test that a request outside the matrix is refused.
+
+#### 7.20 Exception resolution
+
+- [ ] 7.20.1 Define the exception categories onboarding can raise.
+- [ ] 7.20.2 Provide a queue where the client or the account manager resolves each one.
+- [ ] 7.20.3 Record the resolution as evidence on the onboarding file.
+- [ ] 7.20.4 Refuse activation while a blocking exception is open.
+
+#### 7.21 ERPNext configuration
+
+- [ ] 7.21.1 Apply every captured setting to the Site through the provisioning path, not by hand.
+- [ ] 7.21.2 Record the applied configuration and its source (which onboarding field).
+- [ ] 7.21.3 Verify the applied configuration by reading it back from the Site.
+- [ ] 7.21.4 Record a diff when the read-back differs from the request.
+
+#### 7.22 Operational readiness
+
+- [ ] 7.22.1 Run one complete test cycle on the client's Site with synthetic transactions: extract, prepare, review, approve, post, report.
+- [ ] 7.22.2 Record the cycle's evidence and the time it took.
+- [ ] 7.22.3 Confirm the health checks, backups and alerts are live for this Site.
+- [ ] 7.22.4 Record the readiness checklist and who signed each line.
+
+#### 7.23 Customer approval and activation
+
+- [ ] 7.23.1 Present the client with the configured scope: entities, chart, policies, approval matrix, package.
+- [ ] 7.23.2 Obtain the client's written approval of the opening position and the scope.
+- [ ] 7.23.3 Activate the Site and the engagement.
+- [ ] 7.23.4 Record the activation date, the approver and the evidence bundle.
+
+### Dependencies
+
+Workstream 5 (adapter), workstream 6 (Site), workstream 8 for 7.16. Blocks 9 and every Phase 2 workstream.
+
+### Expected deliverables
+
+1. An onboarding workflow with resumable stages and a readiness checklist.
+2. A captured and versioned chart of accounts, opening trial balance and policy set per client.
+3. A populated Site verified by read-back.
+4. A signed client approval of the opening position and scope.
+5. The two model fixes from F-09 and F-10.
+
+### Acceptance criteria
+
+- [ ] A client can be onboarded end to end without hand-editing the database or the Site.
+- [ ] The opening trial balance in the Site matches the source exactly.
+- [ ] Every legal entity maps to exactly one ERPNext company.
+- [ ] The approval matrix is enforced by the approval engine, not by convention.
+- [ ] Activation is impossible with a blocking exception open.
+- [ ] The client's written approval is on file and referenced by the activation record.
+
+### Required testing
+
+- [ ] A full onboarding rehearsal on a non-customer Site with synthetic data.
+- [ ] Balance and mapping verification tests for the opening trial balance.
+- [ ] An approval-matrix test for each role.
+- [ ] A resume test: abandon onboarding halfway and complete it later.
+
+### Evidence of completion
+
+The onboarding record with each stage's data, the read-back verification, the client's approval, and the activation record. A completed form is not evidence; the verified Site state is.
+
+### Deferred decisions
+
+- Which onboarding documents are mandatory for the first customer (FD-20).
+- Whether the platform imports historical journals at all, or references them.
