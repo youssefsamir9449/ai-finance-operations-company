@@ -1064,3 +1064,28 @@ R2/FIT-1 (section 8.2) is implemented in the pull request that carries this sect
 | CI on the head | GitHub Actions run `48547771139` on `d559114`, pull request #6 | `success`; all five jobs green; backend `507 passed, 1 skipped, 0 failed`, and both gates inside it passed |
 
 What this section does not claim: that the platform renders the File identically to the build that was measured, that any fixture record corresponds to a real one (none does, by design), or that the operational frontend behaves differently. It did not change.
+
+### 13.8 R3 after implementation
+
+R3 (section 8.3) is implemented in pull request #7, branch `test/knowledge-tenant-isolation-coverage`, cut from `main` at the merge of PR #6 (`c4de5cc`). The dependency gate was checked before any branch existed: PR #6 is merged (`merged: true`, 2026-12-10T13:12:14Z, merge commit `c4de5cc`, head `23a7278`), its final CI on `23a7278` was green (run 48552941700), and `main` at `c4de5cc` contains the FIT-1 implementation, the blueprint alignment, the strengthened assignment test and the generation 31 documentation. CI on that `main` head was also green (run 48553665969).
+
+**The read-path finding.** `knowledge.knowledge_versions` has no application read path. `backend/app/modules/knowledge/` held only an empty `__init__.py` and now carries a docstring; there is no SQLAlchemy model for any `knowledge` table (`grep -rn 'schema="knowledge"' backend/app` returns nothing), no repository, no route, and no agent tool (`TOOLS` in `backend/app/agent_runtime/gateway.py` holds 13 tools, none of them knowledge). The table is reached only by migrations `0008` (creation), `0021` (the `client_id` column) and `0037` (forced RLS and the `tenant_isolation` policy), and by `test_pack_catalogue.py::test_knowledge_versions_carry_a_client`, which reads a column list from the catalogue rather than a row.
+
+**Outcome B, and why.** With no application-level path that accepts a tenant context and reads the table, there is nothing to exercise behaviourally. Adding a retrieval endpoint or a service to make a test possible is a speculative capability, and a raw SQL probe would prove the policy rather than an application path. The task excludes both, so neither was done. The table is recorded as **reserved, with no active application retrieval path**, and its behavioural isolation remains **unproven**. What is proven is structural: the table carries `client_id`, RLS is enabled and forced, and a policy exists, which `test_rls_coverage.py` walks from `pg_class` and `pg_policy` for every client-scoped table.
+
+**The rename.** The test named for knowledge retrieval is now `test_client_a_agent_cannot_retrieve_client_b_document_through_the_tool`, with a docstring naming the path it exercises and what it does not. Its body and assertions are unchanged: an agent scoped to client A asks the gateway for client B's document and gets `tenant_violation`. No other file referenced the old name, and the old name no longer appears anywhere in the tree.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| the old name is gone | `grep -rn test_client_a_agent_cannot_retrieve_client_b_knowledge` over the tree | no matches |
+| the renamed test and its file | `python3 -m pytest -q tests/test_tenant_isolation.py` | 8 passed |
+| focused, with the structural and File checks | `python3 -m pytest -q tests/test_tenant_isolation.py tests/test_rls_coverage.py tests/test_status_board.py` | 38 passed |
+| the full suite | `python3 -m pytest -q --junitxml=...` in `backend/` | `507 passed, 1 skipped, 0 failed` |
+| the board's figures | `python3 scripts/build_status.py --junit ... --check` | `status figures match this run and this tree` |
+| the File's copies | `python3 scripts/sync_file_sources.py --check` | `all 20 File copies match frontend/src` |
+| CI on the head | GitHub Actions run 48554884292 on `34d61f1`, pull request #7 | `success`; all five jobs green |
+| publication | `tools file build`, then `tools file publish` | generation **32**, revision `filerevision-01M9G1WSJ5K59XFYTNFY0AHHCA`, access `PRIVATE`, https://files.instinct.com/9b29z7hceo6b; the plain URL was reopened afterwards and served that revision, with the synthetic-data banner, the blueprint summary (7 departments, 83 positions, 6 agents) and both demonstration personas |
+
+**What the page does not show.** The published page does not render `status.generated.json`: the generated status section was taken off the page at the founder's request in an earlier round, and `test_the_page_keeps_the_board_and_the_app_but_not_the_status_block` fails if it returns. So the figures above are verified by the generator's `--check` and by the freshness test in `test_status_board.py`, not by the page. Republishing was still required, because the artifact is part of the tree the File is built from and the generation has to name the tree that carries the current figures.
+
+**What this does not claim.** That knowledge retrieval exists, that it is behaviourally isolated, or that the policy's predicate is correct under load. The predicate is reviewed in section 6.2 and is the standard `corporate_scope OR client_id = tenant` shape. The first real retrieval path must arrive with its own cross-tenant test.
