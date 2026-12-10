@@ -2661,6 +2661,7 @@ Close a period on a schedule, with every required step evidenced, reviewed, appr
 - [ ] 13.4.1 Define the completeness checks: documents received against expected volume, unposted items, unapplied cash.
 - [ ] 13.4.2 Run them and record the result.
 - [ ] 13.4.3 Route an incomplete close to the client with a specific list of what is missing.
+- [ ] 13.4.4 List every manual journal posted in the period with its author and evidence, and require a review before the close proceeds.
 
 #### 13.5 Bank and subledger reconciliations
 
@@ -2668,12 +2669,14 @@ Close a period on a schedule, with every required step evidenced, reviewed, appr
 - [ ] 13.5.2 Require AP and AR subledgers reconciled to the control accounts.
 - [ ] 13.5.3 Record each reconciliation's review.
 - [ ] 13.5.4 Refuse a close with an unreconciled account.
+- [ ] 13.5.5 Require every clearing and suspense account reconciled to zero or explained before close.
 
 #### 13.6 Accruals, prepayments and fixed assets
 
 - [ ] 13.6.1 Require the period's accruals, prepayment amortisation and depreciation to be posted.
 - [ ] 13.6.2 Record each posting with its evidence.
 - [ ] 13.6.3 Verify the balances against the policy.
+- [ ] 13.6.4 Review the client's inventory and work-in-progress balances at close against the client's valuation policy where the client holds stock, and record the review.
 
 #### 13.7 Intercompany balances
 
@@ -2686,6 +2689,7 @@ Close a period on a schedule, with every required step evidenced, reviewed, appr
 - [ ] 13.8.1 Retrieve the trial balance at close and record the retrieval time.
 - [ ] 13.8.2 Review unusual balances, new accounts and zero-activity accounts.
 - [ ] 13.8.3 Record the review's findings.
+- [ ] 13.8.4 Compare the period's trial balance against the previous period and flag material movements.
 
 #### 13.9 Adjusting journals
 
@@ -4262,8 +4266,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1792 |
-| Numbered implementation tasks | 1594 |
+| Tasks written | 1796 |
+| Numbered implementation tasks | 1598 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4274,7 +4278,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
 | Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 683 | 0 | Not started |
-| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 788 | 0 | Not started |
+| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 792 | 0 | Not started |
 | Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
 
 ### Workstream level
@@ -4293,7 +4297,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 10 | Build Accounts Payable | 79 | 0 | Missing | Not started |
 | 11 | Build Accounts Receivable | 75 | 0 | Missing | Not started |
 | 12 | Build Bank Reconciliation and GL Operations | 80 | 0 | Partially implemented | Not started |
-| 13 | Build Month-End and Year-End Closing | 63 | 0 | Missing | Not started |
+| 13 | Build Month-End and Year-End Closing | 67 | 0 | Missing | Not started |
 | 14 | Build Financial and Management Reporting | 77 | 0 | Partially implemented | Not started |
 | 15 | Build Treasury and Cash Management | 49 | 0 | Missing | Not started |
 | 16 | Build Financial Planning and Analysis | 66 | 0 | Missing | Not started |
