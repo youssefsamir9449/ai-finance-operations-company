@@ -2980,6 +2980,8 @@ Tell a client where its cash is, where it will be, and where the gaps are, from 
 - [ ] 15.2.2 Record the as-of time and the source per account.
 - [ ] 15.2.3 Present the position with its staleness.
 - [ ] 15.2.4 Test a position where the statement is older than the ledger.
+- [ ] 15.2.5 Group the cash position by legal entity where the client has more than one, and record the entity on every account.
+- [ ] 15.2.6 Record restricted or blocked cash separately from available cash, per account.
 
 #### 15.3 Multi-currency balances
 
@@ -3018,12 +3020,14 @@ Tell a client where its cash is, where it will be, and where the gaps are, from 
 - [ ] 15.8.2 Detect and escalate a projected shortfall.
 - [ ] 15.8.3 Record the escalation and the client's response.
 - [ ] 15.8.4 Test a shortfall that appears only under a delayed receipt.
+- [ ] 15.8.5 Produce the recommended actions for a projected shortfall (timing, collections, facilities) and record the client's decision.
 
 #### 15.9 Scenario analysis
 
 - [ ] 15.9.1 Support scenarios: delayed receipts, early payments, currency movement.
 - [ ] 15.9.2 Record each scenario's assumptions and output.
 - [ ] 15.9.3 Present scenarios side by side with the base case.
+- [ ] 15.9.4 Support a scenario that changes the expense and revenue base, not only the timing of receipts and payments.
 
 #### 15.10 Treasury reporting
 
@@ -4266,8 +4270,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1796 |
-| Numbered implementation tasks | 1598 |
+| Tasks written | 1800 |
+| Numbered implementation tasks | 1602 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4278,7 +4282,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
 | Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 683 | 0 | Not started |
-| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 792 | 0 | Not started |
+| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 796 | 0 | Not started |
 | Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
 
 ### Workstream level
@@ -4299,7 +4303,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 12 | Build Bank Reconciliation and GL Operations | 80 | 0 | Partially implemented | Not started |
 | 13 | Build Month-End and Year-End Closing | 67 | 0 | Missing | Not started |
 | 14 | Build Financial and Management Reporting | 77 | 0 | Partially implemented | Not started |
-| 15 | Build Treasury and Cash Management | 49 | 0 | Missing | Not started |
+| 15 | Build Treasury and Cash Management | 53 | 0 | Missing | Not started |
 | 16 | Build Financial Planning and Analysis | 66 | 0 | Missing | Not started |
 | 17 | Build Specialized Financial Services | 66 | 0 | Missing | Not started |
 | 18 | Activate Risk, Quality and Compliance | 75 | 0 | Not implemented as an operating department | Not started |

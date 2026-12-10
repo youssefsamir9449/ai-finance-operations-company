@@ -1825,9 +1825,9 @@
     "15.2.1",
     "15.2.1",
     "15.2.1",
+    "15.2.1, 15.2.5",
     "15.2.1",
-    "15.2.1",
-    "15.2.1",
+    "15.2.1, 15.2.6",
     "15.2.3",
     "15.2.3"
    ],
@@ -1857,7 +1857,7 @@
     "15.7.1",
     "15.8.2",
     "15.7.2",
-    "15.8.2"
+    "15.8.2, 15.8.5"
    ],
    "reasons": {}
   },
@@ -1868,8 +1868,8 @@
     "15.9.1",
     "15.9.1",
     "15.9.1",
-    "15.9.1",
-    "15.9.1",
+    "15.9.4",
+    "15.9.4",
     "15.9.3",
     "15.9.2"
    ],
@@ -1880,7 +1880,7 @@
     "15.10.1",
     "15.10.1",
     "15.10.1",
-    "15.6.1",
+    "15.6.1, 15.10.1",
     "15.8.2",
     "15.10.2",
     "15.10.3"
@@ -1889,12 +1889,12 @@
   },
   "15.7": {
    "targets": [
-    "15.2.4",
+    "15.2.4, 15.3.3",
     "15.3.3",
     "15.2.4",
-    "15.2.1",
+    "15.2.1, 15.2.4",
     "15.4.4",
-    "15.9.2",
+    "15.9.2, 15.8.4",
     "15.1.4",
     "15.12.2"
    ],
@@ -7183,6 +7183,234 @@
   "14.9#9": {
    "c": "Covered",
    "why": "14.19.4 tests a failed delivery and its retry."
+  },
+  "15.1#1": {
+   "c": "Covered",
+   "why": "15.1.3 records the accounts covered and the ones excluded."
+  },
+  "15.1#2": {
+   "c": "Covered",
+   "why": "15.1.3 records the accounts covered, which is where a cash box is listed."
+  },
+  "15.1#3": {
+   "c": "Covered",
+   "why": "15.1.1 defines the bank statements and the Site ledger as sources."
+  },
+  "15.1#4": {
+   "c": "Covered",
+   "why": "15.1.1 defines the Site ledger as a source."
+  },
+  "15.1#5": {
+   "c": "Covered",
+   "why": "15.1.1 defines the sources the receipts and the payments are drawn from."
+  },
+  "15.1#6": {
+   "c": "Covered",
+   "why": "15.1.1 defines the bank statement as a source."
+  },
+  "15.1#7": {
+   "c": "Covered",
+   "why": "15.1.2 records the freshness requirement per source."
+  },
+  "15.2#1": {
+   "c": "Covered",
+   "why": "15.2.1 computes the position per account from the latest statement and the ledger."
+  },
+  "15.2#2": {
+   "c": "Covered",
+   "why": "15.2.1 computes the position per account, which covers the cash boxes."
+  },
+  "15.2#3": {
+   "c": "Covered",
+   "why": "15.2.1 computes the position per currency."
+  },
+  "15.2#4": {
+   "c": "Covered",
+   "why": "15.2.1 computes per account and 15.2.5 groups the position by legal entity, added for this requirement."
+  },
+  "15.2#5": {
+   "c": "Covered",
+   "why": "15.2.1 computes the position across the accounts, which is the total cash."
+  },
+  "15.2#6": {
+   "c": "Covered",
+   "why": "15.2.1 computes the position and 15.2.6 records restricted cash separately, added for this requirement."
+  },
+  "15.2#7": {
+   "c": "Covered",
+   "why": "15.2.3 presents the position with its staleness, which is what marks a balance unconfirmed."
+  },
+  "15.2#8": {
+   "c": "Covered",
+   "why": "15.2.3 presents the position and 15.10.1 produces the treasury report."
+  },
+  "15.3#1": {
+   "c": "Covered",
+   "why": "15.5.1 derives expected receipts from AR aging and payment terms."
+  },
+  "15.3#2": {
+   "c": "Covered",
+   "why": "15.6.1 derives upcoming payments from AP aging and approved proposals."
+  },
+  "15.3#3": {
+   "c": "Covered",
+   "why": "15.5.1 draws the expected receipts from the AR aging."
+  },
+  "15.3#4": {
+   "c": "Covered",
+   "why": "15.6.1 draws the upcoming payments from the AP aging."
+  },
+  "15.3#5": {
+   "c": "Covered",
+   "why": "15.4.2 builds the forecast from the known commitments, payroll among them."
+  },
+  "15.3#6": {
+   "c": "Covered",
+   "why": "15.4.2 builds the forecast from the known commitments."
+  },
+  "15.3#7": {
+   "c": "Covered",
+   "why": "15.4.3 records the assumptions and their source."
+  },
+  "15.3#8": {
+   "c": "Covered",
+   "why": "15.4.1 defines the forecast horizon per package."
+  },
+  "15.3#9": {
+   "c": "Covered",
+   "why": "15.4.1 defines the horizon, which the medium-term forecast uses."
+  },
+  "15.3#10": {
+   "c": "Covered",
+   "why": "15.4.4 tests the forecast against the following month's actuals."
+  },
+  "15.4#1": {
+   "c": "Covered",
+   "why": "15.7.1 computes the liquidity position over the horizon."
+  },
+  "15.4#2": {
+   "c": "Covered",
+   "why": "15.6.1 derives the upcoming payments the analysis is about."
+  },
+  "15.4#3": {
+   "c": "Covered",
+   "why": "15.8.2 detects and escalates a projected shortfall."
+  },
+  "15.4#4": {
+   "c": "Covered",
+   "why": "15.7.2 identifies the minimum cash point and its date."
+  },
+  "15.4#5": {
+   "c": "Covered",
+   "why": "15.7.1 computes the liquidity position the coverage ratio is read from."
+  },
+  "15.4#6": {
+   "c": "Covered",
+   "why": "15.8.2 detects and escalates a projected shortfall."
+  },
+  "15.4#7": {
+   "c": "Covered",
+   "why": "15.7.2 identifies the minimum cash point and its date."
+  },
+  "15.4#8": {
+   "c": "Covered",
+   "why": "15.8.2 escalates the shortfall and 15.8.5 produces the recommended actions, added for this requirement."
+  },
+  "15.5#1": {
+   "c": "Covered",
+   "why": "15.9.1 supports the base case alongside the scenarios."
+  },
+  "15.5#2": {
+   "c": "Covered",
+   "why": "15.9.1 supports scenarios and 15.9.3 presents them beside the base case."
+  },
+  "15.5#3": {
+   "c": "Covered",
+   "why": "15.9.1 supports scenarios and 15.9.3 presents them beside the base case."
+  },
+  "15.5#4": {
+   "c": "Covered",
+   "why": "15.9.1 includes delayed receipts."
+  },
+  "15.5#5": {
+   "c": "Covered",
+   "why": "15.9.1 includes early payments."
+  },
+  "15.5#6": {
+   "c": "Covered",
+   "why": "15.9.4 supports a scenario that changes the expense base, added for this requirement."
+  },
+  "15.5#7": {
+   "c": "Covered",
+   "why": "15.9.4 supports a scenario that changes the revenue base, added for this requirement."
+  },
+  "15.5#8": {
+   "c": "Covered",
+   "why": "15.9.3 presents the scenarios side by side with the base case."
+  },
+  "15.5#9": {
+   "c": "Covered",
+   "why": "15.9.2 records each scenario's assumptions and output."
+  },
+  "15.6#1": {
+   "c": "Covered",
+   "why": "15.10.1 produces the treasury report for the client's package."
+  },
+  "15.6#2": {
+   "c": "Covered",
+   "why": "15.10.1 produces the treasury report, the forecast among its outputs."
+  },
+  "15.6#3": {
+   "c": "Covered",
+   "why": "15.10.1 produces the treasury report, the liquidity report among its outputs."
+  },
+  "15.6#4": {
+   "c": "Covered",
+   "why": "15.6.1 derives the upcoming payments and 15.10.1 puts them in the report."
+  },
+  "15.6#5": {
+   "c": "Covered",
+   "why": "15.8.2 detects and escalates the shortfall, which is the alert."
+  },
+  "15.6#6": {
+   "c": "Covered",
+   "why": "15.10.2 routes the report through review."
+  },
+  "15.6#7": {
+   "c": "Covered",
+   "why": "15.10.3 delivers it through workstream 14's path."
+  },
+  "15.7#1": {
+   "c": "Covered",
+   "why": "15.2.1 computes the position per account and 15.2.4 tests the staleness case."
+  },
+  "15.7#2": {
+   "c": "Covered",
+   "why": "15.3.3 tests a rate change between the statement and the report."
+  },
+  "15.7#3": {
+   "c": "Covered",
+   "why": "15.2.4 tests a position where the statement is older than the ledger."
+  },
+  "15.7#4": {
+   "c": "Covered",
+   "why": "15.2.1 computes the position from the statement and the ledger, which is the balance match, and 15.2.4 tests its timing case."
+  },
+  "15.7#5": {
+   "c": "Covered",
+   "why": "15.4.4 tests the forecast against the following month's actuals."
+  },
+  "15.7#6": {
+   "c": "Covered",
+   "why": "15.9.2 records each scenario's output and 15.8.4 tests a shortfall that appears only under a delayed receipt."
+  },
+  "15.7#7": {
+   "c": "Covered",
+   "why": "15.1.4 tests a report generated from a stale source and proves it says so."
+  },
+  "15.7#8": {
+   "c": "Covered",
+   "why": "15.12.2 proves no agent can initiate a transfer."
   }
  }
 }
