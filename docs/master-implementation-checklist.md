@@ -2162,6 +2162,7 @@ Run the procure-to-pay side of a client's books: ingest invoices, match them, pr
 - [ ] 10.5.1 Detect duplicates by supplier plus reference, by checksum and by amount plus date.
 - [ ] 10.5.2 Refuse a duplicate posting and record the decision.
 - [ ] 10.5.3 Test the re-sent invoice and the credit note that looks like one.
+- [ ] 10.5.4 Compare the currency as part of the duplicate key, so the same amount in two currencies is not treated as a duplicate.
 
 #### 10.6 Purchase order matching
 
@@ -2183,6 +2184,7 @@ Run the procure-to-pay side of a client's books: ingest invoices, match them, pr
 - [ ] 10.8.2 Compute the variance and route it for approval when outside tolerance.
 - [ ] 10.8.3 Record the approver and the reason.
 - [ ] 10.8.4 Test inside and outside tolerance.
+- [ ] 10.8.5 Compare each period's aging and obligations against the previous period and record the movements by supplier.
 
 #### 10.9 AP accounting preparation
 
@@ -2300,6 +2302,7 @@ Run the order-to-cash side: prepare customer invoices, recognise revenue correct
 - [ ] 11.1.2 Define trigger, inputs, SLA and owners.
 - [ ] 11.1.3 Register the executors.
 - [ ] 11.1.4 Record the exception paths.
+- [ ] 11.1.5 Record the output each WF-03 step produces and the condition that makes each step successful.
 
 #### 11.2 Customer invoice preparation
 
@@ -2307,12 +2310,14 @@ Run the order-to-cash side: prepare customer invoices, recognise revenue correct
 - [ ] 11.2.2 Prepare the invoice from the client's contract, sales data or instruction.
 - [ ] 11.2.3 Validate the customer, currency, tax and payment terms.
 - [ ] 11.2.4 Record the preparation as a draft with its source.
+- [ ] 11.2.5 Require delivery evidence (goods receipt, timesheet or the client's acceptance) before an invoice that bills on delivery, and record it on the invoice.
 
 #### 11.3 Customer matching
 
 - [ ] 11.3.1 Match by tax identifier, then name, with review on ambiguity.
 - [ ] 11.3.2 Refuse to create a customer automatically without an approval.
 - [ ] 11.3.3 Test a customer with multiple billing entities.
+- [ ] 11.3.4 Refuse a customer the Site records as disabled or blocked, and route it to review with the Site's status shown.
 
 #### 11.4 Contract and sales data
 
@@ -2326,6 +2331,8 @@ Run the order-to-cash side: prepare customer invoices, recognise revenue correct
 - [ ] 11.5.1 Apply the client's revenue recognition policy per invoice line.
 - [ ] 11.5.2 Record the recognised and deferred amounts.
 - [ ] 11.5.3 Test a service delivered over time and a one-off delivery.
+- [ ] 11.5.4 Record accrued revenue for a service delivered but not yet invoiced, and reverse it when the invoice is raised.
+- [ ] 11.5.5 Route a non-standard recognition treatment to a specialist review and record the decision.
 
 #### 11.6 Deferred revenue
 
@@ -2371,6 +2378,7 @@ Run the order-to-cash side: prepare customer invoices, recognise revenue correct
 - [ ] 11.12.1 Compute aging from the Site's data with a recorded retrieval time.
 - [ ] 11.12.2 Produce the aging report for the client.
 - [ ] 11.12.3 Test the boundary cases.
+- [ ] 11.12.4 Compare each period's aging against the previous period and record the movements by customer.
 
 #### 11.13 Collection follow-up
 
@@ -2378,6 +2386,7 @@ Run the order-to-cash side: prepare customer invoices, recognise revenue correct
 - [ ] 11.13.2 Draft the communication for approval; never send without one.
 - [ ] 11.13.3 Record the follow-up and its outcome.
 - [ ] 11.13.4 Test the sequence on an overdue invoice.
+- [ ] 11.13.5 Define the client's credit policy (limits, terms, holds) and refuse an invoice that exceeds a limit without an approval.
 
 #### 11.14 Authorised customer communications
 
@@ -4249,8 +4258,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1779 |
-| Numbered implementation tasks | 1581 |
+| Tasks written | 1788 |
+| Numbered implementation tasks | 1590 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4261,7 +4270,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
 | Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 683 | 0 | Not started |
-| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 775 | 0 | Not started |
+| Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 784 | 0 | Not started |
 | Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
 
 ### Workstream level
@@ -4277,8 +4286,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | 7 | Build Client Accounting Onboarding | 113 | 0 | Scaffold only | Not started |
 | 8 | Build the Document Intelligence System | 120 | 0 | Partially implemented | Not started |
 | 9 | Implement the First Complete General Ledger Workflow (WF-01) | 113 | 0 | Partially implemented | Not started |
-| 10 | Build Accounts Payable | 77 | 0 | Missing | Not started |
-| 11 | Build Accounts Receivable | 68 | 0 | Missing | Not started |
+| 10 | Build Accounts Payable | 79 | 0 | Missing | Not started |
+| 11 | Build Accounts Receivable | 75 | 0 | Missing | Not started |
 | 12 | Build Bank Reconciliation and GL Operations | 76 | 0 | Partially implemented | Not started |
 | 13 | Build Month-End and Year-End Closing | 63 | 0 | Missing | Not started |
 | 14 | Build Financial and Management Reporting | 77 | 0 | Partially implemented | Not started |

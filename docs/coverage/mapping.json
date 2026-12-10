@@ -1208,7 +1208,7 @@
     "10.5.1",
     "10.5.1",
     "10.5.1",
-    "10.5.1",
+    "10.5.1, 10.5.4",
     "10.5.1",
     "10.5.1",
     "10.5.2",
@@ -1263,7 +1263,7 @@
     "10.12.1",
     "10.12.2",
     "10.12.1",
-    "10.11.3"
+    "10.11.3, 10.8.5"
    ],
    "reasons": {}
   },
@@ -1298,9 +1298,9 @@
    "targets": [
     "11.1.1",
     "11.1.2",
+    "11.1.2, 11.1.5",
     "11.1.2",
-    "11.1.2",
-    "11.13.1",
+    "11.13.1, 11.13.5",
     "11.16.1"
    ],
    "reasons": {}
@@ -1311,7 +1311,7 @@
     "11.4.2",
     "11.2.3",
     "11.4.1",
-    "11.2.2",
+    "11.2.1, 11.2.5",
     "11.2.3",
     "11.2.3",
     "11.2.3",
@@ -1324,7 +1324,7 @@
     "11.3.1",
     "11.3.3",
     "11.2.3",
-    "11.3.1",
+    "11.3.1, 11.3.4",
     "11.3.1",
     "11.3.2"
    ],
@@ -1336,10 +1336,10 @@
     "11.5.1",
     "11.5.1",
     "11.6.1",
-    "11.6.1",
+    "11.5.4",
     "11.4.1",
     "11.5.2",
-    "11.5.1"
+    "11.5.1, 11.5.5"
    ],
    "reasons": {}
   },
@@ -1376,7 +1376,7 @@
     "11.12.1",
     "11.12.2",
     "11.12.2",
-    "11.12.2",
+    "11.12.2, 11.12.4",
     "11.13.1"
    ],
    "reasons": {}
@@ -5677,9 +5677,8 @@
    "why": "10.5.1 compares amount plus date, which is the date comparison."
   },
   "10.4#4": {
-   "c": "Partially Covered",
-   "why": "10.5.1 compares amount plus date and the checksum, but the currency is not part of the duplicate comparison.",
-   "missing": "The duplicate comparison does not include the currency, so the same amount in two currencies can look identical."
+   "c": "Covered",
+   "why": "10.5.1 compares amount plus date and the checksum, and 10.5.4 adds the currency to the duplicate key, added for this requirement."
   },
   "10.4#5": {
    "c": "Covered",
@@ -5818,9 +5817,8 @@
    "why": "10.12.1 is the upcoming obligations list and 10.12.3 records its source and as-of time."
   },
   "10.8#7": {
-   "c": "Partially Covered",
-   "why": "10.11.3 produces the aging report but nothing compares a period against the previous one.",
-   "missing": "No comparative view against the previous period is specified for the aging or the obligations report."
+   "c": "Covered",
+   "why": "10.11.3 produces the aging report and 10.8.5 compares each period against the previous one and records the movements, added for this requirement."
   },
   "10.9#1": {
    "c": "Covered",
@@ -5889,6 +5887,282 @@
   "10.10#9": {
    "c": "Covered",
    "why": "10.16.4 tests the full AP cycle against a real Site."
+  },
+  "11.1#1": {
+   "c": "Covered",
+   "why": "11.1.1 transcribes WF-03 from the blueprint into a workflow definition."
+  },
+  "11.1#2": {
+   "c": "Covered",
+   "why": "11.1.2 defines the trigger and the inputs."
+  },
+  "11.1#3": {
+   "c": "Covered",
+   "why": "11.1.2 defines trigger, inputs, SLA and owners and 11.1.5 records the output each step produces."
+  },
+  "11.1#4": {
+   "c": "Covered",
+   "why": "11.1.2 names the owner of each step."
+  },
+  "11.1#5": {
+   "c": "Covered",
+   "why": "11.13.1 defines the collection sequence and 11.13.5 the credit policy it enforces, added for this requirement."
+  },
+  "11.1#6": {
+   "c": "Covered",
+   "why": "11.16.1 creates the sales invoice draft on the Site, which is the cycle's ERPNext link."
+  },
+  "11.2#1": {
+   "c": "Covered",
+   "why": "11.2.2 prepares the invoice from the client's sales data or instruction."
+  },
+  "11.2#2": {
+   "c": "Covered",
+   "why": "11.4.2 captures the sales data source where the client provides one."
+  },
+  "11.2#3": {
+   "c": "Covered",
+   "why": "11.2.3 validates the customer, currency, tax and payment terms."
+  },
+  "11.2#4": {
+   "c": "Covered",
+   "why": "11.4.1 captures the contract terms that drive billing: amount, frequency, milestones, escalation."
+  },
+  "11.2#5": {
+   "c": "Covered",
+   "why": "11.2.1 requires the invoice's evidence and 11.2.5 requires the delivery evidence before an invoice that bills on delivery, added for this requirement."
+  },
+  "11.2#6": {
+   "c": "Covered",
+   "why": "11.2.3 validates the invoice's date."
+  },
+  "11.2#7": {
+   "c": "Covered",
+   "why": "11.2.3 validates the currency."
+  },
+  "11.2#8": {
+   "c": "Covered",
+   "why": "11.2.3 validates the tax."
+  },
+  "11.2#9": {
+   "c": "Covered",
+   "why": "11.2.4 records the preparation as a draft with its source."
+  },
+  "11.3#1": {
+   "c": "Covered",
+   "why": "11.3.1 matches by tax identifier then name, with review on ambiguity."
+  },
+  "11.3#2": {
+   "c": "Covered",
+   "why": "11.3.3 tests a customer with multiple billing entities, which is the legal-entity check."
+  },
+  "11.3#3": {
+   "c": "Covered",
+   "why": "11.2.3 validates the billing data, currency and terms."
+  },
+  "11.3#4": {
+   "c": "Covered",
+   "why": "11.3.1 matches the customer and 11.3.4 refuses one the Site records as disabled or blocked, added for this requirement."
+  },
+  "11.3#5": {
+   "c": "Covered",
+   "why": "11.3.1 leaves an unmatched customer unmatched and 11.3.2 forbids creating one automatically."
+  },
+  "11.3#6": {
+   "c": "Covered",
+   "why": "11.3.2 refuses automatic creation and requires an approval, which is the exception on a conflict."
+  },
+  "11.4#1": {
+   "c": "Covered",
+   "why": "11.5.1 applies the client's revenue recognition policy per invoice line, which fixes the revenue's nature."
+  },
+  "11.4#2": {
+   "c": "Covered",
+   "why": "11.5.1 applies the recognition policy per line, which is the timing."
+  },
+  "11.4#3": {
+   "c": "Covered",
+   "why": "11.5.1 applies the client's recognition rules."
+  },
+  "11.4#4": {
+   "c": "Covered",
+   "why": "11.6.1 computes the deferred balance per invoice."
+  },
+  "11.4#5": {
+   "c": "Covered",
+   "why": "11.5.4 records accrued revenue for a service delivered but not yet invoiced, added for this requirement."
+  },
+  "11.4#6": {
+   "c": "Covered",
+   "why": "11.4.1 captures the contract terms the revenue is linked to and 11.5.1 applies the policy per line."
+  },
+  "11.4#7": {
+   "c": "Covered",
+   "why": "11.5.2 records the recognised and deferred amounts, which are the entries."
+  },
+  "11.4#8": {
+   "c": "Covered",
+   "why": "11.5.1 applies the policy and 11.5.5 routes a non-standard treatment to a specialist review, added for this requirement."
+  },
+  "11.5#1": {
+   "c": "Covered",
+   "why": "11.7.1 matches the imported receipts and 11.8.1 uses workstream 12's bank statement data rather than a separate feed."
+  },
+  "11.5#2": {
+   "c": "Covered",
+   "why": "11.7.1 matches receipts against the open invoices."
+  },
+  "11.5#3": {
+   "c": "Covered",
+   "why": "11.7.1 matches receipts to invoices by reference, amount and date."
+  },
+  "11.5#4": {
+   "c": "Covered",
+   "why": "11.10.1 detects a receipt below the invoice amount and 11.10.2 classifies the shortfall."
+  },
+  "11.5#5": {
+   "c": "Covered",
+   "why": "11.10.1 is the short-payment detection and 11.10.3 routes it for a decision."
+  },
+  "11.5#6": {
+   "c": "Covered",
+   "why": "11.9.1 tracks receipts that match nothing."
+  },
+  "11.5#7": {
+   "c": "Covered",
+   "why": "11.7.2 records the match confidence and the applied amount, which is the proposed allocation."
+  },
+  "11.5#8": {
+   "c": "Covered",
+   "why": "11.16.3 records the payment entries from cash application."
+  },
+  "11.6#1": {
+   "c": "Covered",
+   "why": "11.11.1 compares the customer's statement against the Site's ledger."
+  },
+  "11.6#2": {
+   "c": "Covered",
+   "why": "11.11.3 produces the reconciliation for review, which is the customer statement."
+  },
+  "11.6#3": {
+   "c": "Covered",
+   "why": "11.11.1 compares the statement's invoices against the ledger."
+  },
+  "11.6#4": {
+   "c": "Covered",
+   "why": "11.11.1 compares the statement's receipts against the ledger."
+  },
+  "11.6#5": {
+   "c": "Covered",
+   "why": "11.11.1 compares every line of the statement, credit notes included."
+  },
+  "11.6#6": {
+   "c": "Covered",
+   "why": "11.11.2 records the differences and their causes."
+  },
+  "11.6#7": {
+   "c": "Covered",
+   "why": "11.11.2 records the differences, a disputed invoice among them."
+  },
+  "11.6#8": {
+   "c": "Covered",
+   "why": "11.11.3 produces the reconciliation for review."
+  },
+  "11.7#1": {
+   "c": "Covered",
+   "why": "11.12.1 computes the aging from the Site's open invoices."
+  },
+  "11.7#2": {
+   "c": "Covered",
+   "why": "11.12.1 computes aging from the Site's data, which requires the days overdue."
+  },
+  "11.7#3": {
+   "c": "Covered",
+   "why": "11.12.1 buckets the aging."
+  },
+  "11.7#4": {
+   "c": "Covered",
+   "why": "11.12.2 produces the aging report, which shows the balances at risk."
+  },
+  "11.7#5": {
+   "c": "Covered",
+   "why": "11.12.2's aging report shows each customer's balance, which is what ranks the exposure."
+  },
+  "11.7#6": {
+   "c": "Covered",
+   "why": "11.12.2 produces the aging and 11.12.4 compares each period against the previous one, added for this requirement."
+  },
+  "11.7#7": {
+   "c": "Covered",
+   "why": "11.13.1 defines the follow-up sequence and its triggers, which is the collection priority."
+  },
+  "11.8#1": {
+   "c": "Covered",
+   "why": "11.13.1 defines the follow-up sequence as steps with triggers."
+  },
+  "11.8#2": {
+   "c": "Covered",
+   "why": "11.13.1 sets the triggers, which are the contact times."
+  },
+  "11.8#3": {
+   "c": "Covered",
+   "why": "11.13.2 drafts the communication for approval."
+  },
+  "11.8#4": {
+   "c": "Covered",
+   "why": "11.14.1 defines who may authorise a message and 11.14.2 requires the client's approval of the words."
+  },
+  "11.8#5": {
+   "c": "Covered",
+   "why": "11.13.3 records the follow-up and its outcome, the customer's reply among them."
+  },
+  "11.8#6": {
+   "c": "Covered",
+   "why": "11.13.3 records the outcome, a payment promise among them."
+  },
+  "11.8#7": {
+   "c": "Covered",
+   "why": "11.13.3 records the follow-up and its outcome, a dispute among them."
+  },
+  "11.8#8": {
+   "c": "Covered",
+   "why": "11.13.1's sequence carries the escalation trigger and 11.13.4 tests it on an overdue invoice."
+  },
+  "11.9#1": {
+   "c": "Covered",
+   "why": "11.17.1 builds the AR scenario set that the invoice-preparation tests draw on."
+  },
+  "11.9#2": {
+   "c": "Covered",
+   "why": "11.17.1 includes the recognition scenarios and 11.5.3 tests service over time against a one-off delivery."
+  },
+  "11.9#3": {
+   "c": "Covered",
+   "why": "11.17.1 includes the deferred-revenue scenario and 11.6.4 tests a partial period."
+  },
+  "11.9#4": {
+   "c": "Covered",
+   "why": "11.17.1 includes the short-payment and unapplied-cash scenarios."
+  },
+  "11.9#5": {
+   "c": "Covered",
+   "why": "11.17.1 includes the unapplied-cash scenario and 11.9.3 records its resolution."
+  },
+  "11.9#6": {
+   "c": "Covered",
+   "why": "11.17.2 runs each scenario against a real Site and records the result."
+  },
+  "11.9#7": {
+   "c": "Covered",
+   "why": "11.12.3 tests the aging boundary cases."
+  },
+  "11.9#8": {
+   "c": "Covered",
+   "why": "11.14.4 tests that an unapproved draft cannot be sent."
+  },
+  "11.9#9": {
+   "c": "Covered",
+   "why": "11.16.4 tests the full cycle against a real Site."
   }
  }
 }
