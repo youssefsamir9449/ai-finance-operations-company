@@ -6,9 +6,10 @@ same metadata Alembic migrates. Regenerate with `python3 /tmp/gen_dd.py` from `b
 Where the API and the database use different names, the difference is recorded in the
 Notes column and in `docs/api-contracts.md`. The reporting pair is the only such case today:
 the columns keep the build pack's names and the API speaks `review_status` and
-`delivery_status`, translated in exactly one place (`ReportingRunOut`).
+`publication_status`, translated in exactly one place (`ReportingRunOut`). Neither
+name means the report reached the client: sending it is not built.
 
-Tables: 55.
+Tables: 59.
 
 ## core.organizations
 
@@ -39,8 +40,8 @@ Tables: 55.
 
 | Column | Type | Null | Key | Notes |
 |---|---|---|---|---|
-| package_code | STRING(60) | no |  |  |
-| package_name | STRING(200) | no |  |  |
+| package_code | STRING(60) | yes |  |  |
+| package_name | STRING(200) | yes |  |  |
 | description | TEXT | yes |  |  |
 | market | STRING(30) | yes |  |  |
 | currency | STRING(3) | yes |  |  |
@@ -84,15 +85,34 @@ Tables: 55.
 
 | Column | Type | Null | Key | Notes |
 |---|---|---|---|---|
-| client_id | UUID | yes |  |  |
-| currency | CHAR(3) | yes |  |  |
-| source_field | STRING(50) | no |  |  |
-| source_value | STRING(150) | no |  |  |
-| side | STRING(10) | no |  |  |
-| account_code | STRING(100) | no |  | supplied as data; the table ships empty because no document states a chart of accounts |
+| client_id | UUID | no |  |  |
+| entity_id | UUID | no |  |  |
+| transaction_type | STRING(50) | no |  |  |
+| proposed_account_code | STRING(50) | no |  |  |
+| currency_code | CHAR(3) | yes |  |  |
+| debit_account_code | STRING(50) | no |  |  |
+| credit_account_code | STRING(50) | no |  |  |
+| status | STRING(20) | no |  |  |
 | source_reference | STRING(200) | yes |  |  |
-| created_by | UUID | yes |  |  |
-| created_at | DATETIME | yes |  |  |
+| created_by | UUID | no |  |  |
+| created_at | DATETIME | no |  |  |
+| approved_by | UUID | yes |  |  |
+| approved_at | DATETIME | yes |  |  |
+| retired_by | UUID | yes |  |  |
+| retired_at | DATETIME | yes |  |  |
+| id | UUID | no | PK |  |
+
+## finance.client_accounts
+
+| Column | Type | Null | Key | Notes |
+|---|---|---|---|---|
+| client_id | UUID | no |  |  |
+| entity_id | UUID | yes |  |  |
+| account_code | STRING(50) | no |  |  |
+| account_name | STRING(200) | yes |  |  |
+| source_reference | STRING(200) | yes |  |  |
+| created_by | UUID | no |  |  |
+| created_at | DATETIME | no |  |  |
 | id | UUID | no | PK |  |
 
 ## finance.closing_periods
@@ -193,7 +213,7 @@ Tables: 55.
 | source_closing_period_id | UUID | yes |  |  |
 | calculation_data | JSONB | yes |  |  |
 | validation_status | STRING(30) | yes |  | review state; exposed by the API as `review_status` (Founder decision, 2026-12-09) |
-| release_status | STRING(30) | yes |  | delivery state; exposed by the API as `delivery_status` (Founder decision, 2026-12-09) |
+| release_status | STRING(30) | yes |  | publication state; exposed by the API as `publication_status` (Founder decision, 2026-12-09) |
 | document_id | UUID | yes |  |  |
 | created_at | DATETIME | yes |  |  |
 | released_at | DATETIME | yes |  |  |
@@ -208,6 +228,7 @@ Tables: 55.
 | engagement_id | UUID | yes |  |  |
 | task_id | UUID | yes |  |  |
 | document_id | UUID | yes |  |  |
+| extraction_id | UUID | yes |  |  |
 | transaction_type | STRING(50) | yes |  |  |
 | transaction_date | DATE | yes |  |  |
 | accounting_period | DATE | yes |  |  |
@@ -216,7 +237,13 @@ Tables: 55.
 | amount | NUMERIC(20) | yes |  |  |
 | currency | CHAR(3) | yes |  |  |
 | proposed_account_code | STRING(100) | yes |  |  |
-| transaction_status | STRING(30) | yes |  | no reference document states this column's values, so it stays NULL |
+| proposed_account_source | STRING(100) | yes |  |  |
+| proposed_account_confidence | NUMERIC(5) | yes |  |  |
+| proposed_account_evidence | JSONB | yes |  |  |
+| external_account_code | STRING(100) | yes |  |  |
+| external_account_code_source | STRING(200) | yes |  |  |
+| requires_distribution | BOOLEAN | no |  |  |
+| transaction_status | STRING(30) | no |  | the founder's state machine (migration 0025): staged, mapping_required, ready_for_promotion, promoted, rejected, cancelled; no reference document states these values, and 'posted' is not one of them |
 | external_system_id | STRING(200) | yes |  |  |
 | journal_draft_id | UUID | yes |  | the entry a prepared transaction became; a second promotion is refused |
 | created_at | DATETIME | yes |  |  |
@@ -435,8 +462,8 @@ Tables: 55.
 | Column | Type | Null | Key | Notes |
 |---|---|---|---|---|
 | client_id | UUID | no | FK |  |
-| contract_number | STRING(120) | no |  |  |
-| contract_status | STRING(32) | no |  |  |
+| contract_number | STRING(120) | yes |  |  |
+| contract_status | STRING(32) | yes |  |  |
 | signed_date | DATE | yes |  |  |
 | start_date | DATE | yes |  |  |
 | end_date | DATE | yes |  |  |
@@ -469,11 +496,11 @@ Tables: 55.
 | Column | Type | Null | Key | Notes |
 |---|---|---|---|---|
 | email | STRING(320) | no |  |  |
-| display_name | STRING(200) | yes |  |  |
+| display_name | STRING(200) | no |  |  |
 | password_hash | STRING(255) | yes |  |  |
 | external_subject | STRING(255) | no |  |  |
 | user_type | STRING(30) | no |  |  |
-| identity_provider | STRING(100) | yes |  |  |
+| identity_provider | STRING(100) | no |  |  |
 | status | ENUM(48) | no |  |  |
 | tenant_id | UUID | yes | FK |  |
 | last_login_at | DATETIME | yes |  |  |
@@ -519,7 +546,7 @@ Tables: 55.
 | position_id | UUID | yes | FK |  |
 | job_title | STRING(200) | no |  |  |
 | role_version | STRING(32) | no |  |  |
-| role_status | ENUM(48) | no |  |  |
+| role_status | ENUM(48) | yes |  |  |
 | manager_agent_code | STRING(32) | yes |  |  |
 | reports_to_label | STRING(200) | yes |  |  |
 | manager_role_id | UUID | yes | FK |  |
@@ -549,10 +576,10 @@ Tables: 55.
 | Column | Type | Null | Key | Notes |
 |---|---|---|---|---|
 | client_id | UUID | no | FK |  |
-| engagement_code | STRING(32) | no |  |  |
+| engagement_code | STRING(32) | yes |  |  |
 | contract_id | UUID | yes | FK |  |
 | service_package_id | UUID | yes | FK |  |
-| name | STRING(200) | yes |  |  |
+| name | STRING(200) | no |  |  |
 | status | STRING(32) | no |  |  |
 | start_date | DATE | yes |  |  |
 | end_date | DATE | yes |  |  |
@@ -600,6 +627,7 @@ Tables: 55.
 
 | Column | Type | Null | Key | Notes |
 |---|---|---|---|---|
+| tenant_id | UUID | yes | FK |  |
 | user_id | UUID | no | FK |  |
 | token_id | STRING(64) | no |  |  |
 | issued_at | DATETIME | no |  |  |
@@ -609,7 +637,6 @@ Tables: 55.
 | ip_address | STRING(64) | yes |  |  |
 | user_agent | STRING(400) | yes |  |  |
 | id | UUID | no | PK |  |
-| tenant_id | UUID | no | FK |  |
 | created_at | DATETIME | no |  |  |
 | updated_at | DATETIME | no |  |  |
 
@@ -662,7 +689,7 @@ Tables: 55.
 | input_schema | JSONB | yes |  |  |
 | output_schema | JSONB | yes |  |  |
 | configuration | JSONB | yes |  |  |
-| status | STRING(30) | no |  |  |
+| status | STRING(30) | yes |  |  |
 | approved_at | DATETIME | yes |  |  |
 | id | UUID | no | PK |  |
 | created_at | DATETIME | no |  |  |
@@ -694,7 +721,7 @@ Tables: 55.
 | activity | STRING(200) | no |  |  |
 | policy_id | UUID | yes | FK |  |
 | approval_type | ENUM(48) | no |  |  |
-| requested_action | TEXT | yes |  |  |
+| requested_action | STRING(200) | no |  |  |
 | target_type | STRING(120) | no |  |  |
 | target_id | STRING(120) | no |  |  |
 | amount | NUMERIC(20) | yes |  |  |
@@ -768,7 +795,7 @@ Tables: 55.
 | decided_by_label | STRING(200) | yes |  |  |
 | decision_reason | TEXT | yes |  |  |
 | evidence_reference | STRING(300) | yes |  |  |
-| authenticated_at | DATETIME | no |  |  |
+| authenticated_at | DATETIME | yes |  |  |
 | id | UUID | no | PK |  |
 | created_at | DATETIME | no |  |  |
 | updated_at | DATETIME | no |  |  |
@@ -785,6 +812,28 @@ Tables: 55.
 | approval_status | STRING(30) | no |  |  |
 | approved_at | DATETIME | yes |  |  |
 | approved_by_user_id | UUID | yes | FK |  |
+| id | UUID | no | PK |  |
+| created_at | DATETIME | no |  |  |
+| updated_at | DATETIME | no |  |  |
+
+## core.agent_sessions
+
+| Column | Type | Null | Key | Notes |
+|---|---|---|---|---|
+| client_id | UUID | yes | FK |  |
+| agent_role_id | UUID | no | FK |  |
+| agent_version_id | UUID | yes | FK |  |
+| agent_instance_id | UUID | yes | FK |  |
+| task_id | UUID | yes |  |  |
+| workflow_run_id | UUID | yes |  |  |
+| status | STRING(20) | no |  |  |
+| context_turn_limit | INTEGER | no |  |  |
+| turn_count | INTEGER | no |  |  |
+| opened_by | UUID | yes |  |  |
+| opened_at | DATETIME | no |  |  |
+| closed_at | DATETIME | yes |  |  |
+| content_purged_at | DATETIME | yes |  |  |
+| metadata_expires_at | DATETIME | yes |  |  |
 | id | UUID | no | PK |  |
 | created_at | DATETIME | no |  |  |
 | updated_at | DATETIME | no |  |  |
@@ -807,6 +856,47 @@ Tables: 55.
 | failure_reason | TEXT | yes |  |  |
 | id | UUID | no | PK |  |
 | tenant_id | UUID | yes | FK |  |
+| created_at | DATETIME | no |  |  |
+| updated_at | DATETIME | no |  |  |
+
+## core.agent_session_metadata
+
+| Column | Type | Null | Key | Notes |
+|---|---|---|---|---|
+| session_id | UUID | no | PK |  |
+| client_id | UUID | yes |  |  |
+| agent_role_id | UUID | yes |  |  |
+| agent_version_id | UUID | yes |  |  |
+| agent_instance_id | UUID | yes |  |  |
+| model | STRING(100) | yes |  |  |
+| task_id | UUID | yes |  |  |
+| workflow_run_id | UUID | yes |  |  |
+| started_at | DATETIME | yes |  |  |
+| ended_at | DATETIME | yes |  |  |
+| execution_status | STRING(30) | yes |  |  |
+| prompt_tokens | INTEGER | yes |  |  |
+| completion_tokens | INTEGER | yes |  |  |
+| total_tokens | INTEGER | yes |  |  |
+| cost_amount | NUMERIC(14) | yes |  |  |
+| cost_currency | CHAR(3) | yes |  |  |
+| tool_calls | JSONB | no |  |  |
+| content_purged_at | DATETIME | yes |  |  |
+| expires_at | DATETIME | no |  |  |
+| created_at | DATETIME | no |  |  |
+
+## core.agent_session_turns
+
+| Column | Type | Null | Key | Notes |
+|---|---|---|---|---|
+| session_id | UUID | no | FK |  |
+| sequence | INTEGER | no |  |  |
+| speaker | STRING(20) | no |  |  |
+| content | TEXT | yes |  |  |
+| content_ref | TEXT | yes |  |  |
+| tool_name | STRING(100) | yes |  |  |
+| outcome_summary | STRING(200) | yes |  |  |
+| error_code | STRING(50) | yes |  |  |
+| id | UUID | no | PK |  |
 | created_at | DATETIME | no |  |  |
 | updated_at | DATETIME | no |  |  |
 
