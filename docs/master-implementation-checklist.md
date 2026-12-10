@@ -3978,3 +3978,174 @@ The Gate E evidence pack, the pilot sign-off, the isolation and recovery results
 
 - The deployment platform (FD-30).
 - The second client's profile and timing.
+
+---
+
+## Milestone Acceptance Gates
+
+A gate is a decision point, not a status label. It passes only when every listed criterion has evidence, the evidence has been reviewed by someone other than the producer, and the founder has recorded the pass. A gate that is "nearly there" is a gate that has not passed, and the phase behind it does not start.
+
+### Gate A: Architecture and Security Foundation
+
+| Requirement | Workstreams | Evidence that closes it |
+| --- | --- | --- |
+| Target architecture established and approved | 1 | `docs/architecture/target-architecture.md` at an approved commit, with the founder's approval recorded |
+| Company and client Agent scopes separated | 2 | Classification file with sign-off, scope on every role and instance, cross-scope tests passing |
+| Agent Instance isolation verified | 3 | Corrected resolution, uniqueness constraint, concurrency test, regression test that fails on reintroduction |
+| Secret management ready | 4 | Interface and two providers, production startup refusal proven, leakage tests passing, no credential in any response, log or prompt |
+
+Gate A cannot pass while any of the following is true: an instance can be selected by role alone; a client-scoped agent can be created without a client binding; production can start without a production secret provider.
+
+### Gate B: ERPNext Integration
+
+| Requirement | Workstreams | Evidence that closes it |
+| --- | --- | --- |
+| Adapter proven | 5 | Integration tests against a real local Site for create, read, submit, cancel and status; idempotency proof; error classification |
+| Local ERPNext integration verified | 5 | The suite run recorded with the Site's version and the date, and the documents it created named |
+| Customer provisioning proven | 6 | A lifecycle run: provision, configure, verify, suspend, restore, offboard, run twice |
+| Customer accounting onboarding proven | 7 | A full onboarding rehearsal on a non-customer Site with a verified opening trial balance and a signed approval |
+
+Gate B cannot pass on stub-transport tests alone. A Site that was configured by hand does not count as provisioning.
+
+### Gate C: First Working Accounting Cycle
+
+| Requirement | Workstreams | Evidence that closes it |
+| --- | --- | --- |
+| Document extraction verified | 8 | A real document extracted with field-level evidence and a measured accuracy record |
+| Journal preparation verified | 9 | A draft journal with accounts, tax, dimensions and evidence bundle |
+| Independent review verified | 9, 18 | A review by a reviewer who is not the producer, with its checklist and decision recorded |
+| Approval verified | 9 | An approval bound to the payload hash, with the decision recorded |
+| Actual ERPNext posting verified | 9 | The Site's posted document name and its posting date |
+| Posting confirmation verified | 9 | The confirmation retrieved from the Site, not asserted by the platform |
+
+Gate C is the mandatory acceptance gate before the accounting department scales. It cannot pass on a synthetic document in a development database: it needs a real client document, a real Site, and a real approver.
+
+### Gate D: Finance Department Completion
+
+| Requirement | Workstreams | Evidence that closes it |
+| --- | --- | --- |
+| AP operational | 10 | A supplier invoice from document to posted purchase invoice, with matching and duplicate refusal proven |
+| AR operational | 11 | A customer invoice prepared, approved, posted, and cash applied |
+| Bank reconciliation operational | 12 | A statement imported, matched and reconciled, with an independent review |
+| GL and closing operational | 12, 13 | One period closed on a Site with a verified read-back and an archived pack |
+| Reporting operational | 14 | A client pack generated, reconciled, approved, delivered and receipted where the channel allows |
+| Treasury and FP&A operational | 15, 16 | A cash position and forecast from real data, and a budget compared against actuals |
+| Specialised services implemented within scope | 17 | Payroll, cost accounting and tax outputs produced and reviewed for the clients that contracted them |
+
+Gate D cannot pass while any workflow in it depends on a manual step that is not written down and owned.
+
+### Gate E: Production Readiness
+
+| Requirement | Workstreams | Evidence that closes it |
+| --- | --- | --- |
+| Quality and compliance controls proven | 18 | Executed reviews per RC role, controls tests with results, anomaly investigations, regulatory register with sources |
+| Monitoring and auditing proven | 19 | Audit read API with isolation tests, alert catalogue with tested paths, cost per client reconciled to usage |
+| Frontend boundaries enforced | 20 | Two independently built and deployed applications, isolation tests, screenshots of both |
+| Multi-client isolation proven | 21 | Two synthetic clients in parallel with no cross-contamination, and the attack suite results |
+| Backup and recovery proven | 21 | Platform and Site restores performed and verified, with the data loss window recorded |
+| Pilot successfully completed | 21 | The pilot month's record, the client's written acceptance, every human intervention listed |
+
+### Gate status today
+
+| Gate | Status | Blocking item |
+| --- | --- | --- |
+| A | Not passed | No approved target architecture, no scope model, the instance defect open, no secret store |
+| B | Not passed | No ERPNext adapter, no provisioning, no onboarding workflow |
+| C | Not passed | No extraction provider, no posting path, no chart of accounts |
+| D | Not passed | AP, AR, close, reporting delivery, treasury, FP&A and specialised services are missing |
+| E | Not passed | No environment beyond local, no isolation suite, no pilot |
+
+---
+
+## Global Production Readiness Criteria
+
+These apply to every client from the first one, and are re-verified for each new client until the process is proven enough to automate.
+
+1. **Isolation.** A client's data, documents, credentials and Site are unreachable from another client's identity, session, agent instance or process. Proven by test, not by design.
+2. **Attribution.** Every action, cost and posting is attributable to a client, an engagement, an agent instance and a time.
+3. **Authority.** No posting, delivery or master-data change happens without the approval the matrix requires, and no agent approves its own work.
+4. **Truth.** No figure is presented as a client's balance without a source retrieval and a timestamp, and no transaction is reported posted without a confirmation from the Site.
+5. **Recoverability.** A platform restore and a Site restore have both been performed and verified, with the data loss window stated to the client.
+6. **Idempotency.** A retried or replayed operation does not create a second document, a second posting or a second payment record.
+7. **Observability.** A failure raises an alert, appears on the dashboard, and has an owner.
+8. **Evidence.** Every posted transaction can be reconstructed from its document, extraction, policy, mapping, review, approval and confirmation.
+9. **Boundaries.** The platform prepares, records and reports; it does not move money, file a return or represent a client before an authority.
+10. **Cost.** The cost per client per month is known, and the package price covers it with the agreed margin.
+11. **Privacy.** Personal data has a defined lawful basis, retention and deletion path, and a recorded cross-border flow where a provider is involved.
+12. **Recoverability of the team.** Every recurring operation has a runbook that a second person has executed.
+
+---
+
+## Decision Register
+
+Status values: `Decided` (a founder decision is recorded), `Open` (blocks named tasks), `Deferred` (deliberately postponed with a trigger).
+
+### Founder decisions from the gap analysis
+
+| ID | Decision | Status | Effect on this checklist |
+| --- | --- | --- | --- |
+| FD-01 | Which accounting system holds a client's books | `Decided`: ERPNext, self-hosted per customer, operated by this company (FAD-01, FAD-03) | Closes the largest architectural ambiguity; makes workstreams 5 and 6 the critical path |
+| FD-02 | Which secret store holds per-tenant credentials in production | `Open` | Blocks 4.3 and every production start; the interface and the development provider do not wait for it |
+| FD-03 | Where a customer's Site lives and who creates it | `Decided` in principle (self-hosted, company-operated); the per-tier topology is `Open` as FD-09 | Unblocks 6.1; the topology choice still gates the first customer's cost |
+| FD-04 | How a legal entity maps to an external company | `Open` | Blocks 7.3 and the multi-entity case in 1.7 |
+| FD-05 | When the platform accepts real client data | `Open` | Blocks the pilot in 21.18 and any real document in workstream 8 |
+| FD-06 | The chart of accounts and the mapping rules | `Open` per client; the mechanism exists | Blocks 7.6, 7.17 and 9.9 for the first client |
+| FD-07 | When the client portal becomes its own application | `Decided` as a direction (ADR-001); the timing is `Open` | Gates 20.3 and Gate E |
+| FD-08 | Whether the Odoo adapter is retained | `Open` | Gates 5.1.3; FAD-08 forbids extending it into a second product |
+
+### Decisions this document raises
+
+| ID | Decision | Why it blocks | Blocks | Owner |
+| --- | --- | --- | --- | --- |
+| FD-09 | The infrastructure isolation tier per customer (shared host with containers, or a host per customer) | Sets cost, blast radius and the provisioning design | 1.12, 6.1, 21.17 | Founder |
+| FD-10 | Whether the platform may create master data (suppliers, customers, items) on a Site | Determines the adapter's write surface and the approval matrix | 5.10, 10.3, 11.3 | Founder |
+| FD-11 | Which document languages are supported at launch beyond Arabic and English | Sets the extraction and review scope | 8.13 | Founder |
+| FD-12 | Whether client descriptions may influence classification | Sets a prompt-injection boundary and an evidence rule | 8.3, 8.14 | Founder |
+| FD-13 | Whether historical journals are imported or only referenced | Changes onboarding effort and audit surface | 7.10, 7.8 | Founder |
+| FD-14 | The ERPNext and Frappe major version, and its support window | Every adapter and provisioning decision depends on it | 1.14, 5.2, 6.4 | Founder, with upstream sources |
+| FD-15 | Whether a legal-entity-scoped agent instance is needed before a multi-entity client exists | Changes the instance key and the migration | 2.5, 3.3 | Founder |
+| FD-16 | Whether any supervisory role may read client source documents | A privacy and independence decision with an audit consequence | 2.12 | Founder |
+| FD-17 | Whether secret access needs a second approver in production | Affects 4.6 and incident response | 4.6 | Founder |
+| FD-18 | Which ERPNext doctypes and transaction types are in scope for the first customer | Narrows 5.13 to 5.17 and 9.2 | 5.13, 9.2, Gate B | Founder, with the client |
+| FD-19 | Who holds operational on-call for customer Sites | Determines whether a 24-hour SLA can be sold | 6.11, 19.13, 21.21 | Founder |
+| FD-20 | Which onboarding documents are mandatory for the first client | Sets the activation gate | 7.23, 6.16 | Founder, with the client |
+| FD-21 | Whether OCR and extraction use a self-hosted model or a provider | Data residency, cost and quality | 8.11, 8.12, 18.10 | Founder |
+| FD-22 | Who approves routine postings during the pilot | Sets the approval matrix's first configuration | 9.16, 7.19 | Founder, with the client |
+| FD-23 | Whether purchase orders and goods receipts are in scope | Changes AP's matching scope | 10.6, 10.7 | Founder, with the client |
+| FD-24 | Whether the platform ever sends customer correspondence directly | A representation decision with a compliance consequence | 11.14, 14.19 | Founder |
+| FD-25 | Whether bank feeds replace file import | Changes workstream 12 and treasury's freshness | 12.1, 15.1 | Founder |
+| FD-26 | Whether the platform may reopen a closed period itself | An accounting control decision | 13.14 | Founder |
+| FD-27 | Whether commentary and insights are agent-written for v1 or template-driven | Quality, review load and liability | 14.11, 16.18 | Founder |
+| FD-28 | Which jurisdictions and tax regimes are supported at launch | Sets the tax workstream's real scope | 17.13 to 17.16 | Founder |
+| FD-29 | Which professional qualifications are required for statutory approval | Determines who may sign what | 18.12 | Founder |
+| FD-30 | The deployment platform for staging and production | Gates 21.1 and the cost model | 21.1 | Founder |
+
+Two rules for the register: a decision marked `Decided` must name where it was recorded; a decision that changes reopens every task it gated, and those tasks return to unchecked.
+
+---
+
+## Known Risks and Blockers
+
+### Blockers, in order of what they stop
+
+| # | Blocker | Stops | Owner | Mitigation |
+| --- | --- | --- | --- | --- |
+| 1 | No ERPNext adapter and no Site | Everything in Phase 2 | Workstream 5, 6 | Sequence 4, 5, 6 before any Phase 2 work; do not build finance features against a platform-owned ledger in the meantime |
+| 2 | No secret store | Any production credential | Workstream 4 | Build the interface and the development provider first; the production provider is a founder decision |
+| 3 | Agent Instance selection by role only | Correct attribution, client-scoped instances, Gate A | Workstream 3 | Fix before any client-scoped work is built on top of it |
+| 4 | No chart of accounts, no posting path | Gate C | Workstreams 5, 7, 9 | Treat the chart as an onboarding artefact, not a code constant |
+| 5 | No environment beyond local | Gate E | Workstream 21 | Stand up staging as soon as workstream 6 produces a Site |
+| 6 | CI cannot run automatically | Every merge relies on local runs | Repo setting | Run the workflow manually before each merge and record the run; do not describe a change as CI-verified when it was not |
+
+### Risks
+
+| # | Risk | Impact | Mitigation |
+| --- | --- | --- | --- |
+| R1 | The target and the code describe different products: ERPNext per customer versus a self-contained draft ledger with an Odoo adapter | Every finance milestone built before the adapter is real is built twice | FAD-08: replace, do not extend. Freeze new features on the draft-ledger path |
+| R2 | A wrong per-customer isolation assumption (shared Site, shared credential) | A data breach across clients | Gate B and Gate E isolation tests; one Site per client enforced by constraint |
+| R3 | Extraction accuracy in Arabic is worse than assumed | Human review load makes the unit economics fail | Measure on a real corpus in 8.24 before pricing the package |
+| R4 | Documentation drifts from the tree again | Agents plan work against a false baseline | Each gate requires a documentation check; the data dictionary is generated, never hand-edited |
+| R5 | Cost per client exceeds the package price | The business loses money per client at scale | 19.6 and 21.17 make cost visible before launch |
+| R6 | Self-hosted ERPNext operations exceed the team's capacity | Sites degrade or go unpatched | 6.11, 6.14, 19.8 and FD-19 force the operational question early |
+| R7 | A single-person dependency on the founder for approvals | Throughput ceiling and a key-person risk | 7.19 records named approvers per client; 18.12 defines who else may approve |
+| R8 | The status board and the portal are mistaken for working workflows | False confidence in progress | Section 5's rules; gates require executed evidence, not screens |
