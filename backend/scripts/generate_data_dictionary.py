@@ -27,7 +27,7 @@ NOTES = {
         "review state; exposed by the API as `review_status` (Founder decision, 2026-12-09)"
     ),
     ("finance", "reporting_runs", "release_status"): (
-        "delivery state; exposed by the API as `delivery_status` (Founder decision, 2026-12-09)"
+        "publication state; exposed by the API as `publication_status` (Founder decision, 2026-12-09)"
     ),
     ("finance", "account_code_mappings", "account_code"): (
         "supplied as data; the table ships empty because no document states a chart of accounts"
@@ -36,7 +36,9 @@ NOTES = {
         "the entry a prepared transaction became; a second promotion is refused"
     ),
     ("finance", "transaction_staging", "transaction_status"): (
-        "no reference document states this column's values, so it stays NULL"
+        "the founder's state machine (migration 0025): staged, mapping_required, "
+        "ready_for_promotion, promoted, rejected, cancelled; no reference document "
+        "states these values, and 'posted' is not one of them"
     ),
 }
 
@@ -49,7 +51,8 @@ lines = [
     "Where the API and the database use different names, the difference is recorded in the",
     "Notes column and in `docs/api-contracts.md`. The reporting pair is the only such case today:",
     "the columns keep the build pack's names and the API speaks `review_status` and",
-    "`delivery_status`, translated in exactly one place (`ReportingRunOut`).",
+    "`publication_status`, translated in exactly one place (`ReportingRunOut`). Neither",
+    "name means the report reached the client: sending it is not built.",
     "",
 ]
 tables = list(Base.metadata.sorted_tables)
