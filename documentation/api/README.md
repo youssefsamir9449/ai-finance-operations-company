@@ -1,1 +1,1 @@
-Placeholder (TIS-001 Part 3.1).
+Placeholder (TIS-001 Part 3.1). The API field contracts are [docs/api-contracts.md](../../docs/api-contracts.md) (including the posting-confirmation attestation caveat); the real-time policy is [docs/realtime.md](../../docs/realtime.md).

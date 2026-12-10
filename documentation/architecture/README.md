@@ -1,1 +1,1 @@
-Placeholder (TIS-001 Part 3.1).
+Placeholder (TIS-001 Part 3.1). The living architecture documents live under `docs/architecture/`: the [Master Architecture Blueprint](../../docs/architecture/master-architecture-blueprint.md) (accepted architecture), the [architecture gap analysis](../../docs/architecture/architecture-gap-analysis.md) (historical audit) and [ADR-001](../../docs/architecture/ADR-001-frontend-application-boundaries.md) (frontend boundaries decision record).

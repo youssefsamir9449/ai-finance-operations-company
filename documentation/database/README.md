@@ -1,1 +1,1 @@
-Placeholder (TIS-001 Part 3.1).
+Placeholder (TIS-001 Part 3.1). The database specifications live under `docs/`: [dbi-001.md](../../docs/dbi-001.md), [dbi-001-additions.md](../../docs/dbi-001-additions.md), [dbi-001-gap-diff.md](../../docs/dbi-001-gap-diff.md) and the generated [data dictionary](../../docs/data-dictionary.md). Platform records are preparation and evidence records; each customer's books live in that customer's ERPNext Site.

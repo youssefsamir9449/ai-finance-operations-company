@@ -1,1 +1,1 @@
-Placeholder (TIS-001 Part 3.1).
+Placeholder (TIS-001 Part 3.1). The delivery workflows are [docs/service-delivery-blueprint.md](../../docs/service-delivery-blueprint.md) (WF-00 to WF-09, archived source). The workflow contract reconciled with ERPNext as the accounting system of record — including posting semantics, verification and the customer lifecycle — is section 5 of the [Master Architecture Blueprint](../../docs/architecture/master-architecture-blueprint.md).
