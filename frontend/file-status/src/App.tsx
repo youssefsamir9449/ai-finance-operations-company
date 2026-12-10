@@ -30,6 +30,7 @@
 import { useState } from 'react';
 import { StatusBoard } from './board';
 import { Root as LiveApp } from './root';
+import { AGENTS, DIVISIONS, ROLES } from './blueprint';
 import { DEMO_PERSONAS, getPersona, setPersona, type DemoPersona } from './demo/session';
 import './style.css';
 import './live/live.css';
@@ -107,6 +108,12 @@ export function App() {
             </div>
             <p className="fs-demo-banner" role="note" data-demo-banner>
               <strong>بيانات اصطناعية.</strong> {DEMO_NOTICE}
+            </p>
+            <p className="fs-demo-org" data-demo-org-summary>
+              الهيكل والوظايف جوّه العرض مش من عندنا: دول أرقام البلوبرنت المعتمد اللي الملف شايله —{' '}
+              {DIVISIONS.length} أقسام، {ROLES.length} دور، {ROLES.filter((role) => role.active).length}{' '}
+              نشط في المرحلة 1، {ROLES.filter((role) => !role.active).length} غير نشط، و
+              {AGENTS.length} وكلاء.
             </p>
           </>
         ) : null}

@@ -1,7 +1,7 @@
 # file-status: the published status board
 
 This directory is the source of the File published at
-<https://files.instinct.com/9b29z7hceo6b> (PRIVATE, owner only).
+<https://files.instinct.com/9b29z7hceo6b> (PRIVATE).
 
 It is a **File project**, not part of the `frontend/` Vite build and not served
 by the backend. The platform's Files renderer compiles these `.tsx` sources with

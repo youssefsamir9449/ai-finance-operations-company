@@ -76,7 +76,7 @@ That is the correct reading of the code. A screen exists for the general ledger,
 
 1. **The target architecture and the code are describing different products.** The target is ERPNext per customer; the code is a self-contained ledger-lite with an Odoo adapter. Every finance milestone built before this is settled will be built twice.
 2. **Credentials without a secret store.** The moment a real per-customer ERPNext key exists, it must live somewhere that is not `backend/.env` and not a database column. No such place exists.
-3. **A published page that depends on a tunnel.** The File's app view is coupled to a preview host outside the repository, and the coupling is invisible to CI. That risk has now materialised (HTTP 502).
+3. **A published page that depended on a tunnel (resolved by FIT-1).** Until FIT-1 the File's app view was coupled to a preview host outside the repository, and the coupling was invisible to CI; it materialised as HTTP 502 on 2026-12-10 at 12:25 EET. FIT-1 removed the host and the network dependency: the demonstration now answers from synthetic fixtures in the page, CI fails if a host or a transport returns to the File's sources, and finding F-06 is closed. The 502 stays recorded as a dated observation.
 4. **Documentation that contradicts code in five places** (section 5, findings F-01 to F-05). Each one is the kind that makes an agent or a person do the wrong work confidently.
 5. **The client-facing surface is inside the founder bundle.** A client identity downloads founder code today. ADR-001 records the boundary; the code does not yet honour it.
 
@@ -372,6 +372,8 @@ Status vocabulary and confidence are as defined at the top. "Evidence" names the
 ADR-001 section 2.6 is the historical register. Its status is verified below first, then the new findings are added with their own stable IDs. `F` numbers are new; `D`, `U`, `P`, `V` and `A` keep the ADR's identifiers so a later change can cite either.
 
 ### 5.1 Reconciliation of the ADR register against `main` at `100001f`
+
+This table is a dated reconciliation and describes the tree at `100001f`, before FIT-1. Five of its rows no longer describe the code: **D1** and **D2** (the README now describes the Demo Stub, which exists), **P1** (there is no `api/config.ts` and no host), **P2** (the File no longer calls the API at all) and **A2** (the host is gone from the File; the 502 remains a dated observation). ADR-001 section 2.6 carries the same closure markers, and section 8.2 below records the implementation.
 
 | Finding | Expected status | Verified status on `main` | Evidence |
 | --- | --- | --- | --- |
@@ -750,7 +752,7 @@ Counts are exact: findings and conflicts first, then the domain rows of section 
 
 **Not counted above.** C-02 and C-04 carry no priority in this table: C-02 is a founder decision (FD-1) rather than a finding, and C-04 is scoped inside M10. C-05 is recorded as a strength. Every other row of section 4 and every finding of section 5 appears in exactly one row of the table above, so the totals reconcile: 47 rows, 0 at P0.
 
-**Why there is no P0, and what that rests on.** The controls that would normally carry a P0 are present and tested: forced row level security with a catalog walk in CI, application authorisation checked by three static or live tests, a real-data guard that refuses any client record not marked synthetic, and no confirmed evidence that any deployment holds real client data. That last clause is deliberately narrow. The external preview API's backing environment is unknown (A-1), so this document draws no conclusion about what that environment holds, in either direction: it is not claimed to hold real client data, and it is not claimed to hold only synthetic data. If A-1 resolves to an environment holding real client data with the current controls, this distribution changes before anything else in it does.
+**Why there is no P0, and what that rests on.** The controls that would normally carry a P0 are present and tested: forced row level security with a catalog walk in CI, application authorisation checked by three static or live tests, a real-data guard that refuses any client record not marked synthetic, and no confirmed evidence that any deployment holds real client data. That last clause is deliberately narrow. The external preview API's backing environment was never established (A-1), so this document draws no conclusion about what that environment held, in either direction: it is not claimed to have held real client data, and it is not claimed to have held only synthetic data. Since FIT-1 the published File makes no request to it, so that environment no longer bears on what the File shows. If A-1 resolves to an environment holding real client data with the current controls, this distribution changes before anything else in it does.
 
 ### 9.2 Dependency table
 

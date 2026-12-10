@@ -12,6 +12,12 @@
  * board are a different thing entirely: those come from
  * `../status.generated.json` and describe this repository's tests, not this data.
  *
+ * The organization and the workforce are the exception to "invented here": the
+ * seven divisions, the 83 roles and the six agents are the approved blueprint
+ * the File already carries, derived in `./organization` from `../blueprint` and
+ * not restated in this file. Their job specifications, missions and any field the
+ * blueprint does not record are null here rather than filled in.
+ *
  * State lives in memory and is replaced on reload. Nothing is persisted, sent or
  * fetched.
  */
@@ -45,6 +51,14 @@ import type {
   WorkflowRow,
   WorkflowRunRow,
 } from '../api/types';
+import {
+  demoAgentInstances,
+  demoAgentVersions,
+  demoAgents,
+  demoDepartments,
+  demoPositions,
+  demoReportingRelationships,
+} from './organization';
 import { DEMO_PORTAL_CLIENT_ID } from './session';
 
 const HOUR = 3_600_000;
@@ -142,375 +156,12 @@ export function createDemoData(): DemoData {
     },
   ];
 
-  const departments: DepartmentRow[] = [
-    {
-      id: 'demo-dept-finance',
-      organization_id: 'demo-org',
-      department_code: 'FIN',
-      department_name: 'العمليات المالية',
-      description: 'القيود والمطابقات والتسويات الشهرية.',
-      parent_department_id: null,
-      head_agent_role_id: 'demo-role-finance-lead',
-      status: 'active',
-    },
-    {
-      id: 'demo-dept-reporting',
-      organization_id: 'demo-org',
-      department_code: 'REP',
-      department_name: 'التقارير',
-      description: 'إعداد التقارير الشهرية ومراجعتها قبل الإصدار.',
-      parent_department_id: null,
-      head_agent_role_id: 'demo-role-reporting-lead',
-      status: 'active',
-    },
-    {
-      id: 'demo-dept-docs',
-      organization_id: 'demo-org',
-      department_code: 'DOC',
-      department_name: 'المستندات',
-      description: 'استلام المستندات وفحصها واستخراج بياناتها.',
-      parent_department_id: null,
-      head_agent_role_id: 'demo-role-docs-lead',
-      status: 'active',
-    },
-    {
-      id: 'demo-dept-compliance',
-      organization_id: 'demo-org',
-      department_code: 'CMP',
-      department_name: 'الالتزام',
-      description: 'المراجعة والموافقات والمخاطر.',
-      parent_department_id: null,
-      head_agent_role_id: 'demo-role-compliance-lead',
-      status: 'active',
-    },
-    {
-      id: 'demo-dept-quality',
-      organization_id: 'demo-org',
-      department_code: 'QLT',
-      department_name: 'الجودة',
-      description: 'فحص مخرجات الوكلاء قبل التسليم.',
-      parent_department_id: 'demo-dept-compliance',
-      head_agent_role_id: null,
-      status: 'active',
-    },
-    {
-      id: 'demo-dept-client',
-      organization_id: 'demo-org',
-      department_code: 'CLS',
-      department_name: 'خدمة العملاء',
-      description: 'تذاكر الدعم والتواصل مع العميل.',
-      parent_department_id: null,
-      head_agent_role_id: 'demo-role-support-lead',
-      status: 'active',
-    },
-    {
-      id: 'demo-dept-tech',
-      organization_id: 'demo-org',
-      department_code: 'TEC',
-      department_name: 'التقنية',
-      description: 'التشغيل والمراقبة والمفاتيح.',
-      parent_department_id: null,
-      head_agent_role_id: null,
-      status: 'active',
-    },
-  ];
-
-  const positions: PositionRow[] = [
-    {
-      id: 'demo-pos-finance-lead',
-      department_id: 'demo-dept-finance',
-      code: 'FIN-LEAD',
-      title: 'مسؤول العمليات المالية',
-      is_department_head: true,
-      status: 'active',
-    },
-    {
-      id: 'demo-pos-journal',
-      department_id: 'demo-dept-finance',
-      code: 'FIN-JRN',
-      title: 'وكيل القيود',
-      is_department_head: false,
-      status: 'active',
-    },
-    {
-      id: 'demo-pos-rec',
-      department_id: 'demo-dept-finance',
-      code: 'FIN-REC',
-      title: 'وكيل المطابقات',
-      is_department_head: false,
-      status: 'active',
-    },
-    {
-      id: 'demo-pos-reporting-lead',
-      department_id: 'demo-dept-reporting',
-      code: 'REP-LEAD',
-      title: 'مسؤول التقارير',
-      is_department_head: true,
-      status: 'active',
-    },
-    {
-      id: 'demo-pos-docs-lead',
-      department_id: 'demo-dept-docs',
-      code: 'DOC-LEAD',
-      title: 'مسؤول المستندات',
-      is_department_head: true,
-      status: 'active',
-    },
-    {
-      id: 'demo-pos-compliance-lead',
-      department_id: 'demo-dept-compliance',
-      code: 'CMP-LEAD',
-      title: 'مسؤول الالتزام',
-      is_department_head: true,
-      status: 'active',
-    },
-    {
-      id: 'demo-pos-quality',
-      department_id: 'demo-dept-quality',
-      code: 'QLT-REV',
-      title: 'مراجع الجودة',
-      is_department_head: false,
-      status: 'active',
-    },
-    {
-      id: 'demo-pos-support-lead',
-      department_id: 'demo-dept-client',
-      code: 'CLS-LEAD',
-      title: 'مسؤول خدمة العملاء',
-      is_department_head: true,
-      status: 'active',
-    },
-    {
-      id: 'demo-pos-tech',
-      department_id: 'demo-dept-tech',
-      code: 'TEC-OPS',
-      title: 'مشغّل النظام',
-      is_department_head: false,
-      status: 'active',
-    },
-  ];
-
-  const relationships: ReportingRelationshipRow[] = [
-    {
-      id: 'demo-rel-journal',
-      subordinate_role_id: 'demo-role-journal',
-      manager_role_id: 'demo-role-finance-lead',
-      manager_label: 'مسؤول العمليات المالية',
-      relationship_type: 'line',
-    },
-    {
-      id: 'demo-rel-rec',
-      subordinate_role_id: 'demo-role-rec',
-      manager_role_id: 'demo-role-finance-lead',
-      manager_label: 'مسؤول العمليات المالية',
-      relationship_type: 'line',
-    },
-    {
-      id: 'demo-rel-reporting',
-      subordinate_role_id: 'demo-role-reporting',
-      manager_role_id: 'demo-role-reporting-lead',
-      manager_label: 'مسؤول التقارير',
-      relationship_type: 'line',
-    },
-    {
-      id: 'demo-rel-docs',
-      subordinate_role_id: 'demo-role-docs',
-      manager_role_id: 'demo-role-docs-lead',
-      manager_label: 'مسؤول المستندات',
-      relationship_type: 'line',
-    },
-    {
-      id: 'demo-rel-support',
-      subordinate_role_id: 'demo-role-support',
-      manager_role_id: 'demo-role-support-lead',
-      manager_label: 'مسؤول خدمة العملاء',
-      relationship_type: 'line',
-    },
-  ];
-
-  const agents: AgentRow[] = [
-    {
-      id: 'demo-agent-finance-lead',
-      agent_code: 'AGT-FIN-LEAD',
-      agent_name: 'مسؤول العمليات المالية',
-      job_title: 'Finance Operations Lead',
-      department_id: 'demo-dept-finance',
-      role_version: 'v1',
-      status: 'active',
-      mission: 'إدارة دورة القيود والمطابقات وضمان اكتمال الأدلة قبل الترحيل.',
-      responsibilities: ['مراجعة القيود المقترحة', 'تأكيد المطابقات الشهرية'],
-      inputs: ['مستندات العميل', 'مسودة القيود'],
-      outputs: ['قيود جاهزة للترحيل', 'تقرير مطابقة'],
-      tools: ['ledger.preview', 'reconciliation.read'],
-      authority: 'يوقف الترحيل عند غياب الدليل.',
-      prohibitions: 'لا يرحّل قيدًا بلا موافقة بشرية.',
-      restrictions: 'لا يعدّل بيانات العميل الأساسية.',
-      escalation: 'يُصعّد للمؤسس عند تجاوز حد الميزانية.',
-      manager_agent_code: null,
-      reports_to_label: 'المؤسس',
-    },
-    {
-      id: 'demo-agent-journal',
-      agent_code: 'AGT-FIN-JRN',
-      agent_name: 'وكيل القيود',
-      job_title: 'Journal Entry Agent',
-      department_id: 'demo-dept-finance',
-      role_version: 'v2',
-      status: 'active',
-      mission: 'تحويل المعاملات المستخرجة إلى مسودات قيود متوازنة.',
-      responsibilities: ['تجميع القيود', 'التحقق من التوازن'],
-      inputs: ['معاملات مستخرجة'],
-      outputs: ['مسودات قيود'],
-      tools: ['ledger.draft'],
-      authority: 'ينشئ مسودات فقط.',
-      prohibitions: 'لا يرسل أي قيد للترحيل النهائي.',
-      restrictions: 'لا يعمل بلا قاعدة ربط حسابات.',
-      escalation: 'يرفع للمسؤول المالي عند غياب قاعدة الربط.',
-      manager_agent_code: 'AGT-FIN-LEAD',
-      reports_to_label: 'مسؤول العمليات المالية',
-    },
-    {
-      id: 'demo-agent-rec',
-      agent_code: 'AGT-FIN-REC',
-      agent_name: 'وكيل المطابقات',
-      job_title: 'Reconciliation Agent',
-      department_id: 'demo-dept-finance',
-      role_version: 'v1',
-      status: 'active',
-      mission: 'مطابقة أرصدة الحسابات البنكية مع الدفاتر وتفسير الفروق.',
-      responsibilities: ['مطابقة دورية', 'تفسير الفرق'],
-      inputs: ['كشف حساب', 'رصيد الدفاتر'],
-      outputs: ['نتيجة مطابقة'],
-      tools: ['reconciliation.compare'],
-      authority: 'يسجل الفرق ولا يعتمده.',
-      prohibitions: 'لا يعدّل رصيدًا في الدفاتر.',
-      restrictions: 'لا يقرأ مستندات عميل آخر.',
-      escalation: 'يرفع الفرق غير المفسر للالتزام.',
-      manager_agent_code: 'AGT-FIN-LEAD',
-      reports_to_label: 'مسؤول العمليات المالية',
-    },
-    {
-      id: 'demo-agent-reporting',
-      agent_code: 'AGT-REP-01',
-      agent_name: 'وكيل التقارير',
-      job_title: 'Reporting Agent',
-      department_id: 'demo-dept-reporting',
-      role_version: 'v1',
-      status: 'active',
-      mission: 'تجميع أرقام الشهر في مسودة تقرير جاهزة للمراجعة.',
-      responsibilities: ['تجميع الأرقام', 'كتابة ملاحظات الفروق'],
-      inputs: ['قيود الشهر', 'مطابقات الشهر'],
-      outputs: ['مسودة تقرير'],
-      tools: ['reporting.compose'],
-      authority: 'ينشئ مسودة فقط.',
-      prohibitions: 'لا يصدر تقريرًا بنفسه.',
-      restrictions: 'لا يرسل تقريرًا لأي جهة خارجية.',
-      escalation: 'يرفع للمراجع البشري عند اختلاف الأرقام.',
-      manager_agent_code: null,
-      reports_to_label: 'مسؤول التقارير',
-    },
-    {
-      id: 'demo-agent-docs',
-      agent_code: 'AGT-DOC-01',
-      agent_name: 'وكيل المستندات',
-      job_title: 'Document Intake Agent',
-      department_id: 'demo-dept-docs',
-      role_version: 'v1',
-      status: 'suspended',
-      mission: 'فحص المستندات المستلمة واستخراج حقولها.',
-      responsibilities: ['فحص الملف', 'استخراج الحقول'],
-      inputs: ['ملف مرفوع'],
-      outputs: ['حقول مستخرجة'],
-      tools: ['documents.extract'],
-      authority: 'يستخرج الحقول فقط.',
-      prohibitions: 'لا يعتمد استخراجًا بنفسه.',
-      restrictions: 'موقوف تجريبيًا لإظهار حالة الإيقاف.',
-      escalation: 'يرفع لمسؤول المستندات.',
-      manager_agent_code: null,
-      reports_to_label: 'مسؤول المستندات',
-    },
-    {
-      id: 'demo-agent-support',
-      agent_code: 'AGT-CLS-01',
-      agent_name: 'وكيل الدعم',
-      job_title: 'Client Support Agent',
-      department_id: 'demo-dept-client',
-      role_version: 'v1',
-      status: 'active',
-      mission: 'فرز تذاكر العميل وتوجيهها للفريق المناسب.',
-      responsibilities: ['فرز التذاكر', 'اقتراح رد'],
-      inputs: ['تذكرة العميل'],
-      outputs: ['تصنيف التذكرة'],
-      tools: ['support.classify'],
-      authority: 'يصنّف فقط.',
-      prohibitions: 'لا يغلق تذكرة العميل بنفسه.',
-      restrictions: 'لا يرى الملاحظات الداخلية.',
-      escalation: 'يرفع لمسؤول خدمة العملاء.',
-      manager_agent_code: null,
-      reports_to_label: 'مسؤول خدمة العملاء',
-    },
-  ];
-
-  const agentVersions: Record<string, AgentVersionRow[]> = {
-    'demo-agent-journal': [
-      {
-        id: 'demo-ver-journal-2',
-        version_number: 2,
-        status: 'approved',
-        approved_at: daysAgo(40),
-        system_prompt: 'نسخة تجريبية: تحوّل المعاملات إلى مسودات قيود متوازنة فقط.',
-        configuration: { model: 'demo', max_attempts: 2 },
-        created_at: daysAgo(41),
-      },
-      {
-        id: 'demo-ver-journal-1',
-        version_number: 1,
-        status: 'retired',
-        approved_at: daysAgo(120),
-        system_prompt: 'نسخة تجريبية أقدم.',
-        configuration: { model: 'demo', max_attempts: 1 },
-        created_at: daysAgo(121),
-      },
-    ],
-    'demo-agent-reporting': [
-      {
-        id: 'demo-ver-reporting-1',
-        version_number: 1,
-        status: 'approved',
-        approved_at: daysAgo(60),
-        system_prompt: 'نسخة تجريبية: تجمع أرقام الشهر في مسودة.',
-        configuration: { model: 'demo' },
-        created_at: daysAgo(61),
-      },
-    ],
-  };
-
-  const agentInstances: AgentInstanceRow[] = [
-    {
-      id: 'demo-inst-1',
-      agent_role_id: 'demo-agent-journal',
-      agent_version_id: 'demo-ver-journal-2',
-      tenant_id: DEMO_CLIENTS.waha,
-      name: 'نسخة الواحة',
-      status: 'active',
-    },
-    {
-      id: 'demo-inst-2',
-      agent_role_id: 'demo-agent-reporting',
-      agent_version_id: 'demo-ver-reporting-1',
-      tenant_id: DEMO_CLIENTS.delta,
-      name: 'نسخة الدلتا',
-      status: 'active',
-    },
-    {
-      id: 'demo-inst-3',
-      agent_role_id: 'demo-agent-docs',
-      agent_version_id: null,
-      tenant_id: null,
-      name: 'نسخة مشتركة (موقوفة)',
-      status: 'suspended',
-    },
-  ];
+  const departments = demoDepartments();
+  const positions = demoPositions();
+  const relationships = demoReportingRelationships();
+  const agents = demoAgents();
+  const agentVersions = demoAgentVersions();
+  const agentInstances = demoAgentInstances({ waha: DEMO_CLIENTS.waha, delta: DEMO_CLIENTS.delta });
 
   const tasks: TaskRow[] = [
     {
@@ -769,7 +420,7 @@ export function createDemoData(): DemoData {
     {
       code: 'BUD-OPS-01',
       scope: 'department',
-      scope_key: 'demo-dept-finance',
+      scope_key: 'fo',
       currency: 'EGP',
       per_run_limit: '250.00',
       daily_limit: '1500.00',
@@ -787,7 +438,7 @@ export function createDemoData(): DemoData {
     {
       code: 'BUD-REP-01',
       scope: 'department',
-      scope_key: 'demo-dept-reporting',
+      scope_key: 'cx',
       currency: 'EGP',
       per_run_limit: '400.00',
       daily_limit: '2000.00',
@@ -805,7 +456,7 @@ export function createDemoData(): DemoData {
     {
       code: 'BUD-DOC-01',
       scope: 'department',
-      scope_key: 'demo-dept-docs',
+      scope_key: 'ta',
       currency: 'EGP',
       per_run_limit: '150.00',
       daily_limit: '900.00',
@@ -1381,7 +1032,7 @@ export function createDemoData(): DemoData {
       id: 'demo-wf-1',
       workflow_code: 'WF-MONTHLY-CLOSE',
       workflow_name: 'الإقفال الشهري',
-      owner_agent_role_id: 'demo-agent-finance-lead',
+      owner_agent_role_id: 'AG-04',
       description: 'تجميع القيود ثم المطابقة ثم مسودة التقرير.',
       status: 'active',
     },
@@ -1389,7 +1040,7 @@ export function createDemoData(): DemoData {
       id: 'demo-wf-2',
       workflow_code: 'WF-DOC-INTAKE',
       workflow_name: 'استلام المستندات',
-      owner_agent_role_id: 'demo-agent-docs',
+      owner_agent_role_id: 'AG-03',
       description: 'فحص المستند واستخراج حقوله.',
       status: 'active',
     },
@@ -1397,7 +1048,7 @@ export function createDemoData(): DemoData {
       id: 'demo-wf-3',
       workflow_code: 'WF-REPORT-RELEASE',
       workflow_name: 'إصدار التقرير',
-      owner_agent_role_id: 'demo-agent-reporting',
+      owner_agent_role_id: 'AG-04',
       description: 'مراجعة ثم إصدار بعد موافقة.',
       status: 'active',
     },
