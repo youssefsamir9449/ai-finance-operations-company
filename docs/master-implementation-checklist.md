@@ -1,12 +1,10 @@
-# AI Finance Operations Company
-
-# Master Implementation Checklist v1.0
+# AI Finance Operations Company: Master Implementation Checklist v1.0
 
 ## Document Control
 
 | Field | Value |
 | --- | --- |
-| Document | AI Finance Operations Company - Master Implementation Checklist v1.0 |
+| Document | AI Finance Operations Company: Master Implementation Checklist v1.0 |
 | Path | `docs/master-implementation-checklist.md` |
 | Version | 1.0 |
 | Status | Execution baseline. Not approved, not started, no task verified. |
