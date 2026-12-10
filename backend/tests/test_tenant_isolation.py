@@ -2,6 +2,11 @@
 
 The eight required checks, one test each, in the document's own terms. Some are
 also covered elsewhere in the suite; this file states all eight in one place.
+
+The eighth is a cross-tenant **document tool** check, not a knowledge-table
+check. ``knowledge.knowledge_versions`` has no application read path to
+exercise, so its behavioural isolation is unproven; R3 records the table as
+reserved in ``app.modules.knowledge``.
 """
 from __future__ import annotations
 
@@ -81,7 +86,16 @@ def test_client_a_cannot_access_client_b_documents(runtime_engine, two_clients, 
     assert str(document_id) in visible_to_b
 
 
-def test_client_a_agent_cannot_retrieve_client_b_knowledge(db, two_clients):
+def test_client_a_agent_cannot_retrieve_client_b_document_through_the_tool(db, two_clients):
+    """Cross-tenant document retrieval through the agent tool gateway.
+
+    The agent is scoped to client A and asks ``read_document`` for a document
+    that belongs to client B; the gateway refuses with ``tenant_violation``.
+    This proves document-tool isolation. It reads no row of
+    ``knowledge.knowledge_versions``, and the knowledge module has no retrieval
+    path for a test to exercise (see ``app.modules.knowledge`` and R3 in the
+    architecture gap analysis).
+    """
     from app.agent_runtime import gateway
     from app.agent_runtime.gateway import ToolContext
     from app.agent_runtime.loader import load_configuration

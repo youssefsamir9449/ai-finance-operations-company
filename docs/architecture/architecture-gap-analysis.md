@@ -409,7 +409,7 @@ This table is a dated reconciliation and describes the tree at `100001f`, before
 | F-09 | Client accounting binding is client-level, not entity-level: `core.client_accounting_configurations.external_entity_reference` sits on the client row while `core.client_entities` has no external reference. | Architectural risk | `backend/app/modules/engagements/models.py` lines 104 to 116; `backend/app/modules/clients/models.py` lines 131 to 146 | With one Site holding several legal entities, two entities cannot be told apart in the external system | P1 | Move or duplicate the external reference onto `core.client_entities`, with a uniqueness constraint per client | FD-4 |
 | F-10 | `core.client_accounting_configurations.accounting_system` is free text with no provider vocabulary, and nothing consumes the row. | Missing capability | same file, line 111 | The registry, the adapter and the binding cannot be checked against each other; a typo is a silent misconfiguration | P1 | Constrain the column to the provider codes the registry accepts, and resolve the binding at connection time | M10 |
 | F-11 | No secret storage of any kind; configuration is environment variables, and a per-tenant credential has nowhere to live. | Missing capability (security) | `backend/app/core/config.py`; `docs/operations/runbook.md` line 97 | The first real ERPNext key would go into an env file or a database column | P1 | Build a secret store seam with a local development implementation and a production provider, credentials referenced by name | FD-2 |
-| F-12 | The knowledge module is an empty package: `backend/app/modules/knowledge/` contains only `__init__.py`, while `knowledge.knowledge_versions` exists in the schema and in the search path. The test named for knowledge retrieval (`test_client_a_agent_cannot_retrieve_client_b_knowledge`) does not touch that table: it drives `gateway.execute("read_document")` against another tenant's document, so it proves cross-tenant document-tool isolation and nothing about knowledge rows. Behavioural isolation of `knowledge.knowledge_versions` is therefore unproven; only its structural RLS coverage is. | Inconsistent | `ls backend/app/modules/knowledge`; `backend/tests/test_tenant_isolation.py` lines 84 to 107; `backend/app/core/database.py` search path | A table with a tenant policy exists with no owning code, and the test that reads as its coverage covers a different path, so a knowledge retrieval path would look covered when it is not | P3 | R3 (section 8.3): rename the test to what it proves, and either add a real cross-tenant knowledge test or record the table as reserved | none |
+| F-12 | The knowledge module is an empty package: `backend/app/modules/knowledge/` contains only `__init__.py`, while `knowledge.knowledge_versions` exists in the schema and in the search path. The test named for knowledge retrieval (since renamed, see section 8.3) does not touch that table: it drives `gateway.execute("read_document")` against another tenant's document, so it proves cross-tenant document-tool isolation and nothing about knowledge rows. Behavioural isolation of `knowledge.knowledge_versions` is therefore unproven; only its structural RLS coverage is. | Inconsistent, corrected by R3; behavioural isolation still unproven | `ls backend/app/modules/knowledge`; `backend/tests/test_tenant_isolation.py` lines 84 to 107; `backend/app/core/database.py` search path | A table with a tenant policy exists with no owning code, and the test that reads as its coverage covers a different path, so a knowledge retrieval path would look covered when it is not | P3 | R3 (section 8.3), done: the test is renamed to what it proves, and the table is recorded as reserved in `backend/app/modules/knowledge/__init__.py`; behavioural isolation stays unproven until a real retrieval path exists | none |
 | F-13 | No client-facing delivery of anything: a released report is never rendered or sent, and email integration does not exist. | Missing capability | `docs/milestone-9-client-portal.md` "Not built"; no mail provider in `backend/requirements.txt` | "Review deliverables" works only inside the product; nothing reaches a client | P2 | Rendering and delivery as their own milestone, after the ledger is real | M10 |
 
 ---
@@ -432,12 +432,25 @@ Predicates are hand-written in migrations. Two shapes exist: `corporate_scope OR
 
 ### 6.3 Behavioural tenant isolation
 
-TIS-001 Part 5.4 describes eight tenant-isolation requirements. `backend/tests/test_tenant_isolation.py` carries eight tests whose names map to them one to one, but the names are not all accurate descriptions of what runs. Seven of the eight exercise a refusal through the HTTP API or the runtime engine: a cross-client read, a cross-client modify, a cross-client document visibility check through the runtime, a cross-client task read, a rejected cross-client relationship, a rejected unauthorized tenant change, and a pooling test that makes sequential requests as two tenants and asserts each sees only its own rows. `test_rls_coverage.py::test_a_dependency_row_is_invisible_to_another_tenant` adds a direct probe of the table that had no policy before migration 0037.
+TIS-001 Part 5.4 describes eight tenant-isolation requirements. `backend/tests/test_tenant_isolation.py` carries eight tests whose names map to them one to one. Every name now describes what runs: R3 renamed the one that did not (below), and the other seven were already accurate. All eight exercise tenant isolation through the HTTP API or the runtime engine, and they do not all prove the same thing: five assert an explicit refusal, two assert the absence of another tenant's rows, and one asserts that another tenant's identifier never takes effect. `test_rls_coverage.py::test_a_dependency_row_is_invisible_to_another_tenant` adds a direct probe of the table that had no policy before migration 0037.
 
-The eighth is the one whose name overstates what it proves. `test_client_a_agent_cannot_retrieve_client_b_knowledge` drives `gateway.execute("read_document")` against a document owned by another tenant and asserts a `tenant_violation`. It is a cross-tenant **document tool** isolation test. It never queries `knowledge.knowledge_versions`, and no test in the suite does. So:
+| Test | What it exercises | Evidence type |
+| --- | --- | --- |
+| `test_client_a_cannot_read_client_b_records` | `GET /api/v1/clients/{b}` as client A | explicit refusal: 404 with `NOT_FOUND` |
+| `test_client_a_cannot_modify_client_b_records` | `PATCH /api/v1/clients/{b}` as client A | explicit refusal: 403 or 404, `success: false` |
+| `test_client_a_cannot_access_client_b_documents` | `docs.documents` read as the runtime role under each tenant's scope | absence: client B's document is missing from client A's rows and present in client B's |
+| `test_client_a_agent_cannot_retrieve_client_b_document_through_the_tool` | `gateway.execute("read_document")` scoped to client A, asking for client B's document | explicit refusal: `tenant_violation` from the tool gateway |
+| `test_client_a_cannot_access_client_b_tasks` | `GET /api/v1/tasks/{b}` as client A | explicit refusal: 403 or 404, `success: false` |
+| `test_cross_client_relationships_are_rejected` | `POST /api/v1/clients/{a}/engagements` carrying client B's `client_id` | the foreign identifier never takes effect: created under client A, or refused with 404, 409 or 422 |
+| `test_unauthorized_tenant_changes_are_rejected` | `POST /api/v1/tasks` as a client user, naming client B | explicit refusal: 403 or 404, `success: false` |
+| `test_tenant_context_is_not_leaked_through_connection_pooling` | three `GET /api/v1/clients` calls, then two scoped reads on one reused connection | absence: each caller's list and each read hold only its own tenant's row |
+
+Four different claims sit in this section and they are not interchangeable. A refusal is the API or the tool gateway declining a request. An absence is a scoped read that returns no row belonging to the other tenant, which is the policy's own evidence observed through the runtime role rather than through an application check. Structural RLS coverage is section 6.1, which walks `pg_class` and `pg_policy` instead of running a query. Behavioural isolation of a specific application path is what a test proves only when it exercises that path, which is why `knowledge.knowledge_versions` has none (below).
+
+The eighth used to carry a name that overstated what it proves: it was named for knowledge retrieval but drove `gateway.execute("read_document")` against a document owned by another tenant and asserted a `tenant_violation`. R3 renamed it `test_client_a_agent_cannot_retrieve_client_b_document_through_the_tool`, with a docstring that says which path it exercises; the body and the assertions did not change. It is a cross-tenant **document tool** isolation test. It never queries `knowledge.knowledge_versions`, and no test in the suite does. So:
 
 - the tool-level isolation it proves is real and valuable: an agent scoped to one tenant cannot read another tenant's document through the tool gateway;
-- the behavioural isolation of `knowledge.knowledge_versions` is **unproven**, and so is the TIS-001 requirement that the test is named for: cross-client knowledge retrieval has no behavioural test at all. The table has a forced policy from migration 0037 and passes the structural walk, and nothing exercises it at runtime.
+- the behavioural isolation of `knowledge.knowledge_versions` remains **unproven**, and so does the TIS-001 requirement the old name claimed: cross-client knowledge retrieval has no behavioural test, because there is no retrieval path to test. The table is reserved, with no owning code (section 8.3, evidence in section 13.8). It has a forced policy from migration 0037 and passes the structural walk, and nothing exercises it at runtime.
 
 **Gap.** These are samples of endpoints and tables, not a matrix, and nothing adds a case when a new endpoint arrives. The compensating control is `test_permission_matrix.py`, which does walk every GET route without a path parameter, but it tests permission refusal rather than cross-tenant row visibility. Finding F-12 carries the naming and coverage correction.
 
@@ -542,7 +555,7 @@ The work is organised in four tracks, because the items differ in kind and must 
 
 | Track | Items | When | Why it sits here |
 | --- | --- | --- | --- |
-| Immediate safety remediation | R1 missing-executor guard (landed, PR #4), R2 FIT-1 (landed in the pull request that carries this line), R3 knowledge isolation coverage, R4 documentation corrections | before or alongside M10 | each removes a way the system can mislead, and none depends on a founder decision or on the accounting work |
+| Immediate safety remediation | R1 missing-executor guard (landed, PR #4), R2 FIT-1 (landed in the pull request that carries this line), R3 knowledge isolation coverage (landed in the pull request that carries this line), R4 documentation corrections | before or alongside M10 | each removes a way the system can mislead, and none depends on a founder decision or on the accounting work |
 | Critical-path accounting foundation | M10, M11, M12, M13 | in order | the product's core capability, and each step needs the one before it |
 | Parallel engineering | M14 audit read and monitoring | alongside M10 | independent, cheap, and it makes every later verification possible |
 | Deferred frontend restructuring | M15 client portal application | last | real work with a deployment cost that blocks nothing today |
@@ -605,15 +618,21 @@ Criteria 1 and 2 are proved by `test_a_task_type_with_no_executor_fails_the_step
 
 ### 8.3 R3: knowledge isolation coverage
 
+**Status: implemented in the change that carries this line.** PR #6 was merged into `main` before this branch was cut, so the dependency gate in the task was satisfied. The read-path investigation found no application-level path to `knowledge.knowledge_versions`, so this took Outcome B: the test is renamed to what it proves and the table is recorded as reserved. Behavioural isolation of that table is not claimed, here or anywhere else in this document.
+
 **Objective.** Make the claim match the evidence. Either `knowledge.knowledge_versions` gets a behavioural cross-tenant test, or it is recorded as unproven and the test that reads as its coverage is renamed to what it proves.
 
-**Scope.** Rename `test_client_a_agent_cannot_retrieve_client_b_knowledge` to describe cross-tenant document-tool isolation; if a knowledge read path is implemented, add a test that a tenant cannot read another tenant's knowledge rows; if it is not implemented, record the table as reserved in the module that would own it.
+**Scope.** Rename the test that claims knowledge retrieval so its name describes cross-tenant document-tool isolation; if a knowledge read path is implemented, add a test that a tenant cannot read another tenant's knowledge rows; if it is not implemented, record the table as reserved in the module that would own it.
 
 **Acceptance criteria.** No test name claims knowledge retrieval it does not exercise; section 6.3 of this document and finding F-12 agree with the tests; if a knowledge path exists, it has a cross-tenant test.
 
 **Dependencies.** none.
 
 **Out of scope.** Building a knowledge retrieval feature.
+
+**What was done.** The test named for knowledge retrieval is now `test_client_a_agent_cannot_retrieve_client_b_document_through_the_tool`, with a docstring naming the path it exercises; its body and assertions are unchanged, and no other file referenced the old name. `backend/app/modules/knowledge/__init__.py` now carries a docstring recording the table as reserved: no model, no repository, no route, no agent tool, structural RLS coverage only, behavioural isolation unproven until a real retrieval path arrives with its own cross-tenant test. Section 13.8 records the checks and the publication.
+
+**Why not Outcome A.** There is no production or agent retrieval path that accepts a tenant context and reads the table. Writing one to make a test possible is a speculative capability, and querying the table directly from a test would prove the policy rather than an application path. The task names both as unacceptable, so neither was done.
 
 ### 8.4 R4: documentation corrections F-01 to F-04
 
@@ -1058,3 +1077,28 @@ R2/FIT-1 (section 8.2) is implemented in the pull request that carries this sect
 | CI on the head | GitHub Actions run `48547771139` on `d559114`, pull request #6 | `success`; all five jobs green; backend `507 passed, 1 skipped, 0 failed`, and both gates inside it passed |
 
 What this section does not claim: that the platform renders the File identically to the build that was measured, that any fixture record corresponds to a real one (none does, by design), or that the operational frontend behaves differently. It did not change.
+
+### 13.8 R3 after implementation
+
+R3 (section 8.3) is implemented in pull request #7, branch `test/knowledge-tenant-isolation-coverage`, cut from `main` at the merge of PR #6 (`c4de5cc`). The dependency gate was checked before any branch existed: PR #6 is merged (`merged: true`, 2026-12-10T13:12:14Z, merge commit `c4de5cc`, head `23a7278`), its final CI on `23a7278` was green (run 48552941700), and `main` at `c4de5cc` contains the FIT-1 implementation, the blueprint alignment, the strengthened assignment test and the generation 31 documentation. CI on that `main` head was also green (run 48553665969).
+
+**The read-path finding.** `knowledge.knowledge_versions` has no application read path. `backend/app/modules/knowledge/` held only an empty `__init__.py` and now carries a docstring; there is no SQLAlchemy model for any `knowledge` table (`grep -rn 'schema="knowledge"' backend/app` returns nothing), no repository, no route, and no agent tool (`TOOLS` in `backend/app/agent_runtime/gateway.py` holds 13 tools, none of them knowledge). The table is reached only by migrations `0008` (creation), `0021` (the `client_id` column) and `0037` (forced RLS and the `tenant_isolation` policy), and by `test_pack_catalogue.py::test_knowledge_versions_carry_a_client`, which reads a column list from the catalogue rather than a row.
+
+**Outcome B, and why.** With no application-level path that accepts a tenant context and reads the table, there is nothing to exercise behaviourally. Adding a retrieval endpoint or a service to make a test possible is a speculative capability, and a raw SQL probe would prove the policy rather than an application path. The task excludes both, so neither was done. The table is recorded as **reserved, with no active application retrieval path**, and its behavioural isolation remains **unproven**. What is proven is structural: the table carries `client_id`, RLS is enabled and forced, and a policy exists, which `test_rls_coverage.py` walks from `pg_class` and `pg_policy` for every client-scoped table.
+
+**The rename.** The test named for knowledge retrieval is now `test_client_a_agent_cannot_retrieve_client_b_document_through_the_tool`, with a docstring naming the path it exercises and what it does not. Its body and assertions are unchanged: an agent scoped to client A asks the gateway for client B's document and gets `tenant_violation`. No other file referenced the old name, and the old name no longer appears anywhere in the tree.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| the old name is gone | `grep -rn test_client_a_agent_cannot_retrieve_client_b_knowledge` over the tree | no matches |
+| the renamed test and its file | `python3 -m pytest -q tests/test_tenant_isolation.py` | 8 passed |
+| focused, with the structural and File checks | `python3 -m pytest -q tests/test_tenant_isolation.py tests/test_rls_coverage.py tests/test_status_board.py` | 38 passed |
+| the full suite | `python3 -m pytest -q --junitxml=...` in `backend/` | `507 passed, 1 skipped, 0 failed` |
+| the board's figures | `python3 scripts/build_status.py --junit ... --check` | `status figures match this run and this tree` |
+| the File's copies | `python3 scripts/sync_file_sources.py --check` | `all 20 File copies match frontend/src` |
+| CI on the head | GitHub Actions run 48554884292 on `34d61f1`, pull request #7 | `success`; all five jobs green |
+| publication | `tools file build`, then `tools file publish` | generation **32**, revision `filerevision-01M9G1WSJ5K59XFYTNFY0AHHCA`, access `PRIVATE`, https://files.instinct.com/9b29z7hceo6b; the plain URL was reopened afterwards and served that revision, with the synthetic-data banner, the blueprint summary (7 departments, 83 positions, 6 agents) and both demonstration personas |
+
+**What the page does not show.** The published page does not render `status.generated.json`: the generated status section was taken off the page at the founder's request in an earlier round, and `test_the_page_keeps_the_board_and_the_app_but_not_the_status_block` fails if it returns. So the figures above are verified by the generator's `--check` and by the freshness test in `test_status_board.py`, not by the page. Republishing was still required, because the artifact is part of the tree the File is built from and the generation has to name the tree that carries the current figures.
+
+**What this does not claim.** That knowledge retrieval exists, that it is behaviourally isolated, or that the policy's predicate is correct under load. The predicate is reviewed in section 6.2 and is the standard `corporate_scope OR client_id = tenant` shape. The first real retrieval path must arrive with its own cross-tenant test.

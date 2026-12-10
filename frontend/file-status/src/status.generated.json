@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-10T14:56:46+02:00",
-  "source_commit": "15d9104a0405e711f79ac0add3c75c6c45a015f0",
-  "inputs_hash": "sha256:fe43781a3273e78e5f4e218b6f846e596400544bb4d97ccd27f6da56787b0195",
+  "generated_at": "2026-12-10T15:18:10+02:00",
+  "source_commit": "6dc5edf4b6f25ff3f763685db696d28127ece050",
+  "inputs_hash": "sha256:c81f63a4c3899faa15f2e057ab9951f99c89543dd267bbcab60d3c846ab31329",
   "suite": {
     "passed": 507,
     "skipped": 1,
