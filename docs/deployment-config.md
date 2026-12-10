@@ -55,7 +55,7 @@ disagree, and `app/core/pg_version.py` refuses to run against the wrong server.
 | Real client data | While `ALLOW_REAL_CLIENT_DATA` is off, `POST /clients` refuses any record whose `data_classification` is not `synthetic`. The column is a code-only addition to `core.clients`. | same |
 | Secrets | Nothing secret is in the repository; every value comes from the environment. | `.gitignore`, `.env.example` |
 
-**PostgreSQL, stated plainly: tested and deployed on 16, targeted at 19, unverified on 19.**
+**PostgreSQL, stated plainly: tested locally on 16, targeted at 19, unverified on 19.** *(Correction 2026-12-11: this line previously read "tested and deployed on 16" — inaccurate, since nothing has been deployed; the suite and the local stack run 16.)*
 CI runs `postgres:16` and the local compose stack is pinned to 16 for the same reason.
 Nothing has run on 19. Closing that gap means provisioning a 19 server, running the full
 suite against it, running the migration chain up and back down there, and only then

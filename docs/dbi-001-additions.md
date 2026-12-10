@@ -174,8 +174,8 @@ Total: 141 columns across 28 tables.
 
 ## Still pending
 
-- **PostgreSQL 19.** DBI-001 Part 2.1 targets 19, and the implementation is tested and deployed on
-  16. `docker-compose.yml` is pinned to 16 for that reason, and CI runs `postgres:16`. The sandbox has
+- **PostgreSQL 19.** DBI-001 Part 2.1 targets 19, and the implementation is tested on 16
+  *(annotation 2026-12-11: this line previously read "tested and deployed on 16" — inaccurate, since nothing has been deployed; the suite and the local development stack run 16)*. `docker-compose.yml` is pinned to 16 for that reason, and CI runs `postgres:16`. The sandbox has
   PostgreSQL 14 and 16 and cannot install 19, so the suite runs on 16 with a plpgsql `uuidv7()` shim
   (`backend/app/core/uuidv7.py`); on 19 the shim is skipped and the native function is used. Nothing
   has been verified on 19, and the Docker image has not been run because Docker is unavailable in
