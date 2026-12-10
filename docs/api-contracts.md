@@ -80,7 +80,7 @@ so a confirmation taken before the posting still verifies after it.
 | Method | Endpoint | Notes |
 |---|---|---|
 | GET | `/clients/{id}/transaction-drafts` | prepared transactions |
-| POST | `/clients/{id}/transaction-drafts` | `transaction_status` stays NULL: its values are not stated by any document |
+| POST | `/clients/{id}/transaction-drafts` | `transaction_status` is `staged`; the six values are the founder's (migration `0025`) |
 | GET | `/transaction-drafts/{id}` | one prepared transaction |
 | POST | `/transaction-drafts/{id}/evidence` | attach the source document |
 | POST | `/transaction-drafts/{id}/promote` | `approval_request_id`; needs an approved request naming the transaction |
