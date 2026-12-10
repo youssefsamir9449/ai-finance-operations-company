@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import json
 import pathlib
 import re
 import sys
@@ -335,3 +336,203 @@ def test_every_added_task_in_the_report_is_in_the_traceability_data(built: dict)
     for number in added:
         assert f"| {number} |" in report, f"added task {number} is missing from the report"
         assert number in closed, f"added task {number} closes no source requirement"
+
+
+# --- semantic classification (audit spec, workstreams 2, 3 and 6) -----------------
+#
+# The verdict column says how a requirement was carried. The classification says
+# whether the task that carries it does what the requirement asks for, which is a
+# judgement and cannot be read out of the English by a test. What a review can
+# leave behind is checked here instead: every requirement classified, every
+# classification reasoned in its own words and citing the task it names, nothing
+# called covered without a task, and no blanket sentence pasted over a group.
+
+CLASSIFICATIONS = {"Covered", "Partially Covered", "Not Covered", "Deferred"}
+
+
+def test_every_requirement_carries_one_of_the_four_classifications(
+    rows: list[dict[str, str]],
+) -> None:
+    unknown = sorted({row["coverage"] for row in rows} - CLASSIFICATIONS)
+    assert not unknown, f"classifications outside the four the review allows: {unknown}"
+
+
+def test_no_requirement_is_left_unreviewed(built: dict) -> None:
+    assert built["metrics"]["unreviewed"] == 0
+
+
+def test_every_classification_states_its_reasoning(rows: list[dict[str, str]]) -> None:
+    empty = [row["ref"] for row in rows if not row["justification"].strip()]
+    assert not empty, f"classified with no justification: {empty[:8]}"
+
+
+def test_a_justification_names_the_task_it_justifies(rows: list[dict[str, str]]) -> None:
+    """A justification that does not say what in the task does the job justifies nothing."""
+    offenders = [
+        row["ref"]
+        for row in rows
+        if row["checklist_item"].strip()
+        and not any(
+            cell.strip() in row["justification"] for cell in row["checklist_item"].split(",")
+        )
+    ]
+    assert not offenders, f"the justification never names the task it claims: {offenders[:8]}"
+
+
+def test_a_deferred_requirement_names_no_task_and_says_why(rows: list[dict[str, str]]) -> None:
+    deferred = [row for row in rows if row["coverage"] == "Deferred"]
+    assert deferred, "the two recorded deferrals are part of the evidence; none found"
+    assert all(not row["checklist_item"].strip() for row in deferred), "a deferral names a task"
+    assert all(row["justification"].startswith("Deferred") for row in deferred)
+
+
+def test_no_requirement_is_marked_covered_without_a_task(rows: list[dict[str, str]]) -> None:
+    offenders = [
+        row["ref"]
+        for row in rows
+        if row["coverage"] in {"Covered", "Partially Covered"} and not row["checklist_item"].strip()
+    ]
+    assert not offenders, f"called covered with nothing to point at: {offenders[:8]}"
+
+
+def test_a_partial_classification_records_what_is_missing(rows: list[dict[str, str]]) -> None:
+    partial = [row for row in rows if row["coverage"] == "Partially Covered"]
+    assert all(row["missing_scope"].strip() for row in partial), (
+        "a partial verdict without the missing scope is a gap dressed as a classification"
+    )
+
+
+def test_a_shared_task_is_justified_requirement_by_requirement(
+    rows: list[dict[str, str]],
+) -> None:
+    """Many requirements may share one task, but each has to say why in its own right."""
+    by_ref = {row["ref"]: row for row in rows}
+    groups: dict[str, list[str]] = {}
+    for row in rows:
+        for cell in row["checklist_item"].split(","):
+            if cell.strip():
+                groups.setdefault(cell.strip(), []).append(row["ref"])
+    unreasoned = [
+        target for target, refs in groups.items() if any(not by_ref[ref]["justification"].strip() for ref in refs)
+    ]
+    assert not unreasoned, f"shared tasks with an unjustified member: {unreasoned[:8]}"
+    blanket = [
+        target
+        for target, refs in groups.items()
+        if len(refs) >= 3 and len({by_ref[ref]["justification"] for ref in refs}) == 1
+    ]
+    assert not blanket, f"one sentence pasted over every requirement on the task: {blanket[:8]}"
+
+
+def test_the_report_figures_match_the_classifications(
+    rows: list[dict[str, str]], built: dict
+) -> None:
+    report = REPORT.read_text(encoding="utf-8")
+    for classification in ("Covered", "Partially Covered", "Not Covered", "Deferred"):
+        counted = sum(1 for row in rows if row["coverage"] == classification)
+        assert f"| {classification} | {counted} |" in report, classification
+    assert sum(1 for row in rows) == built["metrics"]["atomic_requirements"]
+
+
+def test_source_items_and_target_tasks_are_reported_separately(built: dict) -> None:
+    """The 1726 requirements and the 1608 tasks are different populations."""
+    report = REPORT.read_text(encoding="utf-8")
+    metrics = built["metrics"]
+    assert f"{metrics['source_entries']} source entries" in report
+    assert f"**{metrics['atomic_requirements']}**" in report
+    assert f"{metrics['numbered_current']} numbered tasks" in report
+    assert metrics["source_entries"] != metrics["numbered_current"]
+
+
+def test_the_workstream_and_phase_boundaries_are_parsed_once(built: dict) -> None:
+    metrics = built["metrics"]
+    per_workstream = metrics["per_workstream"]
+    assert sorted(per_workstream) == list(range(1, 22))
+    assert sum(entry["numbered"] for entry in per_workstream.values()) == metrics["numbered_current"]
+    assert sum(entry["total"] for entry in per_workstream.values()) == metrics["implementation_tasks"]
+    assert sum(metrics["per_phase"].values()) == metrics["implementation_tasks"]
+    assert sum(entry["unnumbered"] for entry in per_workstream.values()) == metrics[
+        "unnumbered_implementation_tasks"
+    ]
+
+
+def test_rebuilding_reproduces_the_committed_artifacts(built: dict) -> None:
+    again = build_coverage.build()
+    assert again["metrics"] == built["metrics"]
+    assert build_coverage.render_csv(again) == TRACE.read_text(encoding="utf-8")
+    assert build_coverage.render_report(again) == REPORT.read_text(encoding="utf-8")
+
+
+@pytest.fixture()
+def mapping_patch(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch):
+    """Rewrite the mapping, point the builder at it, and hand back the mapping."""
+    original = json.loads(build_coverage.MAPPING.read_text(encoding="utf-8"))
+
+    def patch(change) -> None:
+        mapping = json.loads(json.dumps(original))
+        change(mapping)
+        path = tmp_path / "mapping.json"
+        path.write_text(json.dumps(mapping, ensure_ascii=False), encoding="utf-8")
+        monkeypatch.setattr(build_coverage, "MAPPING", path)
+
+    return patch
+
+
+def test_the_builder_refuses_a_classification_with_no_justification(mapping_patch) -> None:
+    def strip(mapping: dict) -> None:
+        mapping["coverage"]["1.1#1"]["why"] = ""
+
+    mapping_patch(strip)
+    with pytest.raises(build_coverage.CoverageError, match="no semantic justification"):
+        build_coverage.build()
+
+
+def test_the_builder_refuses_a_partial_with_no_missing_scope(mapping_patch) -> None:
+    def make_partial(mapping: dict) -> None:
+        entry = mapping["coverage"]["1.1#1"]
+        entry["c"] = "Partially Covered"
+        entry.pop("missing", None)
+
+    mapping_patch(make_partial)
+    with pytest.raises(build_coverage.CoverageError, match="no missing scope"):
+        build_coverage.build()
+
+
+def test_the_builder_refuses_a_not_covered_row_that_still_names_a_task(mapping_patch) -> None:
+    def contradict(mapping: dict) -> None:
+        mapping["coverage"]["1.1#1"]["c"] = "Not Covered"
+
+    mapping_patch(contradict)
+    with pytest.raises(build_coverage.CoverageError, match="Not Covered but still names a target"):
+        build_coverage.build()
+
+
+# --- regressions the review named explicitly ---------------------------------------
+
+
+def test_the_workstream_21_growth_requirements_each_name_their_own_task(
+    rows: list[dict[str, str]],
+) -> None:
+    """21.12#7-#10 once all pointed at 21.21.3, which covers onboarding only."""
+    expected = {
+        "21.12#7": "21.22.1",
+        "21.12#8": "21.22.2",
+        "21.12#9": "21.22.3",
+        "21.12#10": "21.21.3",
+    }
+    by_ref = {row["ref"]: row for row in rows}
+    for ref, target in expected.items():
+        assert by_ref[ref]["checklist_item"].strip() == target, ref
+        assert by_ref[ref]["coverage"] == "Covered", ref
+    assert len({by_ref[ref]["checklist_item"] for ref in expected}) == 4
+
+
+def test_the_five_erpnext_isolation_requirements_are_mapped_separately(
+    rows: list[dict[str, str]],
+) -> None:
+    refs = ["5.8#1", "5.8#2", "5.8#4", "5.10#10", "6.6#5"]
+    by_ref = {row["ref"]: row for row in rows}
+    targets = {ref: by_ref[ref]["checklist_item"].strip() for ref in refs}
+    assert all(targets.values()), targets
+    assert len(set(targets.values())) == len(refs), f"two requirements share a target: {targets}"
+    assert all(by_ref[ref]["coverage"] == "Covered" for ref in refs)

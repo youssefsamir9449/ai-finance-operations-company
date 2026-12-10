@@ -30,17 +30,17 @@ way, and four of its figures did not reconcile. Each is resolved here:
 
 | Old figure | Why it was wrong | Now |
 | --- | --- | --- |
-| 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 825 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
-| 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 675, the numbered tasks no source requirement names. |
-| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 933 = 825 + 108. |
+| 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 826 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
+| 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 674, the numbered tasks no source requirement names. |
+| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 934 = 826 + 108. |
 | 855 by its own rows | The same two rows, counted once by one total and twice by the other. | There is one count, and it is asserted before the report is written. |
 
 ## Verdicts
 
 | Verdict | Requirements | Definition |
 | --- | --- | --- |
-| Preserved | 387 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
-| Merged | 1198 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
+| Preserved | 385 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
+| Merged | 1200 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
 | Missing, then added | 140 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
 | Deferred | 2 | Deliberately not carried, with the reason recorded below. |
 | **Total atomic requirements** | **1727** | From 1726 source entries; one composite entry was split into two. |
@@ -69,15 +69,15 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- | --- |
 | 1 | Source-plan entries | 1726 | Bullets in the source plan, in order. |
 | 2 | Atomic requirements | 1727 | Source entries after documented splits; one entry (1.2#5) splits into two. |
-| 3 | Preserved | 387 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
-| 4 | Merged | 1198 | Atomic requirements sharing a baseline task, or carried by several tasks. |
+| 3 | Preserved | 385 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
+| 4 | Merged | 1200 | Atomic requirements sharing a baseline task, or carried by several tasks. |
 | 5 | Missing, then added | 140 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
 | 6 | Deferred | 2 | Atomic requirements not carried, with a recorded reason. |
-| 7 | Distinct checklist tasks referenced | 933 | Tasks named by any row, counted once. |
-| 8 | Of those, in the baseline | 825 | Referenced tasks that already existed. |
+| 7 | Distinct checklist tasks referenced | 934 | Tasks named by any row, counted once. |
+| 8 | Of those, in the baseline | 826 | Referenced tasks that already existed. |
 | 9 | Of those, added by this branch | 108 | Referenced tasks this branch adds; equal to the number of added tasks. |
-| 10 | Expansion tasks | 675 | Numbered tasks in the checklist that no source requirement names. |
-| 11 | Tasks carrying more than one requirement | 416 | Tasks named by two or more atomic requirements. |
+| 10 | Expansion tasks | 674 | Numbered tasks in the checklist that no source requirement names. |
+| 11 | Tasks carrying more than one requirement | 419 | Tasks named by two or more atomic requirements. |
 
 ## How the figures reconcile
 
@@ -85,15 +85,15 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- |
 | preserved + merged + missing + deferred = atomic requirements | 1727 | 1727 |
 | source entries + atomic splits = atomic requirements | 1727 | 1727 |
-| baseline targets + added targets = distinct targets | 933 | 933 |
+| baseline targets + added targets = distinct targets | 934 | 934 |
 | distinct targets + expansion = numbered tasks in the checklist | 1608 | 1608 |
 | numbered tasks in the baseline + tasks added = numbered tasks now | 1608 | 1608 |
 | covered + partially covered + not covered + deferred + unreviewed = atomic requirements | 1727 | 1727 |
 | numbered + unnumbered = implementation tasks | 1806 | 1806 |
 
 Two further figures, both derived: 1500 numbered tasks in the baseline, of which
-675 are expansion tasks that no source requirement names, and the same
-675 tasks are unreferenced now, because this branch removed no task.
+674 are expansion tasks that no source requirement names, and the same
+674 tasks are unreferenced now, because this branch removed no task.
 
 ## Per workstream
 
@@ -101,9 +101,9 @@ Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Finalize Target Architecture | 88 | 89 | 35 | 37 | 15 | 2 | 123 |
 | 2 | Separate Company Agents from Client Finance  | 50 | 50 | 10 | 37 | 3 | 0 | 76 |
-| 3 | Fix Agent Instance Isolation and Runtime | 39 | 39 | 14 | 17 | 8 | 0 | 58 |
+| 3 | Fix Agent Instance Isolation and Runtime | 39 | 39 | 13 | 18 | 8 | 0 | 58 |
 | 4 | Build Secret Management | 33 | 33 | 13 | 18 | 2 | 0 | 54 |
-| 5 | Build the ERPNext Integration Adapter | 87 | 87 | 22 | 61 | 4 | 0 | 109 |
+| 5 | Build the ERPNext Integration Adapter | 87 | 87 | 21 | 62 | 4 | 0 | 109 |
 | 6 | Build the ERPNext Provisioning System | 90 | 90 | 15 | 58 | 17 | 0 | 91 |
 | 7 | Build Client Accounting Onboarding | 90 | 90 | 36 | 45 | 9 | 0 | 103 |
 | 8 | Build the Document Intelligence System | 91 | 91 | 35 | 47 | 9 | 0 | 109 |
@@ -224,7 +224,7 @@ because the traceability row says so.
 | 19.7.5 | 19.5#4, 19.5#5 | Measure the SLA in business hours and business days, and separate the time spent waiting on the client from the time spe |
 | 19.7.6 | 19.5#6, 19.5#9 | Alert before a deadline is missed, and issue an SLA report per client. |
 | 19.8.5 | 1.10#7, 19.6#3, 19.6#4, 19.6#5, 19.6#6, 19.6#7, 19.6#8 | Aggregate each Site's component health: MariaDB, Redis, the background workers, the scheduler, disk space and resource c |
-| 19.11.5 | 19.8#2, 19.8#4, 19.8#5, 19.8#6, 19.8#7, 19.8#8 | Expose each audit event class for reading: user actions, agent actions, document changes, journal reviews, approvals, po |
+| 19.11.5 | 19.8#2, 19.8#3, 19.8#4, 19.8#5, 19.8#6, 19.8#7, 19.8#8 | Expose each audit event class for reading: user actions, agent actions, document changes, journal reviews, approvals, po |
 | 19.11.6 | 19.8#11 | Prove the audit log cannot be altered or deleted through any read or write surface, including the read API. |
 | 19.15.4 | 19.11#7 | Set a recovery point and a recovery time objective per customer tier, with the founder's agreement, and measure a drill  |
 | 20.1.6 | 20.8#8 | Define the rollback for each application's deployment and prove it restores the previous build. |
@@ -283,8 +283,9 @@ each requirement survives.
 | 2.11.1 | 2.7#7, 5.10#10 | Define the cross-client test matrix: every client-scoped tool, called by client A against client B's object. |
 | 2.13.1 | 2.7#1, 2.7#3 | Add the scope classification to the registry model and its seed data. |
 | 3.1.6 | 3.1#2, 3.1#3, 3.1#4, 3.1#5, 3.1#6, 3.1#7 | Record the current behaviour of the agent model, the agent loader, the context builder, task execution, sessio |
+| 3.2.1 | 3.2#1, 21.2#3 | Define how a task names its role, and confirm the runner refuses a task whose role is not active. |
 | 3.3.1 | 3.2#3, 3.2#4 | Define the binding rule: instance = (role, scope, client, engagement where engagement-scoped). |
-| 3.3.4 | 3.3#3, 3.3#6 | Define the refusal when a company-scoped role is asked to run against a client task. |
+| 3.3.4 | 3.3#3, 3.3#6, 21.2#3 | Define the refusal when a company-scoped role is asked to run against a client task. |
 | 3.4.1 | 2.4#4, 3.3#1 | Replace role-only selection with resolution by (role, client, engagement) in one place, with a single function |
 | 3.4.4 | 3.6#1, 3.6#2 | Add a test that two clients running the same role receive two different instances. |
 | 3.7.1 | 3.4#1, 3.4#2, 3.4#3, 3.4#4, 3.4#5 | Assert at run start that task client, instance client, session client and tool context client are the same val |
@@ -304,7 +305,7 @@ each requirement survives.
 | 5.2.1 | 5.2#1, 5.2#2 | Read the upstream documentation for the chosen version's REST API, authentication and rate limits, and record  |
 | 5.2.2 | 5.2#3, 5.2#4, 5.2#5, 5.2#6, 5.2#7, 5.2#8, 5.2#9 | Record the exact endpoints for the doctypes the adapter needs, with their required fields. |
 | 5.3.3 | 5.2#10, 5.6#3 | Implement the least-privilege API user's permission set and record it. |
-| 5.5.1 | 5.3#2, 5.3#3 | Implement a real HTTP transport behind the existing seam, with timeouts, retries and a circuit breaker. |
+| 5.5.1 | 5.3#2, 5.3#3, 5.7#6 | Implement a real HTTP transport behind the existing seam, with timeouts, retries and a circuit breaker. |
 | 5.7.1 | 5.3#5, 5.3#6, 6.4#10 | Implement `verify` against a real Site: authenticate, read the company, read the version, return a structured  |
 | 5.8.1 | 5.3#7, 5.4#1 | Retrieve the company record, its currency, its country and its fiscal year. |
 | 5.10.1 | 5.4#7, 5.4#8 | Retrieve suppliers and customers with their identifiers and tax references. |
@@ -315,6 +316,7 @@ each requirement survives.
 | 5.19.1 | 5.5#6, 5.5#7, 5.6#7 | Define the mapping table: platform object, external doctype, external name, created at, last seen status. |
 | 5.20.3 | 5.7#8, 5.10#9 | Prove that a repeated request does not create a second document on the Site. |
 | 5.21.1 | 5.7#1, 5.7#2, 5.7#3, 5.7#4, 5.7#5, 5.7#6 | Classify every error the adapter can receive: validation, permission, period closed, duplicate, transport, ser |
+| 5.21.2 | 5.7#6, 5.7#7 | Define the retry policy per class, and forbid retrying a validation failure. |
 | 5.21.3 | 5.7#9, 5.9#4 | Surface a failure to the workflow with enough detail for the agent to act, and never as a success. |
 | 5.22.1 | 5.9#1, 5.9#5, 19.6#12 | Implement a health check per Site: reachability, authentication, version, last successful call. |
 | 5.22.2 | 5.9#2, 5.9#3, 5.9#6, 5.9#7 | Record the health state and expose it to the console and the portal service status. |
@@ -464,7 +466,8 @@ each requirement survives.
 | 12.14.3 | 12.9#2, 12.9#3, 12.9#4, 12.9#5, 12.9#6, 12.9#7, 12.9#9 | Analyse it for unusual balances and zero-activity accounts. |
 | 12.14.5 | 12.9#4, 12.9#5, 12.9#8, 12.9#9 | Compare the period's trial balance against the previous period, flag material movements, produce a review sche |
 | 12.15.1 | 12.5#4, 12.6#9 | Prepare an adjusting journal from an identified issue. |
-| 12.17.1 | 12.10#1, 12.10#2, 12.10#3, 12.10#4, 12.10#7 | Build the reconciliation scenario set: exact match, timing difference, missing entry, bank charge, foreign cur |
+| 12.17.1 | 12.10#1, 12.10#2, 12.10#3, 12.10#4 | Build the reconciliation scenario set: exact match, timing difference, missing entry, bank charge, foreign cur |
+| 12.17.2 | 12.10#4, 12.10#9 | Run each against a real Site and record the result. |
 | 13.1.1 | 7.7#8, 13.1#1 | Transcribe WF-06 from the service delivery blueprint into a workflow definition for both month-end and year-en |
 | 13.1.2 | 13.1#3, 13.1#5, 13.1#6, 13.1#7 | Define the steps, owners, inputs and outputs per close type. |
 | 13.2.1 | 13.1#4, 13.2#1, 13.2#2, 13.2#3, 13.2#5, 13.2#6 | Define the close calendar per client from the engagement terms. |
@@ -607,7 +610,7 @@ each requirement survives.
 | 19.9.1 | 1.10#7, 19.7#1, 21.12#2 | Monitor every external integration: model provider, storage, scanner, mail, ERPNext. |
 | 19.9.2 | 1.5#6, 19.7#2, 19.7#6, 19.7#7, 19.7#8, 19.7#9, 19.7#10, 19.7#11 | Record failures, retries and their outcomes. |
 | 19.11.1 | 19.8#1, 19.8#3, 19.8#9, 21.2#10 | Add a tenant-scoped, permission-gated audit read endpoint with pagination and filters (closes F-07). |
-| 19.11.5 | 19.8#2, 19.8#4, 19.8#5, 19.8#6, 19.8#7, 19.8#8 | Expose each audit event class for reading: user actions, agent actions, document changes, journal reviews, app |
+| 19.11.5 | 19.8#2, 19.8#3, 19.8#4, 19.8#5, 19.8#6, 19.8#7, 19.8#8 | Expose each audit event class for reading: user actions, agent actions, document changes, journal reviews, app |
 | 19.12.1 | 19.2#1, 19.2#3, 19.2#4, 19.2#5, 19.2#6, 19.2#7, 19.9#1, 19.9#2, 19.9#3, 19.9#4, 19.9#5, 19.9#6, 19.9#7, 19.9#8, 19.9#9, 19.9#10, 19.9#12 | Build the founder dashboard: clients, Sites, workflows, exceptions, costs, SLA, incidents. |
 | 19.13.1 | 19.9#11, 19.10#1, 19.10#2, 19.10#6, 19.10#7, 19.10#8, 19.10#9, 21.8#12 | Define the alert catalogue with severity and owner. |
 | 19.14.1 | 19.6#9, 19.11#1, 19.11#2 | Monitor platform and Site backups for success and age. |
