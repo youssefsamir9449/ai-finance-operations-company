@@ -31,6 +31,8 @@ the rest were added by later milestones.
 | Security controls (Part 14.6) | `#security` | `GET /security/controls`, engage / release (M7) |
 | Blueprint deck | `#blueprint` | none: static reference material, labelled as such on the page (M7) |
 
+*(Annotation added 2026-12-11: the tab named Ledger follows the founder's workflow vocabulary; everything behind it — `transactionDrafts`, `journalDrafts`, `journalEvidence`, `accountCodeMappings` — is preparation, staging and evidence data. No ledger lives in the platform: each customer's books live in that customer's ERPNext Site (`docs/architecture/master-architecture-blueprint.md`, section 3).)*
+
 Backend entries with no `GET /…` path are methods on the client in
 `frontend/src/api/client.ts`.
 

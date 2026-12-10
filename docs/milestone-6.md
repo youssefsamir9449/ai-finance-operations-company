@@ -8,6 +8,8 @@ Everything below was run. The suite is 140 passed, 1 skipped; the skip is the
 live model call, which needs an OpenAI key that is not present in this
 environment.
 
+*(Archive annotation, added 2026-12-11: this is the historical milestone record of its day, kept unchanged — including statements that were true only at its writing, such as the frontend being "a static blueprint page with sample data and no API calls at all" below (superseded by Milestone 7's live dashboard) and the suite count of its day. The current state lives in the later milestone records and in `docs/master-implementation-checklist.md`; the accepted architecture is consolidated in `docs/architecture/master-architecture-blueprint.md`.)*
+
 ## What was already in place before this milestone
 
 Approval requests, decisions, policies and their APIs existed from Milestone 4:

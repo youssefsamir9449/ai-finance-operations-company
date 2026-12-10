@@ -10,6 +10,8 @@ only:
 "Unproven" (needs an account, a provider or an environment) is a different list
 and lives in `docs/operations/runbook.md`.
 
+*(Post-redesign annotation, added 2026-12-11: this is the historical coverage audit of 2026-12-09, preserved unchanged as evidence. Since it was written, the architecture was decided — ERPNext is the accounting system of record per customer, self-hosted and operated by the company (`docs/architecture/master-architecture-blueprint.md`) — and several statements below are baseline-scoped: the Odoo adapter remains unregistered, and its disposition is now the open decision FD-08; the "green run on main" link records a run of that day, not the current head; the session-retention gap in Part 11 has since been implemented (30-day purge, migrations 0032/0033); and proposal 0001 was applied as migration `0031_mapping_rules_v2`, so the mapping table now carries the approved composite key. The dated re-derivations are section 14 of `docs/architecture/architecture-gap-analysis.md` and section 4.6 of `docs/master-implementation-checklist.md`. Nothing in this audit is rewritten.)*
+
 ## Part 6 - API groups
 
 All ten groups exist: authentication, organization, agents, clients, tasks,

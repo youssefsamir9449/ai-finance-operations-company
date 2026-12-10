@@ -93,6 +93,8 @@ Posting is restricted: it needs an approved, unexpired approval request that
 targets this exact draft. A second, different posting reference on the same
 draft is refused (409 `CONFLICT`).
 
+*(Annotation added 2026-12-11: what this records is a human-supplied reference, not a verified event — no call leaves the process and no accounting system is contacted, so `posted` here means "a person stated this was posted" and the hash proves only that the local draft did not change. Under the accepted architecture the bar is Gate C in `docs/master-implementation-checklist.md`: the customer's ERPNext Site's posted document name, its posting date, and a confirmation retrieved from that Site. The same caveat is recorded in `docs/api-contracts.md` and in the scope notice of `docs/dbi-001.md`.)*
+
 ## 2. Document verbs (TIS-001 Part 6.10)
 
 | Method | Endpoint | Purpose |
@@ -196,6 +198,16 @@ entry:
 Nothing is seeded. No reference document states a chart of accounts for any
 client, so the table is created empty and the promotion refuses until someone
 supplies rules.
+
+*(Annotation added 2026-12-11: the column list above is the migration-0024 shape,
+superseded by `0031_mapping_rules_v2` — proposal 0001, applied: the approved key
+is `entity_id` + `transaction_type` + `proposed_account_code`, the debit and
+credit accounts are separate columns, rules carry a draft / approved / retired
+lifecycle with `created_by` NOT NULL and creation separated from approval, and
+uniqueness is a partial index over `draft` and `approved` only. The mechanism
+still ships empty and promotion still refuses until rules exist. The current
+shape is in `docs/data-dictionary.md`; the superseded proposal text is
+`docs/proposals/0001-account-code-mapping-key.md`.)*
 
 ### Resolution, and what it refuses
 
