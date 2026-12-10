@@ -1687,10 +1687,10 @@
     "14.1.1",
     "14.1.1",
     "14.7.1",
-    "14.1.1",
+    "14.1.3, 15.3.1",
     "14.1.3",
     "14.1.3",
-    "14.14.1"
+    "14.14.1, 18.12.1"
    ],
    "reasons": {}
   },
@@ -1722,8 +1722,8 @@
   },
   "14.4": {
    "targets": [
-    "14.11.1",
-    "14.11.1",
+    "14.11.1, 14.7.1",
+    "14.11.1, 14.7.1",
     "14.8.1",
     "14.8.1",
     "14.8.1",
@@ -1731,7 +1731,7 @@
     "14.8.1",
     "14.8.1",
     "14.8.1",
-    "14.11.1"
+    "14.11.1, 14.7.1"
    ],
    "reasons": {}
   },
@@ -1752,8 +1752,8 @@
   "14.6": {
    "targets": [
     "14.14.1",
-    "14.13.1",
-    "14.2.4",
+    "14.2.4, 14.13.1",
+    "15.3.1, 14.2.1",
     "14.3.3",
     "14.13.1",
     "14.14.1",
@@ -1771,7 +1771,7 @@
     "14.16.1",
     "14.15.1",
     "14.15.1",
-    "14.15.2",
+    "14.15.1",
     "14.15.1",
     "14.15.1",
     "14.15.2",
@@ -1783,7 +1783,7 @@
    "targets": [
     "14.18.1",
     "14.18.1",
-    "14.18.3",
+    "14.14.3",
     "14.18.1",
     "14.18.3",
     "14.18.3",
@@ -1802,8 +1802,8 @@
     "14.20.1",
     "14.20.1",
     "14.20.3",
-    "14.15.3",
-    "14.14.3",
+    "14.15.3, 14.16.3",
+    "14.14.3, 14.18.1",
     "14.19.4"
    ],
    "reasons": {}
@@ -6855,6 +6855,334 @@
   "13.10#7": {
    "c": "Covered",
    "why": "13.15.3 delivers the pack to the client through workstream 14's path."
+  },
+  "14.1#1": {
+   "c": "Covered",
+   "why": "14.1.1 maps each package to the reports it promises, with frequency and deadline."
+  },
+  "14.1#2": {
+   "c": "Covered",
+   "why": "14.1.1 maps the reports per package and 14.1.2 records which are standard and which are add-ons."
+  },
+  "14.1#3": {
+   "c": "Covered",
+   "why": "14.1.1 records the frequency and deadline of each promised report."
+  },
+  "14.1#4": {
+   "c": "Covered",
+   "why": "14.7.1 supports prior-period and prior-year comparatives."
+  },
+  "14.1#5": {
+   "c": "Covered",
+   "why": "14.1.3 records the client's specific reporting requirements at onboarding and 15.3.1 fixes the currencies a balance is reported in."
+  },
+  "14.1#6": {
+   "c": "Covered",
+   "why": "14.1.3 records the client's specific requirements at onboarding, which is where the accounting framework is set."
+  },
+  "14.1#7": {
+   "c": "Covered",
+   "why": "14.1.3 records the client's specific requirements, the level of detail among them."
+  },
+  "14.1#8": {
+   "c": "Covered",
+   "why": "14.14.1 defines RC-04's review of statements and 18.12.1 names the outputs that require a qualified human's approval."
+  },
+  "14.2#1": {
+   "c": "Covered",
+   "why": "14.3.1 defines the mapping from the chart of accounts to the balance sheet lines."
+  },
+  "14.2#2": {
+   "c": "Covered",
+   "why": "14.2.1 defines the source of every report line."
+  },
+  "14.2#3": {
+   "c": "Covered",
+   "why": "14.3.1 defines the account-to-line mapping, which is the aggregation rule."
+  },
+  "14.2#4": {
+   "c": "Covered",
+   "why": "15.3.1 reports balances in the account currency and the functional currency."
+  },
+  "14.2#5": {
+   "c": "Covered",
+   "why": "14.7.1 supports the prior-period and prior-year comparatives."
+  },
+  "14.2#6": {
+   "c": "Covered",
+   "why": "14.9.2 records each KPI's source and formula."
+  },
+  "14.2#7": {
+   "c": "Covered",
+   "why": "14.2.3 forbids a computed figure with no source."
+  },
+  "14.2#8": {
+   "c": "Covered",
+   "why": "14.2.3 forbids a figure with no source, and 14.2.2 records the retrieval time per report."
+  },
+  "14.3#1": {
+   "c": "Covered",
+   "why": "14.3.2 generates the balance sheet from Site data."
+  },
+  "14.3#2": {
+   "c": "Covered",
+   "why": "14.4.2 generates the income statement from Site data for the period."
+  },
+  "14.3#3": {
+   "c": "Covered",
+   "why": "14.5.2 generates the cash flow statement from Site data and bank movements."
+  },
+  "14.3#4": {
+   "c": "Covered",
+   "why": "14.6.2 generates the statement of changes in equity and reconciles it to the balance sheet."
+  },
+  "14.3#5": {
+   "c": "Covered",
+   "why": "14.12.1 defines the schedules a report needs, and 14.12.2 generates them."
+  },
+  "14.3#6": {
+   "c": "Covered",
+   "why": "14.3.1 defines the account classifications."
+  },
+  "14.3#7": {
+   "c": "Covered",
+   "why": "14.4.1 defines the line mapping and the presentation order."
+  },
+  "14.3#8": {
+   "c": "Covered",
+   "why": "14.7.1 supports the period comparatives."
+  },
+  "14.4#1": {
+   "c": "Covered",
+   "why": "14.11.1 defines the commentary the agent writes and 14.7.1 the comparatives it is written against."
+  },
+  "14.4#2": {
+   "c": "Covered",
+   "why": "14.11.1 defines the commentary the agent writes and 14.7.1 the comparatives it is written against."
+  },
+  "14.4#3": {
+   "c": "Covered",
+   "why": "14.8.1 defines the ratio set, the gross margin among them."
+  },
+  "14.4#4": {
+   "c": "Covered",
+   "why": "14.8.1 defines the ratio set, the net margin among them."
+  },
+  "14.4#5": {
+   "c": "Covered",
+   "why": "14.8.1 defines the ratio set, which covers the asset and liability positions."
+  },
+  "14.4#6": {
+   "c": "Covered",
+   "why": "14.8.1 defines the ratio set, working capital among them."
+  },
+  "14.4#7": {
+   "c": "Covered",
+   "why": "14.8.1 defines the ratio set, the liquidity ratios among them."
+  },
+  "14.4#8": {
+   "c": "Covered",
+   "why": "14.8.1 defines the ratio set, the profitability ratios among them."
+  },
+  "14.4#9": {
+   "c": "Covered",
+   "why": "14.8.1 defines the ratio set, the activity and leverage ratios among them."
+  },
+  "14.4#10": {
+   "c": "Covered",
+   "why": "14.11.1 defines the commentary against the comparatives and 14.11.2 requires every claim to cite the figure it refers to, which is how an unusual movement is surfaced."
+  },
+  "14.5#1": {
+   "c": "Covered",
+   "why": "14.10.1 defines the management pack."
+  },
+  "14.5#2": {
+   "c": "Covered",
+   "why": "14.10.2 generates the monthly management report from Site data."
+  },
+  "14.5#3": {
+   "c": "Covered",
+   "why": "14.9.1 defines the KPI set per package."
+  },
+  "14.5#4": {
+   "c": "Covered",
+   "why": "14.10.1's management pack includes the commentary that the summary draws on."
+  },
+  "14.5#5": {
+   "c": "Covered",
+   "why": "14.11.1 defines the commentary on the period's performance."
+  },
+  "14.5#6": {
+   "c": "Covered",
+   "why": "16.13.1 decomposes the variance by price, volume and mix where the data allows."
+  },
+  "14.5#7": {
+   "c": "Covered",
+   "why": "14.11.2 requires every claim in the commentary to cite the figure it refers to."
+  },
+  "14.5#8": {
+   "c": "Covered",
+   "why": "14.11.1 defines the financial commentary the agent writes."
+  },
+  "14.5#9": {
+   "c": "Covered",
+   "why": "14.11.2 ties every claim to the figure it refers to."
+  },
+  "14.6#1": {
+   "c": "Covered",
+   "why": "14.14.1 defines RC-04's review checklist for statements."
+  },
+  "14.6#2": {
+   "c": "Covered",
+   "why": "14.2.4 proves a report generated after a period change draws on the closed period, and 14.13.1 reconciles the statement to its trial balance."
+  },
+  "14.6#3": {
+   "c": "Covered",
+   "why": "15.3.1 fixes the currency the balances are reported in and 14.2.1 the source of each line."
+  },
+  "14.6#4": {
+   "c": "Covered",
+   "why": "14.3.3 verifies the statement balances and ties to the trial balance."
+  },
+  "14.6#5": {
+   "c": "Covered",
+   "why": "14.13.1 reconciles every statement to the trial balance it came from."
+  },
+  "14.6#6": {
+   "c": "Covered",
+   "why": "14.14.1's review checklist covers the material accounts."
+  },
+  "14.6#7": {
+   "c": "Covered",
+   "why": "14.12.1 defines the schedules and notes a report needs, and 14.12.3 reconciles each to the line it supports."
+  },
+  "14.6#8": {
+   "c": "Covered",
+   "why": "14.14.3 records the review decision with its evidence."
+  },
+  "14.6#9": {
+   "c": "Covered",
+   "why": "14.17.1 versions every report so a correction is a new version, and 14.17.2 records what changed."
+  },
+  "14.6#10": {
+   "c": "Covered",
+   "why": "14.18.1 routes the report for review and approval."
+  },
+  "14.7#1": {
+   "c": "Covered",
+   "why": "14.15.1 renders the statements with the client's template and branding."
+  },
+  "14.7#2": {
+   "c": "Covered",
+   "why": "14.15.1 is the PDF renderer, and 14.15.2 records the renderer and template version."
+  },
+  "14.7#3": {
+   "c": "Covered",
+   "why": "14.16.1 exports the statements and schedules to Excel."
+  },
+  "14.7#4": {
+   "c": "Covered",
+   "why": "14.15.1 renders the report with the client's branding, which is the cover."
+  },
+  "14.7#5": {
+   "c": "Covered",
+   "why": "14.15.1 renders the report with the client's branding and details."
+  },
+  "14.7#6": {
+   "c": "Covered",
+   "why": "14.15.1 renders the statements for the period and 14.2.2 records the retrieval time per report."
+  },
+  "14.7#7": {
+   "c": "Covered",
+   "why": "14.15.1 renders the statements and 15.3.1 fixes the currency they report."
+  },
+  "14.7#8": {
+   "c": "Covered",
+   "why": "14.15.1 renders the statements with their tables, and 14.12.2 generates the supporting schedules."
+  },
+  "14.7#9": {
+   "c": "Covered",
+   "why": "14.15.2 records the renderer and template version and 14.17.1 versions every report."
+  },
+  "14.7#10": {
+   "c": "Covered",
+   "why": "14.13.2 records the reconciliation as part of the report's evidence."
+  },
+  "14.8#1": {
+   "c": "Covered",
+   "why": "14.18.1 routes the report for review and approval, which starts from the draft."
+  },
+  "14.8#2": {
+   "c": "Covered",
+   "why": "14.18.1 routes the report for review."
+  },
+  "14.8#3": {
+   "c": "Covered",
+   "why": "14.14.3 records the review decision with its evidence."
+  },
+  "14.8#4": {
+   "c": "Covered",
+   "why": "14.18.1 routes the report for approval and 14.18.2 binds the approval to the rendered artefact's hash."
+  },
+  "14.8#5": {
+   "c": "Covered",
+   "why": "14.18.3 records publication with its time and actor, which is the workflow's last step."
+  },
+  "14.8#6": {
+   "c": "Covered",
+   "why": "14.18.3 records the publication time."
+  },
+  "14.8#7": {
+   "c": "Covered",
+   "why": "14.17.3 refuses to overwrite a released report."
+  },
+  "14.8#8": {
+   "c": "Covered",
+   "why": "14.19.1 implements delivery through the portal, email or both."
+  },
+  "14.8#9": {
+   "c": "Covered",
+   "why": "14.19.2 records the delivery state, time, channel and reference."
+  },
+  "14.8#10": {
+   "c": "Covered",
+   "why": "14.17.1 keeps prior versions retrievable."
+  },
+  "14.9#1": {
+   "c": "Covered",
+   "why": "14.20.1 builds the reporting scenario set the balance sheet test runs."
+  },
+  "14.9#2": {
+   "c": "Covered",
+   "why": "14.20.1 builds the scenario set the income statement test runs, and 14.4.4 tests a prior-period adjustment."
+  },
+  "14.9#3": {
+   "c": "Covered",
+   "why": "14.20.1 builds the scenario set and 14.5.4 tests the cash reconciliation."
+  },
+  "14.9#4": {
+   "c": "Covered",
+   "why": "14.20.1 includes the foreign-currency scenario."
+  },
+  "14.9#5": {
+   "c": "Covered",
+   "why": "14.20.1 includes the prior-period scenario and 14.7.3 tests a comparative the Site does not hold."
+  },
+  "14.9#6": {
+   "c": "Covered",
+   "why": "14.20.3 records every figure's trace to its source, and 14.20.2 runs each scenario against a real Site."
+  },
+  "14.9#7": {
+   "c": "Covered",
+   "why": "14.15.3 tests the Arabic rendering and 14.16.3 tests that the Excel figures match the PDF and the Site."
+  },
+  "14.9#8": {
+   "c": "Covered",
+   "why": "14.14.3 records the review decision and 14.18.1 routes the report through review and approval."
+  },
+  "14.9#9": {
+   "c": "Covered",
+   "why": "14.19.4 tests a failed delivery and its retry."
   }
  }
 }
