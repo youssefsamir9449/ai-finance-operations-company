@@ -428,8 +428,8 @@
   "5.1": {
    "targets": [
     "5.1.1",
-    "5.1.1",
-    "5.1.1",
+    "5.1.6",
+    "5.1.1, 5.6.2",
     "5.1.2",
     "5.1.2",
     "5.1.5",
@@ -449,7 +449,7 @@
     "5.2.2",
     "5.2.2",
     "5.3.3",
-    "5.2.3"
+    "5.2.7"
    ],
    "reasons": {}
   },
@@ -3859,6 +3859,178 @@
   "4.6#7": {
    "c": "Covered",
    "why": "4.11.1 makes the runtime refuse production without a production secret provider."
+  },
+  "5.1#1": {
+   "c": "Covered",
+   "why": "5.1.1 records the operations in the adapter protocol and the capability mechanism."
+  },
+  "5.1#2": {
+   "c": "Covered",
+   "why": "5.1.6 records the transport seam's interface before the HTTP transport is implemented, added for this requirement."
+  },
+  "5.1#3": {
+   "c": "Covered",
+   "why": "5.1.1 records the capability mechanism and 5.6.2 is the registry's refusal rule, which is the registry behaviour that matters here."
+  },
+  "5.1#4": {
+   "c": "Covered",
+   "why": "5.1.2 records which Odoo adapter behaviours are provider-specific and which generalise."
+  },
+  "5.1#5": {
+   "c": "Covered",
+   "why": "5.1.2 is the reuse analysis."
+  },
+  "5.1#6": {
+   "c": "Covered",
+   "why": "5.1.5 records what the framework cannot express today and adds it deliberately."
+  },
+  "5.1#7": {
+   "c": "Covered",
+   "why": "5.2.6 records the version-specific differences that would break the adapter."
+  },
+  "5.2#1": {
+   "c": "Covered",
+   "why": "5.2.1 reads the REST API documentation for the chosen version with the date read."
+  },
+  "5.2#2": {
+   "c": "Covered",
+   "why": "5.2.1 covers authentication and rate limits in the same reading."
+  },
+  "5.2#3": {
+   "c": "Covered",
+   "why": "5.2.2 records the exact endpoints for the doctypes the adapter needs."
+  },
+  "5.2#4": {
+   "c": "Covered",
+   "why": "5.2.2 covers company, account and journal entry endpoints."
+  },
+  "5.2#5": {
+   "c": "Covered",
+   "why": "5.2.2 covers purchase and sales invoice endpoints."
+  },
+  "5.2#6": {
+   "c": "Covered",
+   "why": "5.2.2 covers supplier and customer endpoints."
+  },
+  "5.2#7": {
+   "c": "Covered",
+   "why": "5.2.2 covers the payment entry endpoint."
+  },
+  "5.2#8": {
+   "c": "Covered",
+   "why": "5.2.2 covers the bank transaction and reconciliation endpoints."
+  },
+  "5.2#9": {
+   "c": "Covered",
+   "why": "5.2.2 covers cost centre and project endpoints."
+  },
+  "5.2#10": {
+   "c": "Covered",
+   "why": "5.3.3 implements the least-privilege API user's permission set and records it."
+  },
+  "5.2#11": {
+   "c": "Covered",
+   "why": "5.2.7 records which operations need a custom app or an extra endpoint and the decision for each, added for this requirement."
+  },
+  "5.3#1": {
+   "c": "Covered",
+   "why": "5.4.1 implements the adapter class against the existing protocol."
+  },
+  "5.3#2": {
+   "c": "Covered",
+   "why": "5.5.1 implements a real HTTP transport behind the existing seam."
+  },
+  "5.3#3": {
+   "c": "Covered",
+   "why": "5.5.1 is the HTTPS transport."
+  },
+  "5.3#4": {
+   "c": "Covered",
+   "why": "5.3.1 implements token or key authentication from the workstream 4 credential reference."
+  },
+  "5.3#5": {
+   "c": "Covered",
+   "why": "5.7.1 implements verify against a real Site with a structured result."
+  },
+  "5.3#6": {
+   "c": "Covered",
+   "why": "5.7.1's verify reads the Site it is pointed at, which is the identification step."
+  },
+  "5.3#7": {
+   "c": "Covered",
+   "why": "5.8.1 retrieves the company record with its currency, country and fiscal year."
+  },
+  "5.3#8": {
+   "c": "Covered",
+   "why": "5.3.4 handles session expiry and re-authentication without losing an in-flight posting."
+  },
+  "5.4#1": {
+   "c": "Covered",
+   "why": "5.8.1 is the company data read."
+  },
+  "5.4#2": {
+   "c": "Covered",
+   "why": "5.9.1 retrieves the full chart of accounts."
+  },
+  "5.4#3": {
+   "c": "Covered",
+   "why": "5.11.1 retrieves currencies and exchange rates."
+  },
+  "5.4#4": {
+   "c": "Covered",
+   "why": "5.11.2 retrieves accounting periods and their status."
+  },
+  "5.4#5": {
+   "c": "Covered",
+   "why": "5.12.1 retrieves cost centres."
+  },
+  "5.4#6": {
+   "c": "Covered",
+   "why": "5.12.1 retrieves projects in the same task."
+  },
+  "5.4#7": {
+   "c": "Covered",
+   "why": "5.10.1 retrieves suppliers."
+  },
+  "5.4#8": {
+   "c": "Covered",
+   "why": "5.10.1 retrieves customers in the same task."
+  },
+  "5.4#9": {
+   "c": "Covered",
+   "why": "5.12.4 retrieves the Site's bank accounts and their ledger links."
+  },
+  "5.4#10": {
+   "c": "Covered",
+   "why": "12.14.1 retrieves the trial balance for a period, which is the balance read the adapter needs."
+  },
+  "5.4#11": {
+   "c": "Covered",
+   "why": "5.18.2 implements status retrieval for every object the adapter creates, which includes reading a journal back."
+  },
+  "5.4#12": {
+   "c": "Covered",
+   "why": "5.18.2 covers invoice and payment status in the same retrieval."
+  },
+  "5.5#1": {
+   "c": "Covered",
+   "why": "5.14.1 maps the platform's journal draft onto an ERPNext journal entry."
+  },
+  "5.5#2": {
+   "c": "Covered",
+   "why": "5.15.1 implements purchase invoice draft creation."
+  },
+  "5.5#3": {
+   "c": "Covered",
+   "why": "5.16.1 implements sales invoice draft creation."
+  },
+  "5.5#4": {
+   "c": "Covered",
+   "why": "5.17.1 implements payment entry draft creation with allocation references."
+  },
+  "5.5#5": {
+   "c": "Covered",
+   "why": "5.14.3 attaches the source document reference so the Site record points back to the evidence."
   }
  }
 }

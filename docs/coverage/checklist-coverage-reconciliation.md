@@ -11,7 +11,7 @@ rather than print a number that does not reconcile.
 | Source plan | `docs/coverage/source-plan-ar.md`, byte-identical to the uploaded file, sha256 `86f5ffc06aa3f019a1b718fa7497be549daae35c56f2574fcbd4c35d1f77c1f6` |
 | Mapping | `docs/coverage/mapping.json`, 1726 source entries mapped |
 | Baseline | `docs/coverage/baseline-6cc1850-items.txt`, the checklist at `6cc1850` on main |
-| Checklist now | 1564 numbered tasks, 1762 tasks in the 21 workstreams |
+| Checklist now | 1566 numbered tasks, 1764 tasks in the 21 workstreams |
 
 ## What the count is, and the correction this report owes
 
@@ -32,16 +32,16 @@ way, and four of its figures did not reconcile. Each is resolved here:
 | --- | --- | --- |
 | 761 tasks represented | Distinct targets minus the 48 added tasks, but the subtraction ran against a set that held only 46 of them: two source rows named an added task while being classified as carried. | 812 baseline tasks are referenced, derived from the mapping and checked against the frozen baseline. |
 | 739 expansion tasks | Numbered tasks minus a target set that left out the added tasks. | 688, the numbered tasks no source requirement names. |
-| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 876 = 812 + 64. |
+| 857 targets in one section | A sum of two counts taken over different row sets. | The report no longer adds two sets: 878 = 812 + 66. |
 | 855 by its own rows | The same two rows, counted once by one total and twice by the other. | There is one count, and it is asserted before the report is written. |
 
 ## Verdicts
 
 | Verdict | Requirements | Definition |
 | --- | --- | --- |
-| Preserved | 407 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
-| Merged | 1204 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
-| Missing, then added | 114 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
+| Preserved | 406 | The requirement is carried by one task that already existed in the baseline, and no other source requirement names that task. |
+| Merged | 1203 | The requirement is carried by a task that already existed in the baseline and that also carries another source requirement, or by more than one task. The group table below names each. |
+| Missing, then added | 116 | No task in the baseline carried the requirement. This branch adds the task named, which now carries it. |
 | Deferred | 2 | Deliberately not carried, with the reason recorded below. |
 | **Total atomic requirements** | **1727** | From 1726 source entries; one composite entry was split into two. |
 
@@ -55,11 +55,11 @@ as carried.
 
 | Classification | Requirements | Definition |
 | --- | --- | --- |
-| Covered | 246 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
+| Covered | 289 | The task named does what the requirement asks, for the same object, actor and scope, with an acceptance criterion that can be checked. |
 | Partially Covered | 0 | The task does part of the requirement; the uncovered part is recorded against it. |
 | Not Covered | 0 | No task does what the requirement asks. |
 | Deferred | 2 | Postponed by a recorded decision, with the basis and the condition for reopening it. |
-| Unreviewed | 1479 | Not yet read against its task. The audit is not finished while this is above zero. |
+| Unreviewed | 1436 | Not yet read against its task. The audit is not finished while this is above zero. |
 | **Total** | **1727** | |
 
 ## The eleven figures
@@ -70,13 +70,13 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- | --- |
 | 1 | Source-plan entries | 1726 | Bullets in the source plan, in order. |
 | 2 | Atomic requirements | 1727 | Source entries after documented splits; one entry (1.2#5) splits into two. |
-| 3 | Preserved | 407 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
-| 4 | Merged | 1204 | Atomic requirements sharing a baseline task, or carried by several tasks. |
-| 5 | Missing, then added | 114 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
+| 3 | Preserved | 406 | Atomic requirements carried by exactly one baseline task that nothing else claims. |
+| 4 | Merged | 1203 | Atomic requirements sharing a baseline task, or carried by several tasks. |
+| 5 | Missing, then added | 116 | Atomic requirements absent from the baseline, each closed by a task this branch adds. |
 | 6 | Deferred | 2 | Atomic requirements not carried, with a recorded reason. |
-| 7 | Distinct checklist tasks referenced | 876 | Tasks named by any row, counted once. |
+| 7 | Distinct checklist tasks referenced | 878 | Tasks named by any row, counted once. |
 | 8 | Of those, in the baseline | 812 | Referenced tasks that already existed. |
-| 9 | Of those, added by this branch | 64 | Referenced tasks this branch adds; equal to the number of added tasks. |
+| 9 | Of those, added by this branch | 66 | Referenced tasks this branch adds; equal to the number of added tasks. |
 | 10 | Expansion tasks | 688 | Numbered tasks in the checklist that no source requirement names. |
 | 11 | Tasks carrying more than one requirement | 401 | Tasks named by two or more atomic requirements. |
 
@@ -86,11 +86,11 @@ Each figure is defined here, computed by the build, and reconciled against the o
 | --- | --- | --- |
 | preserved + merged + missing + deferred = atomic requirements | 1727 | 1727 |
 | source entries + atomic splits = atomic requirements | 1727 | 1727 |
-| baseline targets + added targets = distinct targets | 876 | 876 |
-| distinct targets + expansion = numbered tasks in the checklist | 1564 | 1564 |
-| numbered tasks in the baseline + tasks added = numbered tasks now | 1564 | 1564 |
+| baseline targets + added targets = distinct targets | 878 | 878 |
+| distinct targets + expansion = numbered tasks in the checklist | 1566 | 1566 |
+| numbered tasks in the baseline + tasks added = numbered tasks now | 1566 | 1566 |
 | covered + partially covered + not covered + deferred + unreviewed = atomic requirements | 1727 | 1727 |
-| numbered + unnumbered = implementation tasks | 1762 | 1762 |
+| numbered + unnumbered = implementation tasks | 1764 | 1764 |
 
 Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 688 are expansion tasks that no source requirement names, and the same
@@ -104,7 +104,7 @@ Two further figures, both derived: 1500 numbered tasks in the baseline, of which
 | 2 | Separate Company Agents from Client Finance  | 50 | 50 | 10 | 37 | 3 | 0 | 76 |
 | 3 | Fix Agent Instance Isolation and Runtime | 39 | 39 | 14 | 17 | 8 | 0 | 58 |
 | 4 | Build Secret Management | 33 | 33 | 14 | 17 | 2 | 0 | 54 |
-| 5 | Build the ERPNext Integration Adapter | 87 | 87 | 25 | 60 | 2 | 0 | 107 |
+| 5 | Build the ERPNext Integration Adapter | 87 | 87 | 24 | 59 | 4 | 0 | 109 |
 | 6 | Build the ERPNext Provisioning System | 90 | 90 | 16 | 59 | 15 | 0 | 88 |
 | 7 | Build Client Accounting Onboarding | 90 | 90 | 35 | 52 | 3 | 0 | 99 |
 | 8 | Build the Document Intelligence System | 91 | 91 | 37 | 49 | 5 | 0 | 105 |
@@ -149,6 +149,8 @@ because the traceability row says so.
 | 3.11.6 | 3.2#7 | Define the instance states (active, suspended, retired) and the transition that sets each, with who may set it. |
 | 4.7.5 | 4.3#5 | Record how the secret store itself is backed up and restored, and prove a restore into a staging provider returns the sa |
 | 4.10.6 | 4.6#5 | Add a test that one client's credential reference cannot resolve to another client's secret, even when both references a |
+| 5.1.6 | 5.1#2 | Record the transport seam's interface before the HTTP transport is built: what the adapter calls, what it returns, what  |
+| 5.2.7 | 5.2#11 | Record which operations the standard REST API cannot do, and for each whether it needs an extra endpoint or a custom app |
 | 5.6.6 | 5.8#1 | Record which client owns each ERPNext connection, and refuse a connection whose recorded owner is a different client at  |
 | 5.12.4 | 5.4#9 | Retrieve the Site's bank accounts and their ledger links, so a statement can be mapped to an account without a hand-main |
 | 6.3.6 | 6.2#6 | Record the default language, timezone and locale settings applied to a new Site, and where they come from. |
@@ -255,7 +257,7 @@ each requirement survives.
 | 4.6.1 | 1.10#4, 4.3#2, 4.5#6 | Define who may create, read metadata of, rotate and revoke a secret, and by which permission. |
 | 4.9.1 | 4.5#1, 4.5#3 | Define the redaction rules for logs, traces, error messages, model prompts and API responses. |
 | 4.11.1 | 4.6#7, 21.2#7 | Extend `assert_runtime_safe` to refuse production without a production secret provider. |
-| 5.1.1 | 5.1#1, 5.1#2, 5.1#3 | Record the operations in `backend/app/integrations/accounting/base.py` and the capability mechanism, and list  |
+| 5.1.1 | 5.1#1, 5.1#3 | Record the operations in `backend/app/integrations/accounting/base.py` and the capability mechanism, and list  |
 | 5.1.2 | 5.1#4, 5.1#5 | Record which Odoo adapter behaviours are provider-specific and which are generalisable. |
 | 5.2.1 | 5.2#1, 5.2#2 | Read the upstream documentation for the chosen version's REST API, authentication and rate limits, and record  |
 | 5.2.2 | 5.2#3, 5.2#4, 5.2#5, 5.2#6, 5.2#7, 5.2#8, 5.2#9 | Record the exact endpoints for the doctypes the adapter needs, with their required fields. |

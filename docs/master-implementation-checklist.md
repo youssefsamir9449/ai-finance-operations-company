@@ -1011,6 +1011,7 @@ Turn "ERPNext is the system of record" into a working adapter: authenticate to a
 - [ ] 5.1.3 Decide whether the Odoo adapter stays, is retired, or is kept as a second provider, and record the reason (FAD-08 says it is not extended into a product).
 - [ ] 5.1.4 Record the stub-transport test approach so the ERPNext adapter is held to the same standard plus a real integration test.
 - [ ] 5.1.5 Record what the framework cannot express today (pagination, long-running jobs, webhooks) and add it deliberately.
+- [ ] 5.1.6 Record the transport seam's interface before the HTTP transport is built: what the adapter calls, what it returns, what it raises, and where the timeout lives.
 
 #### 5.2 ERPNext and Frappe API research
 
@@ -1020,6 +1021,7 @@ Turn "ERPNext is the system of record" into a working adapter: authenticate to a
 - [ ] 5.2.4 Record the error shapes the API returns, so the adapter can classify failures instead of guessing.
 - [ ] 5.2.5 Record idempotency options available on the Site side, if any.
 - [ ] 5.2.6 Record the version-specific differences that would break the adapter on an upgrade.
+- [ ] 5.2.7 Record which operations the standard REST API cannot do, and for each whether it needs an extra endpoint or a custom app, with the decision and its cost.
 
 #### 5.3 Authentication
 
@@ -4232,8 +4234,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1762 |
-| Numbered implementation tasks | 1564 |
+| Tasks written | 1764 |
+| Numbered implementation tasks | 1566 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4243,7 +4245,7 @@ The only progress this document recognises is a checked task whose evidence exis
 
 | Phase | Workstreams | Tasks written | Verified complete | Status |
 | --- | --- | --- | --- | --- |
-| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 674 | 0 | Not started |
+| Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 676 | 0 | Not started |
 | Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 767 | 0 | Not started |
 | Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 321 | 0 | Not started |
 
@@ -4255,7 +4257,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 2 | Separate Company Agents from Client Finance Agents | 85 | 0 | Not implemented as a mechanism | Not started |
 | 3 | Fix Agent Instance Isolation and Runtime | 68 | 0 | Implemented with a known defect | Not started |
 | 4 | Build Secret Management | 63 | 0 | Missing | Not started |
-| 5 | Build the ERPNext Integration Adapter | 117 | 0 | Missing | Not started |
+| 5 | Build the ERPNext Integration Adapter | 119 | 0 | Missing | Not started |
 | 6 | Build the ERPNext Provisioning System | 99 | 0 | Missing | Not started |
 | 7 | Build Client Accounting Onboarding | 109 | 0 | Scaffold only | Not started |
 | 8 | Build the Document Intelligence System | 116 | 0 | Partially implemented | Not started |
