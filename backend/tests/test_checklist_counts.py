@@ -536,3 +536,23 @@ def test_the_five_erpnext_isolation_requirements_are_mapped_separately(
     assert all(targets.values()), targets
     assert len(set(targets.values())) == len(refs), f"two requirements share a target: {targets}"
     assert all(by_ref[ref]["coverage"] == "Covered" for ref in refs)
+
+
+def test_daily_operational_performance_is_not_carried_by_infrastructure_health(
+    rows: list[dict[str, str]],
+) -> None:
+    """21.12#2 asks what the day's work did, which Site health does not answer.
+
+    It was once mapped to 19.8.1 (reachability, latency, version, last error) and
+    19.9.1 (external integrations): both say whether the machinery is answering,
+    neither says what was completed, how long it took, what is overdue against
+    its SLA, what failed or what was reworked.
+    """
+    row = next(row for row in rows if row["ref"] == "21.12#2")
+    targets = [cell.strip() for cell in row["checklist_item"].split(",")]
+    assert row["coverage"] == "Covered"
+    assert "19.12.4" in targets, "the daily operational performance aggregation must be named"
+    assert not {"19.8.1", "19.9.1"} & set(targets), (
+        "Site health and integration monitoring cannot stand in for operational performance"
+    )
+    assert "19.12.4" in row["justification"]

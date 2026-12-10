@@ -2852,7 +2852,7 @@
     "21.12": {
       "targets": [
         "21.21.1",
-        "19.8.1, 19.9.1",
+        "19.12.4",
         "21.16.1",
         "19.7.2",
         "21.17.1",
@@ -3330,7 +3330,7 @@
     },
     "21.12#2": {
       "c": "Covered",
-      "why": "19.8.1 aggregates the Site health and 19.9.1 monitors every external integration."
+      "why": "19.12.4 aggregates daily operational performance per client and per contracted service line from the run, task and SLA records. 19.8.1 reports whether a Site is reachable, fast, current and error-free and 19.9.1 reports whether an external provider is answering; neither says what work was completed or is still pending, how long it took, what is overdue against its SLA, what failed or what was reworked, which is what the requirement asks to be monitored daily. Both were dropped rather than kept as secondary targets because the requirement names no infrastructure or integration dimension."
     },
     "21.12#3": {
       "c": "Covered",

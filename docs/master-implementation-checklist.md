@@ -3674,6 +3674,7 @@ Make every action attributable, every cost visible, every failure detected, and 
 - [ ] 19.12.1 Build the founder dashboard: clients, Sites, workflows, exceptions, costs, SLA, incidents.
 - [ ] 19.12.2 Make every figure sourced and timestamped.
 - [ ] 19.12.3 Record what the dashboard does not show.
+- [ ] 19.12.4 Aggregate daily operational performance per client and per contracted service line for a stated reporting period: tasks completed and still pending, processing duration, work overdue against its SLA, operational failures, and rework or rejected outputs, each derived from the run, task and SLA records, with the period, the data timestamp and the source records recorded, and any figure the operating model cannot yet supply recorded as a gap rather than shown as a substitute.
 
 #### 19.13 Alerting
 
@@ -4276,8 +4277,8 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- |
 | Phases | 3 |
 | Workstreams | 21 |
-| Tasks written | 1806 |
-| Numbered implementation tasks | 1608 |
+| Tasks written | 1807 |
+| Numbered implementation tasks | 1609 |
 | Unnumbered acceptance and testing checkboxes | 198 |
 | Tasks verified complete | 0 |
 | Gates passed | 0 of 5 |
@@ -4289,7 +4290,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | --- | --- | --- | --- | --- |
 | Phase 1: Foundation & Integration | 7 (1, 2, 3, 4, 5, 6, 7) | 683 | 0 | Not started |
 | Phase 2: Full Finance Operations | 10 (8, 9, 10, 11, 12, 13, 14, 15, 16, 17) | 800 | 0 | Not started |
-| Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 323 | 0 | Not started |
+| Phase 3: Risk, Operations and Production Scale | 4 (18, 19, 20, 21) | 324 | 0 | Not started |
 
 ### Workstream level
 
@@ -4313,7 +4314,7 @@ The only progress this document recognises is a checked task whose evidence exis
 | 16 | Build Financial Planning and Analysis | 68 | 0 | Missing | Not started |
 | 17 | Build Specialized Financial Services | 68 | 0 | Missing | Not started |
 | 18 | Activate Risk, Quality and Compliance | 76 | 0 | Not implemented as an operating department | Not started |
-| 19 | Build Audit and Monitoring System | 83 | 0 | Partially implemented | Not started |
+| 19 | Build Audit and Monitoring System | 84 | 0 | Partially implemented | Not started |
 | 20 | Separate Company Admin and Client Portal | 69 | 0 | Partially implemented | Not started |
 | 21 | Production Readiness and Scaling | 95 | 0 | Missing | Not started |
 
